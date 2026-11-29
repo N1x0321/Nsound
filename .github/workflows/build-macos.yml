@@ -85,8 +85,11 @@ jobs:
           done
           if [[ $OK -ne 1 ]]; then echo "::error::La app no arrancó."; cat "$RUNNER_TEMP/nsound.log"; kill $PID 2>/dev/null || true; exit 1; fi
           grep -q "Nsound" "$RUNNER_TEMP/index.html" || { echo "::error::La interfaz servida no es Nsound."; exit 1; }
-          curl -fs "http://127.0.0.1:47821/__proxy?url=https%3A%2F%2Flrclib.net%2Fapi%2Fsearch%3Fq%3Dabba" | head -c 200; echo
-          curl -fs "http://127.0.0.1:47821/__proxy?url=https%3A%2F%2Fwww.youtube.com%2Fresults%3Fsearch_query%3Dabba" | head -c 200 >/dev/null
+          # A un fichero (no a "head"): cortar la tubería a medias hace fallar a curl con el código 23
+          curl -fs "http://127.0.0.1:47821/__proxy?url=https%3A%2F%2Flrclib.net%2Fapi%2Fsearch%3Fq%3Dabba" -o "$RUNNER_TEMP/lrclib.json"
+          grep -q "artistName" "$RUNNER_TEMP/lrclib.json" || { echo "::error::El puente no devolvió datos de LRCLIB."; exit 1; }
+          curl -fs "http://127.0.0.1:47821/__proxy?url=https%3A%2F%2Fwww.youtube.com%2Fresults%3Fsearch_query%3Dabba" -o "$RUNNER_TEMP/yt.html"
+          grep -q "ytInitialData" "$RUNNER_TEMP/yt.html" || { echo "::error::YouTube no devolvió resultados."; exit 1; }
           kill -0 $PID && echo "Nsound sigue abierta tras arrancar: OK"
           kill $PID 2>/dev/null || true
 
