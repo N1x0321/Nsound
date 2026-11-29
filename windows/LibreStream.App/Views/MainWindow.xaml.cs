@@ -339,8 +339,14 @@ public sealed partial class MainWindow : Window
         if (_releases.Count > 0) return;
         try
         {
-            var latin = await YouTubeSearch.SearchAsync(_http, "nuevo lanzamiento oficial video musical", default, thisWeek: true);
-            var world = await YouTubeSearch.SearchAsync(_http, "new music official video", default, thisWeek: true);
+            // Al arrancar se lanzan muchas peticiones a la vez y YouTube puede contestar con páginas vacías (sin error): se reintenta con esperas crecientes
+            List<YouTubeVideo> latin = [], world = [];
+            for (var attempt = 0; attempt < 3 && latin.Count + world.Count == 0; attempt++)
+            {
+                if (attempt > 0) await Task.Delay(4000 * attempt);
+                latin = await YouTubeSearch.SearchAsync(_http, "nuevo lanzamiento oficial video musical", default, thisWeek: true);
+                world = await YouTubeSearch.SearchAsync(_http, "new music official video", default, thisWeek: true);
+            }
             var mixed = new List<YouTubeVideo>();
             for (var i = 0; i < Math.Max(latin.Count, world.Count); i++)
             {
