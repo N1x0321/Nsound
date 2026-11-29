@@ -194,7 +194,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
 
   <div class="notes rv">
     <div class="note"><b>Proyecto personal y no comercial.</b> Nsound no aloja ni distribuye música ni vídeos: reproduce con el reproductor oficial incrustado de YouTube y es para uso propio.</div>
-    <div class="note warn"><b>Beta.</b> Puede tener fallos y las apps de móvil aún se están probando en dispositivos reales. La última es la <b>beta 14</b> (Windows, Android e iPhone); desde la 11 la app avisa cuando hay una versión nueva: descárgala en <a href="#instalar">Cómo instalarlo</a> y cuéntanos qué falla.</div>
+    <div class="note warn"><b>Beta.</b> Puede tener fallos y las apps de móvil aún se están probando en dispositivos reales. La última es la <b>beta 15</b> (Windows, Android, iPhone y, por primera vez, Mac); desde la 11 la app avisa cuando hay una versión nueva: descárgala en <a href="#instalar">Cómo instalarlo</a> y cuéntanos qué falla.</div>
     <div class="note"><b>Extra en Windows: tono y BPM.</b> Muestra la tonalidad y el tempo de lo que suena, calculados en tu PC sin guardar ni enviar audio (mide todo lo que suene en el equipo y puede fallar; usa el modelo S-KEY de Deezer y el proyecto KeyFindTray, ambos MIT; ver avisos de terceros en el repositorio).</div>
   </div>
 
@@ -232,16 +232,17 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   <section id="instalar">
     <h2 class="rv">Cómo instalarlo</h2>
     <div class="grid rv" style="margin-bottom:22px">
-      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-windows-x64-setup.exe"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Windows (x64)</h3><p>Instalador · 47 MB · se actualiza desde la app</p></a>
-      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-android.apk"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Android (.apk)</h3><p>Android 7 o superior · 1,2 MB</p></a>
-      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-unsigned.ipa"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>iPhone (.ipa)</h3><p>Sin firmar · 1,2 MB</p></a>
-      <a class="card" href="https://github.com/N1x0321/Nsound/releases/tag/v0.8.0-beta.14"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Todas las descargas</h3><p>ARM64, 32 bits, zip portable, sumas de control y notas · beta 12</p></a>
+      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.15/Nsound-0.8.0-beta.15-windows-x64-setup.exe"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Windows (x64)</h3><p>Instalador · 47 MB · se actualiza desde la app</p></a>
+      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.15/Nsound-0.8.0-beta.15-android.apk"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Android (.apk)</h3><p>Android 7 o superior · 1,2 MB</p></a>
+      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.15/Nsound-0.8.0-beta.15-unsigned.ipa"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>iPhone (.ipa)</h3><p>Sin firmar · 1,2 MB</p></a>
+      <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.15/Nsound-0.8.0-beta.15-macos-arm64.dmg"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Mac (.dmg)</h3><p>Chip Apple · para Intel, en todas las descargas · macOS 11+</p></a>
+      <a class="card" href="https://github.com/N1x0321/Nsound/releases/tag/v0.8.0-beta.15"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Todas las descargas</h3><p>ARM64, 32 bits, zip portable, sumas de control y notas · beta 12</p></a>
       <a class="card" href="guia/"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Guía en 3D, paso a paso</h3><p>Toca cada pantalla en un iPhone, un Samsung y un portátil virtuales</p></a>
       <a class="card" href="https://nsound-demo.vercel.app/" target="_blank" rel="noopener"><div class="ic"><svg><use href="#i-search"/></svg></div><h3>Pruébalo en el navegador</h3><p>Demo sin instalar · mejor con Brave o Chrome · en iPhone, pulsa play a mano</p></a>
     </div>
     <p class="sub rv">Elige tu sistema. Ninguna sale de una tienda, así que tu móvil o tu PC pedirá una confirmación: es normal.</p>
     <div class="seg rv" role="tablist" id="seg"><span class="ind" id="ind"></span>
-      <button role="tab" aria-selected="true" data-t="win">Windows</button><button role="tab" aria-selected="false" data-t="and">Android</button><button role="tab" aria-selected="false" data-t="ios">iPhone</button></div>
+      <button role="tab" aria-selected="true" data-t="win">Windows</button><button role="tab" aria-selected="false" data-t="and">Android</button><button role="tab" aria-selected="false" data-t="ios">iPhone</button><button role="tab" aria-selected="false" data-t="mac">Mac</button></div>
     <div class="pane on" id="win"><ol class="steps">
       <li>Necesitas Windows 10 (1809) o superior. Mira tu tipo de sistema en <b>Configuración → Sistema → Información</b>: casi todos son x64.</li>
       <li>Descarga el instalador <code>…-windows-x64-setup.exe</code> de la última beta.</li>
@@ -263,6 +264,14 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
       <p class="hint">¿Prefieres verlo? La <a href="guia/">guía en 3D</a> te lleva por cada pantalla.</p>
       <p class="hint"><b>Actualizaciones:</b> desde la beta 11, Nsound te avisa dentro de la app cuando hay una versión nueva. En Windows (instalador) basta pulsar «Actualizar ahora»; en Android se abre la descarga y se instala encima; en iPhone la ofrece SideStore o AltStore. Nunca se instala nada sin que lo aceptes.</p>
       <p class="hint"><b>¿Tienes la beta 10 o una anterior?</b> La 11 no se instala encima: exporta tu biblioteca (<b>Biblioteca → Exportar</b>), desinstala, instala la nueva e importa el archivo. Es solo esta vez.</p></div>
+    <div class="pane" id="mac"><ol class="steps">
+      <li>Necesitas macOS 11 o superior. Menú  → <b>Acerca de este Mac</b>: con «Chip Apple» baja el <code>…-macos-arm64.dmg</code>; con «Intel», el <code>…-macos-x64.dmg</code> (está en todas las descargas).</li>
+      <li>Abre el <code>.dmg</code> y arrastra <b>Nsound</b> a <b>Aplicaciones</b>.</li>
+      <li>Ábrela. macOS dirá que no puede comprobar que esté libre de software malicioso: la app no lleva certificado de Apple de pago.</li>
+      <li><b>macOS 15 o posterior:</b> pulsa «Hecho», abre <b>Ajustes del Sistema → Privacidad y seguridad</b> y pulsa <b>Abrir igualmente</b>. <b>macOS 14 o anterior:</b> clic derecho sobre Nsound → <b>Abrir</b>.</li>
+      <li>Si dice que el archivo «está dañado», abre Terminal y ejecuta <code>xattr -cr /Applications/Nsound.app</code>.</li>
+      <li>Cerrar la ventana no para la música; para salir del todo, <b>Cmd + Q</b>.</li></ol>
+      <p class="hint">Versión de pruebas: todavía sin ecualizador y sin actualización automática (la app avisa y abre la descarga).</p></div>
     <div class="pane" id="ios"><ol class="steps">
       <li>El <code>.ipa</code> no está firmado: se firma con tu Apple ID al instalar. Lo más fácil es <a href="https://sideloadly.io">Sideloadly</a> en tu ordenador (en Windows, con iTunes e iCloud descargados de Apple.com).</li>
       <li>Conecta el iPhone por cable y pulsa <b>Confiar</b>.</li>
