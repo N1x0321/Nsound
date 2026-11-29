@@ -33,6 +33,7 @@ public static partial class YouTubeSearch
         req.Headers.TryAddWithoutValidation("User-Agent",
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36");
         req.Headers.TryAddWithoutValidation("Accept-Language", "es-ES,es;q=0.9,en;q=0.8");
+        req.Headers.TryAddWithoutValidation("Cookie", "CONSENT=YES+1; SOCS=CAI");   // sin esto YouTube puede enseñar la pantalla de consentimiento en vez de resultados
         using var resp = await http.SendAsync(req, ct);
         resp.EnsureSuccessStatusCode();
         return Parse(await resp.Content.ReadAsStringAsync(ct));
