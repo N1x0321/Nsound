@@ -1,0 +1,28 @@
+{
+  "name": "nsound-macos",
+  "version": "0.0.0-dev",
+  "private": true,
+  "description": "Nsound para macOS: la misma interfaz que Android e iPhone dentro de una ventana de escritorio.",
+  "author": "Nsound",
+  "main": "main.js",
+  "scripts": {
+    "ui": "node ../app/build.mjs && node scripts/copy-ui.mjs",
+    "start": "npm run ui && electron .",
+    "test": "node --test test/server.test.mjs"
+  },
+  "devDependencies": {
+    "electron": "33.2.1",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "io.github.n1x0321.nsound",
+    "productName": "Nsound",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "server.js", "ui/**"],
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "icon.png",
+      "identity": null
+    }
+  }
+}

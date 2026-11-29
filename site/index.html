@@ -236,23 +236,31 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
       <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-android.apk"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Android (.apk)</h3><p>Android 7 o superior · 1,2 MB</p></a>
       <a class="card" href="https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-unsigned.ipa"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>iPhone (.ipa)</h3><p>Sin firmar · 1,2 MB</p></a>
       <a class="card" href="https://github.com/N1x0321/Nsound/releases/tag/v0.8.0-beta.14"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Todas las descargas</h3><p>ARM64, 32 bits, zip portable, sumas de control y notas · beta 12</p></a>
+      <a class="card" href="guia/"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Guía en 3D, paso a paso</h3><p>Toca cada pantalla en un iPhone, un Samsung y un portátil virtuales</p></a>
       <a class="card" href="https://nsound-demo.vercel.app/" target="_blank" rel="noopener"><div class="ic"><svg><use href="#i-search"/></svg></div><h3>Pruébalo en el navegador</h3><p>Demo sin instalar · mejor con Brave o Chrome · en iPhone, pulsa play a mano</p></a>
     </div>
     <p class="sub rv">Elige tu sistema. Ninguna sale de una tienda, así que tu móvil o tu PC pedirá una confirmación: es normal.</p>
     <div class="seg rv" role="tablist" id="seg"><span class="ind" id="ind"></span>
       <button role="tab" aria-selected="true" data-t="win">Windows</button><button role="tab" aria-selected="false" data-t="and">Android</button><button role="tab" aria-selected="false" data-t="ios">iPhone</button></div>
     <div class="pane on" id="win"><ol class="steps">
-      <li>Necesitas Windows 10 (1809) o superior.</li>
-      <li>Descarga el instalador <code>…-setup.exe</code> de Nsound y ábrelo.</li>
-      <li>Si sale «Windows protegió su PC»: <b>Más información → Ejecutar de todas formas</b>. Es normal: la app no está firmada.</li>
-      <li>Sigue los pasos y abre Nsound. No necesita permisos de administrador.</li></ol>
+      <li>Necesitas Windows 10 (1809) o superior. Mira tu tipo de sistema en <b>Configuración → Sistema → Información</b>: casi todos son x64.</li>
+      <li>Descarga el instalador <code>…-windows-x64-setup.exe</code> de la última beta.</li>
+      <li>Si Edge o Chrome dicen que el archivo «no se descarga habitualmente», pulsa <b>Conservar</b>.</li>
+      <li>Abre el archivo. Si sale «Windows protegió su PC»: <b>Más información → Ejecutar de todas formas</b>. Es normal: la app no está firmada. Solo pasa la primera vez.</li>
+      <li>Pulsa <b>Instalar</b>. Es para tu usuario y no pide permisos de administrador.</li>
+      <li>Al terminar, pulsa <b>Abrir Nsound</b>. Busca una canción o un vídeo: no hace falta cuenta.</li>
+      <li>Más adelante, cuando salga una versión nueva, pulsa <b>«Actualizar ahora»</b> en el aviso de la app.</li></ol>
       <p class="hint">Para actualizar, pulsa <b>«Actualizar ahora»</b> en el aviso de la app: tu biblioteca se conserva. Para desinstalar: Configuración → Aplicaciones. ¿Prefieres no instalar? Descarga el <code>.zip</code>, extrae todo y abre «Abrir Nsound».</p></div>
     <div class="pane" id="and"><ol class="steps">
-      <li>Necesitas Android 7 o superior.</li>
-      <li>Descarga el <code>.apk</code> en el móvil y ábrelo.</li>
-      <li>Android pedirá permitir instalar desde esa fuente: acepta en <b>Ajustes</b>. Puedes quitar el permiso después.</li>
-      <li>Si Play Protect avisa de «App no verificada»: <b>Más detalles → Instalar de todas formas</b>.</li>
-      <li>Pulsa <b>Instalar</b> y luego <b>Abrir</b>. Acepta las notificaciones para ver el control de reproducción.</li></ol>
+      <li>Necesitas Android 7 o superior. En el móvil, abre la página de descargas y baja el <code>.apk</code>.</li>
+      <li>Chrome avisa de que el archivo «puede dañar tu dispositivo»: pulsa <b>Conservar</b>. Lo dice con todos los .apk.</li>
+      <li>Abre la descarga terminada (el aviso de «Descarga completada» o <b>Mis archivos → Descargas</b>).</li>
+      <li>El móvil dirá que bloquea la instalación: pulsa <b>Ajustes</b> y activa <b>Permitir de esta fuente</b>. Puedes quitarlo después.</li>
+      <li><b>Samsung:</b> si dice «Auto Blocker», desactívalo en <b>Ajustes → Seguridad y privacidad → Auto Blocker</b> (vuelve a activarlo al terminar).</li>
+      <li>Si Play Protect avisa («Bloqueada por Play Protect»): <b>Más detalles → Instalar de todos modos</b>. Algunos móviles piden tu PIN o huella.</li>
+      <li>Pulsa <b>Instalar</b> y luego <b>Abrir</b>. Acepta las notificaciones: son el control de música de la pantalla de bloqueo.</li>
+      <li>Para que no se corte con la pantalla apagada: <b>Ajustes → Aplicaciones → Nsound → Batería → Sin restricciones</b> (los nombres cambian según el fabricante).</li></ol>
+      <p class="hint">¿Prefieres verlo? La <a href="guia/">guía en 3D</a> te lleva por cada pantalla.</p>
       <p class="hint"><b>Actualizaciones:</b> desde la beta 11, Nsound te avisa dentro de la app cuando hay una versión nueva. En Windows (instalador) basta pulsar «Actualizar ahora»; en Android se abre la descarga y se instala encima; en iPhone la ofrece SideStore o AltStore. Nunca se instala nada sin que lo aceptes.</p>
       <p class="hint"><b>¿Tienes la beta 10 o una anterior?</b> La 11 no se instala encima: exporta tu biblioteca (<b>Biblioteca → Exportar</b>), desinstala, instala la nueva e importa el archivo. Es solo esta vez.</p></div>
     <div class="pane" id="ios"><ol class="steps">
