@@ -48,9 +48,9 @@
 
 | Sistema | Archivo | Notas |
 |---|---|---|
-| **Windows 10 / 11** | [`Nsound-0.8.0-beta.13-windows-x64-setup.exe`](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-windows-x64-setup.exe) | Un solo archivo: ábrelo e instala. Se actualiza desde la propia app. Otros equipos: [ARM64](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-windows-arm64-setup.exe) · [32 bits](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-windows-x86-setup.exe). Sin instalar: [zip portable](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-windows-x64.zip). |
-| **Android 7+** | [`Nsound-0.8.0-beta.13-android.apk`](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-android.apk) | Permite «instalar apps de este origen» cuando Android lo pida. |
-| **iPhone** | [`Nsound-0.8.0-beta.13-unsigned.ipa`](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-unsigned.ipa) | Sin firmar: se instala con [SideStore, AltStore o Sideloadly](docs/INSTALAR.md). |
+| **Windows 10 / 11** | [`Nsound-0.8.0-beta.14-windows-x64-setup.exe`](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-windows-x64-setup.exe) | Un solo archivo: ábrelo e instala. Se actualiza desde la propia app. Otros equipos: [ARM64](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-windows-arm64-setup.exe) · [32 bits](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-windows-x86-setup.exe). Sin instalar: [zip portable](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-windows-x64.zip). |
+| **Android 7+** | [`Nsound-0.8.0-beta.14-android.apk`](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-android.apk) | Permite «instalar apps de este origen» cuando Android lo pida. |
+| **iPhone** | [`Nsound-0.8.0-beta.14-unsigned.ipa`](https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-unsigned.ipa) | Sin firmar: se instala con [SideStore, AltStore o Sideloadly](docs/INSTALAR.md). |
 
 > **¿Tienes en Android la beta 10 o una anterior?** Las nuevas no se instalan encima: exporta tu biblioteca (Biblioteca → Exportar), desinstala, instala e importa. Solo esta vez.
 
