@@ -1,0 +1,107 @@
+name: Build macOS app
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: ["macos/**", "app/**", ".github/workflows/build-macos.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # necesario para adjuntar los .dmg a la Release
+
+concurrency:
+  group: build-macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-14
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Versión
+        id: ver
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then NAME="${GITHUB_REF_NAME#v}"; else NAME="dev-${GITHUB_SHA::7}"; fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          # electron-builder exige una versión semver; las pruebas usan 0.0.0-dev
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then echo "pkg=$NAME" >> "$GITHUB_OUTPUT"; else echo "pkg=0.0.0-dev" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Tests e interfaz compartida
+        env:
+          # Con versión real, la propia página avisa de las Releases nuevas (en las pruebas queda desactivado)
+          NSOUND_VERSION: ${{ github.ref_type == 'tag' && steps.ver.outputs.name || '' }}
+        run: |
+          node --test app/test/core.test.mjs app/test/update.test.mjs app/test/equalizer.test.mjs macos/test/server.test.mjs
+          node app/build.mjs
+          node macos/scripts/copy-ui.mjs
+
+      - name: Empaquetar la app (Intel y Apple Silicon)
+        working-directory: macos
+        run: |
+          npm install --no-audit --no-fund
+          npm version "${{ steps.ver.outputs.pkg }}" --no-git-tag-version --allow-same-version
+          npx electron-builder --mac dir --x64 --arm64
+
+      # Sin certificado de Apple de pago: firma "ad hoc" (obligatoria en Apple Silicon) y .dmg con acceso a Aplicaciones.
+      - name: Firma ad hoc y .dmg
+        shell: bash
+        run: |
+          VERSION="${{ steps.ver.outputs.name }}"
+          make_dmg() {
+            APP="macos/dist/$1/Nsound.app"; OUT="Nsound-${VERSION}-macos-$2.dmg"
+            codesign --force --deep --sign - "$APP"
+            codesign --verify --deep --strict "$APP"
+            STAGE="$(mktemp -d)"; cp -R "$APP" "$STAGE/"; ln -s /Applications "$STAGE/Applications"
+            hdiutil create -volname "Nsound" -srcfolder "$STAGE" -ov -format UDZO "$OUT"
+            shasum -a 256 "$OUT" > "$OUT.sha256"
+          }
+          ls macos/dist
+          make_dmg mac x64
+          make_dmg mac-arm64 arm64
+
+      # Se instala desde el .dmg recién creado (como haría un usuario), se abre y se comprueba que sirve la interfaz y llega a YouTube.
+      - name: Prueba de arranque en el Mac
+        shell: bash
+        run: |
+          DMG="$(ls Nsound-*-macos-arm64.dmg)"
+          hdiutil attach "$DMG" -mountpoint /Volumes/Nsound -nobrowse -quiet
+          cp -R /Volumes/Nsound/Nsound.app "$RUNNER_TEMP/Nsound.app"
+          hdiutil detach /Volumes/Nsound -quiet
+          codesign --verify --deep --strict "$RUNNER_TEMP/Nsound.app"
+          "$RUNNER_TEMP/Nsound.app/Contents/MacOS/Nsound" > "$RUNNER_TEMP/nsound.log" 2>&1 &
+          PID=$!
+          OK=0
+          for i in $(seq 1 30); do
+            if curl -fs http://127.0.0.1:47821/ -o "$RUNNER_TEMP/index.html"; then OK=1; break; fi
+            sleep 1
+          done
+          if [[ $OK -ne 1 ]]; then echo "::error::La app no arrancó."; cat "$RUNNER_TEMP/nsound.log"; kill $PID 2>/dev/null || true; exit 1; fi
+          grep -q "Nsound" "$RUNNER_TEMP/index.html" || { echo "::error::La interfaz servida no es Nsound."; exit 1; }
+          curl -fs "http://127.0.0.1:47821/__proxy?url=https%3A%2F%2Flrclib.net%2Fapi%2Fsearch%3Fq%3Dabba" | head -c 200; echo
+          curl -fs "http://127.0.0.1:47821/__proxy?url=https%3A%2F%2Fwww.youtube.com%2Fresults%3Fsearch_query%3Dabba" | head -c 200 >/dev/null
+          kill -0 $PID && echo "Nsound sigue abierta tras arrancar: OK"
+          kill $PID 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LibreStream-macos
+          path: |
+            Nsound-*.dmg
+            Nsound-*.dmg.sha256
+
+      - name: Adjuntar a GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ contains(github.ref_name, '-') }}   # v1.2.3-beta.1 → pre-lanzamiento
+          files: |
+            Nsound-*.dmg
+            Nsound-*.dmg.sha256

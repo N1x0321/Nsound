@@ -134,6 +134,19 @@ y la app deja de abrirse, y pasas tus datos por terceros que no controlas.
 
 ---
 
+## Mac (macOS 11 o superior) — versión de pruebas
+
+**¿Qué archivo es el tuyo?** Menú  → *Acerca de este Mac*: «Chip Apple M1/M2/M3/M4…» → `-macos-arm64.dmg`; «Intel» → `-macos-x64.dmg`.
+
+1. Abre el `.dmg` y arrastra **Nsound** a **Aplicaciones**.
+2. Ábrela. macOS dirá que no puede comprobar que esté libre de software malicioso: la app no está firmada con un certificado de Apple de pago.
+   - En **macOS 15 (Sequoia) o posterior:** pulsa «Hecho», abre *Ajustes del Sistema → Privacidad y seguridad*, baja hasta el aviso de Nsound y pulsa **«Abrir igualmente»**.
+   - En macOS 14 o anterior: clic derecho sobre Nsound → **Abrir** → **Abrir**.
+   - Solo hace falta la primera vez. Si macOS dice que el archivo «está dañado», abre Terminal y ejecuta `xattr -cr /Applications/Nsound.app`.
+3. Cerrar la ventana no detiene la música: Nsound sigue en segundo plano. Para salir del todo: `Cmd + Q`.
+
+Es la misma interfaz que en el móvil dentro de una ventana. Todavía no incluye el ecualizador. El aviso de versión nueva aparece dentro de la app y abre la página de descarga (no se actualiza sola).
+
 ## Qué esperar en el móvil (versión de pruebas)
 
 - Las apps móviles se han probado en móviles reales y en un emulador, pero es una versión de pruebas:

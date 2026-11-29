@@ -64,3 +64,8 @@ android/local.properties
 *.aab
 *.keystore
 *.jks
+
+# --- macOS (Electron) ---
+macos/node_modules/
+macos/dist/
+macos/ui/
