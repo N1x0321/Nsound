@@ -1216,7 +1216,7 @@ public sealed partial class MainWindow : Window
         ShelvesInfo.Text = "Cargando vídeos…";
         try
         {
-            using var gate = new SemaphoreSlim(3); // como mucho 3 búsquedas a la vez
+            using var gate = new SemaphoreSlim(2); // como mucho 2 búsquedas a la vez: muchas seguidas hacen que YouTube nos limite y devuelva páginas vacías
             async Task<IReadOnlyList<YouTubeVideo>> One(ShelfQuery query)
             {
                 await gate.WaitAsync();
@@ -1225,14 +1225,20 @@ public sealed partial class MainWindow : Window
                 finally { gate.Release(); }
             }
 
-            var built = await Task.WhenAll(YouTubeMusic.ShelvesFor(Country, CountryLabel).Select(async shelf =>
+            // Si YouTube nos limita devuelve páginas sin resultados (sin error): se reintenta con esperas crecientes antes de rendirse
+            for (var attempt = 0; attempt < 3; attempt++)
             {
-                var results = await Task.WhenAll(shelf.Queries.Select(One));
-                return new Shelf(shelf.Title, VideoShelves.Merge(results, 10).Select(v => new MediaCard(v)).ToList());
-            }));
-            _shelves = built.Where(s => s.Cards.Count > 0).ToList();
+                if (attempt > 0) { ShelvesInfo.Text = "Cargando vídeos… (reintentando)"; await Task.Delay(3000 * attempt); }
+                var built = await Task.WhenAll(YouTubeMusic.ShelvesFor(Country, CountryLabel).Select(async shelf =>
+                {
+                    var results = await Task.WhenAll(shelf.Queries.Select(One));
+                    return new Shelf(shelf.Title, VideoShelves.Merge(results, 10).Select(v => new MediaCard(v)).ToList());
+                }));
+                _shelves = built.Where(s => s.Cards.Count > 0).ToList();
+                if (_shelves.Count > 0) break;
+            }
             _shelvesLoaded = _shelves.Count > 0;
-            ShelvesInfo.Text = _shelves.Count == 0 ? "No se pudieron cargar los vídeos. Comprueba la conexión." : "";
+            ShelvesInfo.Text = _shelves.Count == 0 ? "YouTube no devolvió vídeos ahora mismo (puede estar limitando las búsquedas) o no hay conexión. Vuelve a entrar en Vídeos en un momento." : "";
         }
         finally
         {
