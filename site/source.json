@@ -20,11 +20,21 @@
         "https://n1x0321.github.io/Nsound/img/nsound/musica.jpg",
         "https://n1x0321.github.io/Nsound/img/nsound/reproduciendo.jpg"
       ],
-      "version": "0.8.13",
+      "version": "0.8.14",
       "versionDate": "2026-11-29",
-      "downloadURL": "https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.13/Nsound-0.8.0-beta.13-unsigned.ipa",
+      "downloadURL": "https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-unsigned.ipa",
       "size": 1216858,
       "versions": [
+        {
+          "version": "0.8.14",
+          "buildVersion": "99",
+          "date": "2026-11-29",
+          "localizedDescription": "Nsound v0.8.0-beta.14",
+          "downloadURL": "https://github.com/N1x0321/Nsound/releases/download/v0.8.0-beta.14/Nsound-0.8.0-beta.14-unsigned.ipa",
+          "size": 1216858,
+          "minOSVersion": "16.0",
+          "sha256": "517fd99a4c206a17534cf5b8e2689ad5515d93ee15f238be27e19f988517298b"
+        },
         {
           "version": "0.8.13",
           "buildVersion": "98",
