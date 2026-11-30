@@ -5,8 +5,11 @@ namespace LibreStream.Core;
 /// <summary>Una escucha: la canción (lo mismo que se guarda en la biblioteca), su artista y cuándo sonó.</summary>
 public sealed record PlayRecord(SavedItem Item, string Artist, DateTime PlayedAt);
 
-/// <summary>Una mezcla de «Hecho para ti»: por una canción («Porque escuchaste…») o por un artista («Mezcla de…»).</summary>
-public sealed record MixSeed(string Kind, string Title, string Artist, SavedItem Seed);
+/// <summary>
+/// Una mezcla de «Hecho para ti»: por un artista («Mezcla de…»), por una canción («Porque escuchaste…») o por un género
+/// («Radio …», sin canción semilla: <see cref="Seed"/> es null y <see cref="Genre"/> dice cuál).
+/// </summary>
+public sealed record MixSeed(string Kind, string Title, string Artist, SavedItem? Seed, string? Genre = null);
 
 /// <summary>
 /// Historial de escucha, solo en este PC (history.json): para «Seguir escuchando» y las mezclas de Inicio. No sale del equipo.
@@ -63,22 +66,27 @@ public sealed class ListenHistory
             .Take(n).Select(x => (x.Artist, x.Plays)).ToList();
 
     /// <summary>
-    /// Mezclas de «Hecho para ti» (como mucho 4): una por cada artista que has escuchado al menos 2 veces en los últimos 30 días
-    /// (hasta 2) y «Porque escuchaste…» con las últimas canciones de otros artistas. La semilla es la canción más escuchada del artista.
+    /// Mezclas de «Hecho para ti»: «Mezcla de…» para los artistas que más suenan en 30 días (hasta 2, con 2 escuchas o más; si aún
+    /// no hay ninguno, el más escuchado aunque solo tenga 1), «Porque escuchaste…» con las últimas canciones de otros artistas (hasta 2)
+    /// y, si se indica <paramref name="genre"/>, una «Radio …» al final. Así hay radios desde la primera canción.
+    /// La semilla de «Mezcla de…» es la canción más escuchada del artista. Mismas reglas que la interfaz compartida (LS.mixesFrom).
     /// </summary>
-    public static List<MixSeed> Mixes(IReadOnlyList<PlayRecord> entries, DateTime now)
+    public static List<MixSeed> Mixes(IReadOnlyList<PlayRecord> entries, DateTime now, string? genre = null)
     {
         var res = new List<MixSeed>();
         var recent = entries.Where(e => e.PlayedAt >= now.AddDays(-30)).ToList();
         var used = new HashSet<string>();
-        foreach (var (artist, plays) in TopArtists(recent, DateTime.MinValue, 2))
+        var top = TopArtists(recent, DateTime.MinValue, 2);
+        for (var i = 0; i < top.Count; i++)
         {
-            if (plays < 2) break;
+            var (artist, plays) = top[i];
+            if (plays < 2 && (res.Count > 0 || i > 0)) break;
             var folded = MetadataMatcher.Fold(artist);
             var seed = recent.Where(e => MetadataMatcher.Fold(e.Artist) == folded)
                 .GroupBy(e => Key(e.Item)).OrderByDescending(g => g.Count()).First().First().Item;
             res.Add(new MixSeed("artist", $"Mezcla de {artist}", artist, seed));
             used.Add(folded);
+            if (plays < 2) break;
         }
         foreach (var e in entries.DistinctBy(e => Key(e.Item)))
         {
@@ -88,7 +96,32 @@ public sealed class ListenHistory
             res.Add(new MixSeed("because", $"Porque escuchaste «{e.Item.Title}»", e.Artist, e.Item));
             if (res.Count(m => m.Kind == "because") >= 2) break;
         }
+        if (!string.IsNullOrEmpty(genre)) res.Add(new MixSeed("genre", $"Radio {genre}", "", null, genre));
         return res;
+    }
+
+    /// <summary>
+    /// Señales para «Hecho para ti»: el historial y, detrás, lo guardado en la biblioteca que aún no se ha escuchado 30 s,
+    /// para que las radios salgan sin esperar a juntar escuchas.
+    /// </summary>
+    public static List<PlayRecord> MixSignals(IReadOnlyList<PlayRecord> history, IEnumerable<SavedItem> saved, DateTime now, Func<SavedItem, string> artistOf)
+    {
+        var res = history.ToList();
+        var seen = new HashSet<string>(res.Select(e => Key(e.Item)));
+        var i = 0;
+        foreach (var s in saved)
+            if (seen.Add(Key(s))) res.Add(new PlayRecord(s, artistOf(s), now.AddMinutes(-(++i))));
+        return res;
+    }
+
+    /// <summary>Género favorito según las veces que se abrió cada uno; sin datos, el primero (Éxitos).</summary>
+    public static string FavoriteGenre(IReadOnlyDictionary<string, int>? counts, IReadOnlyList<string> genres)
+    {
+        var best = genres[0];
+        var n = 0;
+        foreach (var g in genres)
+            if (counts is not null && counts.TryGetValue(g, out var c) && c > n) { n = c; best = g; }
+        return best;
     }
 
     /// <summary>Mezcla varias listas alternándolas (A1, B1, A2, B2…), sin repetir ni incluir <paramref name="exclude"/>.</summary>

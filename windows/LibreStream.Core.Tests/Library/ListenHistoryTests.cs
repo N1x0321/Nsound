@@ -49,8 +49,30 @@ public class ListenHistoryTests
         };
         var m = ListenHistory.Mixes(e, Now);
         Assert.Equal(["Mezcla de Bad Bunny", "Mezcla de Feid", "Porque escuchaste «Recién»", "Porque escuchaste «Vieja»"], m.Select(x => x.Title));
-        Assert.Equal("bb1", m[0].Seed.Id);   // la más escuchada del artista
+        Assert.Equal("bb1", m[0].Seed!.Id);   // la más escuchada del artista
         Assert.Empty(ListenHistory.Mixes([], Now));
+    }
+
+    [Fact]
+    public void MixesStartFromTheFirstSongAndAddTheGenreRadio()
+    {
+        // con una sola escucha ya hay «Mezcla de», y la radio del género va al final
+        Assert.Equal(["Mezcla de Karol G", "Radio Reggaetón"], ListenHistory.Mixes([P("a1", "Karol G", 0, "Una")], Now, "Reggaetón").Select(x => x.Title));
+        // sin nada escuchado: solo la radio del género
+        var only = Assert.Single(ListenHistory.Mixes([], Now, "Éxitos"));
+        Assert.Equal(("genre", "Éxitos"), (only.Kind, only.Genre));
+        Assert.Null(only.Seed);
+        // un artista con 2 escuchas gana; uno con 1 escucha ya no entra como «Mezcla de»
+        Assert.Equal(["Mezcla de Feid", "Porque escuchaste «Otra»"],
+            ListenHistory.Mixes([P("b1", "Feid", 0), P("b2", "Feid", 1), P("c1", "Rels B", 2, "Otra")], Now).Select(x => x.Title));
+        // lo guardado cuenta aunque aún no se haya escuchado, sin repetir lo del historial
+        var saved = new[] { new SavedItem("youtube", "a1", "Una", "Karol G", 180, null), new SavedItem("youtube", "s1", "Guardada", "Quevedo", 180, null), new SavedItem("youtube", "s2", "Otra", "Quevedo", 180, null) };
+        var sig = ListenHistory.MixSignals([P("a1", "Karol G", 0, "Una")], saved, Now, s => s.Subtitle);
+        Assert.Equal(["a1", "s1", "s2"], sig.Select(e => e.Item.Id));
+        Assert.Equal("Mezcla de Quevedo", ListenHistory.Mixes(sig, Now)[0].Title);
+        string[] genres = ["Éxitos", "Pop", "Rock"];
+        Assert.Equal("Rock", ListenHistory.FavoriteGenre(new Dictionary<string, int> { ["Pop"] = 2, ["Rock"] = 5 }, genres));
+        Assert.Equal("Éxitos", ListenHistory.FavoriteGenre(null, genres));
     }
 
     [Fact]

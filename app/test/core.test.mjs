@@ -710,6 +710,22 @@ test('Hecho para ti: artistas favoritos y luego canciones recientes de otros', (
   assert.deepEqual(LS.mixesFrom([], NOW), []);
   assert.deepEqual(LS.interleave([['a1', 'a2', 'x'], ['b1', 'x', 'b2', 'b3']], (s) => s, [], 10), ['a1', 'b1', 'a2', 'x', 'b2', 'b3']);
 });
+test('Hecho para ti: radios desde la primera canción, con lo reciente, la biblioteca y el género', () => {
+  // con una sola escucha ya hay «Mezcla de» ese artista, y la radio del género va al final
+  assert.deepEqual(LS.mixesFrom([P('a1', 'Karol G', 0, 'Una')], NOW, { genre: 'Reggaetón' }).map((x) => x.title), ['Mezcla de Karol G', 'Radio Reggaetón']);
+  // sin nada escuchado: solo la radio del género
+  assert.deepEqual(LS.mixesFrom([], NOW, { genre: 'Éxitos' }).map((x) => [x.kind, x.genre]), [['genre', 'Éxitos']]);
+  // un artista con 2 escuchas gana; el de 1 escucha ya no entra como «Mezcla de»
+  assert.deepEqual(LS.mixesFrom([P('b1', 'Feid', 0), P('b2', 'Feid', 1), P('c1', 'Rels B', 2, 'Otra')], NOW).map((x) => x.title), ['Mezcla de Feid', 'Porque escuchaste «Otra»']);
+  // lo puesto hace poco y lo guardado cuentan aunque aún no sumen 30 s, sin repetir lo que ya está en el historial
+  const recent = [{ src: 'yt', id: 'r1', title: 'Nueva', artist: 'Quevedo' }, { src: 'yt', id: 'a1', title: 'Una', artist: 'Karol G' }];
+  const saved = [{ src: 'yt', id: 's1', title: 'Guardada', artist: 'Quevedo' }];
+  const sig = LS.mixSignals([P('a1', 'Karol G', 0, 'Una')], recent, saved, NOW, (it) => it.artist);
+  assert.deepEqual(sig.map((e) => e.item.id), ['a1', 'r1', 's1']);
+  assert.equal(LS.mixesFrom(sig, NOW)[0].title, 'Mezcla de Quevedo');
+  assert.equal(LS.favoriteGenre({ Pop: 2, Rock: 5 }, LS.GENRES), 'Rock');
+  assert.equal(LS.favoriteGenre({}, LS.GENRES), LS.GENRES[0]);
+});
 test('Tu semana: 7 días, cambio frente a la anterior, rankings y días', () => {
   const w = LS.weekSummary([P('a', 'X', 0), P('b', 'Y', 6), P('c', 'Z', 7.9), P('d', 'Z', 20)], NOW);
   assert.equal(w.plays, 2); assert.equal(w.minutes, 6); assert.equal(w.previous, 3); assert.equal(w.change, 1);

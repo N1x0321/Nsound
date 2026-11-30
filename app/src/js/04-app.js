@@ -336,15 +336,11 @@
     if (!q) { renderHero(); setTimeout(() => loadReleases(id), 1500); setTimeout(() => loadArtistCovers(id), 800); loadTopArtists(id); }
     const hist = historyList();
     const recent = (hist.length ? LS.recentDistinct(hist, 14) : recentList()).map(savedItem);
-    if (!q && !LS.mixesFrom(hist, Date.now()).length) {   // aún sin historial: se explica qué saldrá aquí
-      $('#mixRow').hidden = false;
-      $('#mixGrid').outerHTML = '<p class="hint" id="mixGrid">Aquí aparecerán radios hechas con lo que escuchas: «Mezcla de» tus artistas favoritos y «Porque escuchaste» tus últimas canciones. Escucha unas cuantas canciones (al menos 30 segundos cada una) y vuelve a Inicio.</p>';
-    }
     if (!q && hist.length) {
       const w = LS.weekSummary(hist, Date.now());
       if (w.plays) $('#weekCta').innerHTML = `<button class="weekcta" data-page="week">${LS.icon('music')}<div><b>Tu semana</b><span>≈ ${Math.round(w.minutes)} min · ${w.songs} canciones · ${w.artists} artistas</span></div></button>`;
-      loadMixes(id);
     }
+    if (!q) loadMixes(id);   // siempre: también con lo último que pusiste, tu biblioteca y tu género, sin esperar a juntar escuchas
     if (!q && recent.length) { $('#recentRow').hidden = false; $('#recentGrid').innerHTML = `<div class="shelf">${setList('home-recent', recent) && recent.map((i, n) => card(i, 'home-recent', 'video', n)).join('')}</div>`; }
     const saved = store.library.items().slice(0, 8).map(savedItem);
     if (!q && saved.length) { $('#savedRow').hidden = false; $('#savedGrid').innerHTML = grid(setList('home-saved', saved) && 'home-saved', saved, 'video'); }
@@ -352,18 +348,36 @@
   }
 
   // «Hecho para ti»: cada mezcla es la radio de su canción semilla y, si es de un artista, también sus canciones, alternadas
-  const mixCache = { at: 0, count: -1, data: [] };
+  const mixCache = { at: 0, sig: '', data: [] };
+  // Género favorito: cuenta las veces que abres cada género en Música (solo en este dispositivo)
+  function genreCounts() { try { const o = JSON.parse(recentStore.getItem('ls.genres') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
+  function genreBump(g) { const o = genreCounts(); o[g] = (Number(o[g]) || 0) + 1; try { recentStore.setItem('ls.genres', JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } }
+  const artistOf = (it) => (it.artist ? LS.cleanArtistName(it.artist) : LS.guessTrack(it.title, String(it.sub || '').split(' · ')[0]).artist) || '';
+  async function genreRadio(genre) {
+    const cc = userCc();
+    let songs = [];
+    try { songs = genre === LS.GENRES[0] ? await countryHits(cc) : (await genreSongs(genre, cc)).songs; } catch (e) { songs = []; }
+    if (songs.length < 6) { try { songs = await musicSearch(LS.genreQuery(genre, new Date().getFullYear()) + ' ' + LS.countryName(cc)); } catch (e) { /* sin lista */ } }
+    return songs;
+  }
   async function loadMixes(id) {
-    const hist = historyList();
-    if (Date.now() - mixCache.at > 30 * 60 * 1000 || hist.length - mixCache.count >= 8) {
-      mixCache.at = Date.now(); mixCache.count = hist.length;
+    const now = Date.now(), hist = historyList();
+    const signals = LS.mixSignals(hist, recentList(), store.library.items(), now, artistOf);
+    const genre = LS.favoriteGenre(genreCounts(), LS.GENRES);
+    const sig = genre + '|' + signals.length;
+    if (now - mixCache.at > 30 * 60 * 1000 || sig !== mixCache.sig) {
+      mixCache.at = now; mixCache.sig = sig;
       const built = [];
-      for (const mix of LS.mixesFrom(hist, Date.now())) {
+      for (const mix of LS.mixesFrom(signals, now, { genre })) {
         try {
-          const radio = await radioFor(mix.seed);
-          let own = [];
-          if (mix.kind === 'artist') { try { own = (await musicSearch(mix.artist)).filter((m) => LS.isSong({ title: m.title, duration: m.duration })); } catch (e) { own = []; } }
-          const songs = LS.interleave([own, radio], (m) => m.id, [], 40).filter((m) => m.duration > 0 && m.duration <= 900).slice(0, 30);
+          let songs;
+          if (mix.kind === 'genre') songs = (await genreRadio(mix.genre)).filter((m) => m.duration > 0 && m.duration <= 900).slice(0, 30);
+          else {
+            const radio = await radioFor(mix.seed);
+            let own = [];
+            if (mix.kind === 'artist') { try { own = (await musicSearch(mix.artist)).filter((m) => LS.isSong({ title: m.title, duration: m.duration })); } catch (e) { own = []; } }
+            songs = LS.interleave([own, radio], (m) => m.id, [], 40).filter((m) => m.duration > 0 && m.duration <= 900).slice(0, 30);
+          }
           if (songs.length >= 6) built.push({ mix, songs });
         } catch (e) { /* esa mezcla no se pudo hacer */ }
       }
@@ -377,7 +391,7 @@
       const artists = [...new Set(songs.map((m) => String(m.channel || '').split(' · ')[0].trim()).filter(Boolean))].slice(0, 3);
       return `<div class="mixcard"><button class="mixbtn" style="--mh:${hue(mix.artist + mix.kind)}" data-act="play" data-key="${esc(items[0].key)}" data-list="mix${i}" aria-label="${esc(mix.title)}">
         <div class="mosaic${arts.length < 4 ? ' one' : ''}">${(arts.length < 4 ? arts.slice(0, 1) : arts).map((u) => `<img loading="lazy" alt="" src="${esc(u)}">`).join('')}
-        <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.seed.title)}</b></div><span class="strip"></span></div></button>
+        <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : mix.kind === 'genre' ? 'RADIO' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.kind === 'genre' ? mix.genre : mix.seed.title)}</b></div><span class="strip"></span></div></button>
         <div class="t">${esc(mix.title)}</div><div class="s">${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}</div></div>`;
     }).join('');
     $('#mixRow').hidden = false;
@@ -1585,7 +1599,7 @@
       if (S.page === 'home' && d.scope === 'video') { go('#/videos'); return; }
       S.scope = d.scope; render(); return;
     }
-    if (d.genre) { S.genre = d.genre; render(); return; }
+    if (d.genre) { S.genre = d.genre; if (d.genre !== LS.GENRES[0]) genreBump(d.genre); render(); return; }
     if (d.sub) { go(d.sub === 'saved' ? '#/library' : d.sub === 'downloads' ? '#/library/downloads' : '#/library/pl/' + d.sub.slice(3)); return; }
     switch (d.act) {
       case 'play': play(d.key, d.list); break;
@@ -1735,8 +1749,14 @@
     np.addEventListener('touchend', end); np.addEventListener('touchcancel', end);
   })();
 
-  // Pantalla de arranque
-  window.addEventListener('load', () => { const sp = $('#splash'); if (!sp) return; setTimeout(() => { sp.classList.add('out'); setTimeout(() => sp.remove(), 500); }, 450); });
+  // Pantalla de arranque: se quita en cuanto Inicio está pintado. Antes esperaba al evento «load», que aguarda a todas las
+  // imágenes y al reproductor de YouTube: en Android eran unos 3 s con la página ya lista.
+  function hideSplash() {
+    const sp = $('#splash'); if (!sp || sp.classList.contains('out')) return;
+    sp.classList.add('out'); setTimeout(() => sp.remove(), 350);
+    try { performance.mark('nsound-splash-out'); } catch (e) { /* sin medición */ }
+  }
+  setTimeout(hideSplash, 1500);   // por si el primer pintado se retrasa
 
   // Funciona sin conexión (solo en un navegador; las apps ya llevan la interfaz dentro)
   if (Native.platform === 'web' && 'serviceWorker' in navigator && /^https:|^http:\/\/localhost/.test(location.href)) {
@@ -1749,5 +1769,6 @@
   Native.call('setAdBlock', { enabled: s0.adBlock }).catch(() => {});
   loadCatalog();
   route();
+  requestAnimationFrame(() => requestAnimationFrame(hideSplash));   // tras el primer pintado de la página
   startUpdates();
 })();
