@@ -800,6 +800,22 @@
     if (e && e.type === 'progress') { const bar = $(`.drow[data-id="${e.id}"] progress`); if (bar) bar.value = Math.round(e.p * 100); }
   });
 
+  // ---------- Guía de instalación (solo en el navegador) ----------
+  function installGuide() {
+    const ua = navigator.userAgent || '';
+    const mine = /iPhone|iPad/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : /Mac/.test(ua) ? 'mac' : /Win/.test(ua) ? 'win' : '';
+    const G = [
+      ['ios', 'iPhone', ['Baja el <b>.ipa «unsigned»</b> desde Descargas (la página de Releases).', 'Instala <b>Sideloadly</b> (sideloadly.io) en un PC o Mac, conecta el iPhone con cable y toca «Confiar».', 'Arrastra el .ipa a Sideloadly, escribe tu Apple ID y pulsa <b>Start</b>.', 'Activa el <b>Modo desarrollador</b> (Ajustes → Privacidad y seguridad) y reinicia.', 'Ajustes → General → VPN y gestión de dispositivos: <b>confía en tu perfil</b> y abre Nsound.', 'Con un Apple ID gratis la firma caduca a los 7 días: repite el paso 3 con el iPhone conectado.']],
+      ['android', 'Android / Samsung', ['Baja el <b>.apk</b> desde Chrome y pulsa «Conservar» si avisa.', 'Ábrelo y, si el móvil lo bloquea, entra en «Ajustes» y <b>permite instalar desde esta fuente</b>.', 'Si dice «Auto Blocker» (Samsung), desactívalo un momento.', 'Play Protect: «Más detalles» → <b>Instalar de todos modos</b>.', 'Pulsa Instalar → Abrir y <b>permite las notificaciones</b>.', 'Ajustes de batería → <b>Sin restricciones</b>, para que siga sonando con la pantalla apagada.']],
+      ['win', 'Windows', ['Baja el <b>instalador .exe</b> de tu equipo (x64, ARM64 o 32 bits).', 'Si el navegador avisa, pulsa «Conservar».', 'Si sale «Windows protegió su PC»: <b>Más información → Ejecutar de todas formas</b>. Solo la primera vez.', 'Pulsa Instalar y luego «Abrir Nsound». Se actualiza desde la propia app.']],
+      ['mac', 'Mac', ['Necesitas macOS 11 o superior. Con «Chip Apple» baja el <b>…-macos-arm64.dmg</b>; con «Intel», el <b>…-macos-x64.dmg</b>.', 'Abre el .dmg y <b>arrastra Nsound a Aplicaciones</b>.', 'Ábrela: macOS dirá que no puede comprobar que esté libre de software malicioso. Pulsa «Hecho».', '<b>macOS 15 o posterior:</b> Ajustes del Sistema → Privacidad y seguridad → <b>Abrir igualmente</b>. En macOS 14 o anterior: clic derecho sobre Nsound → <b>Abrir</b>.', 'Si dice que está «dañado», en Terminal: <code>xattr -cr /Applications/Nsound.app</code>.', 'Cerrar la ventana no para la música; para salir del todo, <b>Cmd + Q</b>.']],
+    ];
+    return `<section class="panel"><h2>Instalar la app</h2>
+      <p class="note">Esto es la versión de navegador. Las apps para iPhone, Android, Windows y Mac se bajan de <a href="https://github.com/N1x0321/Nsound/releases" target="_blank" rel="noopener">GitHub Releases</a>. Pasos para cada sistema:</p>
+      ${G.map(([id, name, steps]) => `<details class="inst"${id === mine ? ' open' : ''}><summary>${name}</summary><ol>${steps.map((t) => `<li>${t}</li>`).join('')}</ol></details>`).join('')}
+      <p class="note">Hay una <a href="https://n1x0321.github.io/Nsound/guia/" target="_blank" rel="noopener">guía en 3D</a> que enseña cada pantalla.</p></section>`;
+  }
+
   // ---------- Ajustes ----------
   function renderSettings(v) {
     const s = store.settings.get();
@@ -828,6 +844,7 @@
         <textarea id="bgReport" readonly rows="12" style="width:100%;display:none;font:12px/1.4 monospace;background:#0000004d;color:inherit;border:1px solid #ffffff22;border-radius:8px;padding:8px"></textarea>
         <div class="row-actions"><button class="chip" data-act="bgcopy" id="bgCopy" style="display:none">Copiar informe</button></div>
         <p class="note">Muchos móviles (Oppo, Xiaomi, Vivo, Huawei, a veces Samsung) cierran las apps en segundo plano aunque suene música. Estos ajustes se lo impiden a Nsound; sin ellos el móvil puede parar la música al apagar la pantalla. Más información: <a href="https://dontkillmyapp.com" target="_blank" rel="noopener">dontkillmyapp.com</a>.</p></section>` : ''}
+      ${Native.platform === 'web' ? installGuide() : ''}
       <!-- Privacidad (bloqueo de anuncios): oculto en la interfaz; el bloqueo sigue activo por defecto -->
       <section class="panel"><h2>Acerca de</h2><p class="note">Nsound es gratuita, sin ánimo de lucro y sin suscripciones; su código es visible para uso no comercial. YouTube se reproduce con su reproductor oficial y no se descarga. Letras: LRCLIB. Plataforma: ${esc(Native.platform)}.${LS.parseVersion(appVersion) ? ` Versión ${esc(appVersion.split('+')[0])}.` : ''}</p></section>`;
     refreshEqStatus();

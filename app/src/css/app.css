@@ -242,3 +242,8 @@ button[data-ic] { display: inline-flex; align-items: center; justify-content: ce
 .aitem { flex: 0 0 92px; background: none; border: 0; color: inherit; text-align: center; cursor: pointer; padding: 0; scroll-snap-align: start; }
 .aitem .aav { display: flex; align-items: center; justify-content: center; width: 84px; height: 84px; margin: 0 auto 6px; font-size: 32px; font-weight: 700; color: #fff; }
 .aitem .an { display: block; font-size: 13px; overflow-wrap: anywhere; }
+
+details.inst { border-top: 1px solid var(--line); padding: 8px 0; }
+details.inst summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
+details.inst ol { margin: 4px 0 8px; padding-left: 22px; line-height: 1.55; }
+details.inst li { margin: 6px 0; }
