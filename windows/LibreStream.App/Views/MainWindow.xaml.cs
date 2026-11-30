@@ -412,8 +412,25 @@ public sealed partial class MainWindow : Window
     private List<MediaCard> _recent = [];
     private List<(MixSeed Seed, List<MediaCard> Cards)> _mixes = [];
     private DateTime _mixesAt = DateTime.MinValue;
-    private int _mixesHistoryCount = -1;
+    private string _mixesSig = "";
     private bool _mixesLoading;
+
+    // Género favorito: las veces que abres cada género en Música (genres.json, solo en este PC)
+    private static string GenresFile => Path.Combine(DataDir, "genres.json");
+    private static Dictionary<string, int> GenreCounts()
+    {
+        try { return File.Exists(GenresFile) ? JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(GenresFile)) ?? [] : []; }
+        catch (Exception ex) when (ex is JsonException or IOException) { return []; }
+    }
+    private static void GenreBump(string genre)
+    {
+        var counts = GenreCounts();
+        counts[genre] = counts.GetValueOrDefault(genre) + 1;
+        try { File.WriteAllText(GenresFile, JsonSerializer.Serialize(counts)); } catch (IOException) { /* se cuenta la próxima vez */ }
+    }
+    private List<PlayRecord> MixSignals() => ListenHistory.MixSignals(_history.Entries, _library.Items, DateTime.Now,
+        s => LyricsService.GuessTrack(s.Title, s.Subtitle.Split(" · ")[0]).Artist);
+    private string MixesSignature() => ListenHistory.FavoriteGenre(GenreCounts(), GenreNames) + "|" + _history.Entries.Count + "|" + _library.Items.Count;
 
     /// <summary>Cuenta la canción como escuchada cuando ha sonado 30 s (o la mitad, si es corta). Solo se guarda en este PC.</summary>
     private void RecordListen(double position)
@@ -433,8 +450,8 @@ public sealed partial class MainWindow : Window
         RecentRepeater.ItemsSource = _recent;
         RecentSection.Visibility = Vis(_recent.Count > 0);
         MixesSection.Visibility = Vis(_mixes.Count > 0);
-        // las mezclas se rehacen cada media hora, o antes si has escuchado bastante desde la última vez
-        if ((DateTime.Now - _mixesAt).TotalMinutes > 30 || _history.Entries.Count - _mixesHistoryCount >= 8) _ = LoadMixesAsync();
+        // las mezclas se rehacen cada media hora, o antes si cambia lo escuchado, la biblioteca o el género favorito
+        if ((DateTime.Now - _mixesAt).TotalMinutes > 30 || MixesSignature() != _mixesSig) _ = LoadMixesAsync();
     }
 
     /// <summary>Cada mezcla: la radio de su canción semilla y, si es de un artista, también sus canciones, alternadas.</summary>
@@ -443,12 +460,25 @@ public sealed partial class MainWindow : Window
         if (_mixesLoading) return;
         _mixesLoading = true;
         _mixesAt = DateTime.Now;
-        _mixesHistoryCount = _history.Entries.Count;
+        _mixesSig = MixesSignature();
         try
         {
             var built = new List<(MixSeed, List<MediaCard>)>();
-            foreach (var mix in ListenHistory.Mixes(_history.Entries, DateTime.Now))
+            var genre = ListenHistory.FavoriteGenre(GenreCounts(), GenreNames);
+            foreach (var mix in ListenHistory.Mixes(MixSignals(), DateTime.Now, genre))
             {
+                if (mix.Seed is null)
+                {
+                    // «Radio <género>»: los éxitos del país o la lista oficial del género, como en Música
+                    try
+                    {
+                        var songs = mix.Genre == GenreNames[0] ? await CountryHitsAsync(CancellationToken.None) : (await GenreSongsAsync(mix.Genre!, CancellationToken.None)).Item1;
+                        var list = songs.Where(v => v.DurationSec is > 0 and <= 900 && ContentFilter.IsSong(v)).Take(30).ToList();
+                        if (list.Count >= 6) built.Add((mix, list.Select(v => new MediaCard(v)).ToList()));
+                    }
+                    catch (Exception ex) { App.LogOnce("Radio del género", ex); }
+                    continue;
+                }
                 var seed = new MediaCard(mix.Seed, _catalog.Items.FirstOrDefault(i => i.Id == mix.Seed.Id));
                 var radio = await FetchRadioAsync(seed);
                 List<YouTubeVideo> own = [];
@@ -504,10 +534,10 @@ public sealed partial class MainWindow : Window
                 },
             };
             var label = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(14, 0, 14, 12), Spacing = 0 };
-            label.Children.Add(new TextBlock { Text = mix.Kind == "artist" ? "MEZCLA" : "PORQUE ESCUCHASTE", FontSize = 10, CharacterSpacing = 120, Opacity = 0.85, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) });
+            label.Children.Add(new TextBlock { Text = mix.Kind == "artist" ? "MEZCLA" : mix.Kind == "genre" ? "RADIO" : "PORQUE ESCUCHASTE", FontSize = 10, CharacterSpacing = 120, Opacity = 0.85, Foreground = new SolidColorBrush(Microsoft.UI.Colors.White) });
             label.Children.Add(new TextBlock
             {
-                Text = mix.Kind == "artist" ? mix.Artist : mix.Seed.Title, FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.Bold,
+                Text = mix.Kind == "artist" ? mix.Artist : mix.Kind == "genre" ? mix.Genre ?? "" : mix.Seed?.Title ?? "", FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.Bold,
                 Foreground = new SolidColorBrush(Microsoft.UI.Colors.White), TextTrimming = TextTrimming.CharacterEllipsis, MaxLines = 2, TextWrapping = TextWrapping.Wrap,
             });
             var strip = new Border { Height = 5, VerticalAlignment = VerticalAlignment.Bottom, Background = new SolidColorBrush(tint) };
@@ -1912,6 +1942,7 @@ public sealed partial class MainWindow : Window
     {
         CloseArtist();
         _genre = (string)((Button)sender).Tag;
+        if (_genre != GenreNames[0]) GenreBump(_genre);
         ApplyFilter();
         _ = SearchYouTubeAsync(Search.Text);
     }

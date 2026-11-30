@@ -38,15 +38,19 @@ var LS = globalThis.LS = globalThis.LS || {};
   };
 
   /**
-   * Mezclas de «Hecho para ti» (como mucho 4): «Mezcla de <artista>» para los artistas escuchados al menos 2 veces en 30 días (hasta 2)
-   * y «Porque escuchaste <canción>» con las últimas canciones de otros artistas (hasta 2). Devuelve [{ kind, title, artist, seed }].
+   * Mezclas de «Hecho para ti»: «Mezcla de <artista>» para los artistas que más suenan en 30 días (hasta 2; con 2 escuchas o más,
+   * y si aún no hay ninguno, el más escuchado aunque solo tenga 1), «Porque escuchaste <canción>» con las últimas canciones de otros
+   * artistas (hasta 2) y, si se indica opts.genre, una «Radio <género>» al final. Así hay radios desde la primera canción.
+   * Devuelve [{ kind, title, artist, seed, genre }].
    */
-  LS.mixesFrom = function (entries, now) {
+  LS.mixesFrom = function (entries, now, opts) {
     const res = [], used = new Set(), recent = (entries || []).filter((e) => e.at >= now - 30 * DAY);
-    for (const a of LS.topArtists(recent, 0, 2)) {
-      if (a.plays < 2) break;
+    const top = LS.topArtists(recent, 0, 2);
+    for (const a of top) {
+      if (a.plays < 2 && (res.length || a !== top[0])) break;
       res.push({ kind: 'artist', title: 'Mezcla de ' + a.artist, artist: a.artist, seed: a.top });
       used.add(LS.fold(a.artist));
+      if (a.plays < 2) break;
     }
     let because = 0;
     for (const it of LS.recentDistinct(entries, 50)) {
@@ -58,7 +62,30 @@ var LS = globalThis.LS = globalThis.LS || {};
       res.push({ kind: 'because', title: 'Porque escuchaste «' + it.title + '»', artist: e.artist || '', seed: it });
       because++;
     }
+    if (opts && opts.genre) res.push({ kind: 'genre', title: 'Radio ' + opts.genre, artist: '', genre: opts.genre, seed: null });
     return res;
+  };
+
+  /**
+   * Señales para «Hecho para ti»: el historial (canciones escuchadas 30 s) y, detrás, lo que aún no cuenta como escuchado:
+   * lo último que se puso (recent) y la biblioteca (saved). artistOf(item) da el artista de cada canción.
+   */
+  LS.mixSignals = function (history, recent, saved, now, artistOf) {
+    const out = (history || []).slice(), seen = new Set(out.map((e) => key(e.item)));
+    let i = 0;
+    for (const it of [...(recent || []), ...(saved || [])]) {
+      if (!it || !it.id || !it.src || seen.has(key(it))) continue;
+      seen.add(key(it));
+      out.push({ item: it, artist: artistOf(it) || '', at: now - (++i) * 60e3 });
+    }
+    return out;
+  };
+
+  /** Género favorito según las veces que se abrió cada uno en Música ({ género: veces }); sin datos, el primero (Éxitos). */
+  LS.favoriteGenre = function (counts, genres) {
+    let best = genres[0], n = 0;
+    for (const g of genres) { const c = Number(counts && counts[g]) || 0; if (c > n) { n = c; best = g; } }
+    return best;
   };
 
   /** Mezcla varias listas alternándolas (A1, B1, A2, B2…), sin repetir ni incluir `exclude`. */
