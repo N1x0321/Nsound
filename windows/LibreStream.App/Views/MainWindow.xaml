@@ -182,6 +182,26 @@
                 <ScrollViewer x:Name="Browse" VerticalScrollBarVisibility="Auto">
                     <StackPanel Padding="28,20,28,28" Spacing="14">
 
+                        <!-- Apps en vivo: aviso del creador o «Actualiza» (site/config.json, se cambia desde /admin) -->
+                        <Border x:Name="RemoteNotice" Visibility="Collapsed" Margin="8,0,0,0" Padding="16,4,6,4" CornerRadius="12" HorizontalAlignment="Left"
+                                Background="{StaticResource NsPanelBrush}" BorderBrush="{StaticResource NsLineBrush}" BorderThickness="1">
+                            <Grid ColumnSpacing="8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock TextWrapping="Wrap" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite">
+                                    <Run x:Name="RemoteTitle" FontWeight="SemiBold" /> <Run x:Name="RemoteText" />
+                                </TextBlock>
+                                <HyperlinkButton x:Name="RemoteLink" Grid.Column="1" Content="Ver más" Click="RemoteLink_Click" Visibility="Collapsed" />
+                                <Button x:Name="RemoteClose" Grid.Column="2" Style="{StaticResource BarIcon}" Width="32" Height="32" Click="RemoteClose_Click"
+                                        AutomationProperties.Name="Cerrar este aviso" ToolTipService.ToolTip="Cerrar este aviso">
+                                    <FontIcon Glyph="&#xE711;" FontSize="12" />
+                                </Button>
+                            </Grid>
+                        </Border>
+
                         <!-- Aviso discreto de versión nueva (se descarta por versión) -->
                         <Border x:Name="UpdateNotice" Visibility="Collapsed" Margin="8,0,0,0" Padding="16,4,6,4" CornerRadius="12" HorizontalAlignment="Left"
                                 Background="{StaticResource NsPanelBrush}" BorderBrush="{StaticResource NsLineBrush}" BorderThickness="1">

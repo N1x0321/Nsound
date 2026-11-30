@@ -340,7 +340,7 @@
       const w = LS.weekSummary(hist, Date.now());
       if (w.plays) $('#weekCta').innerHTML = `<button class="weekcta" data-page="week">${LS.icon('music')}<div><b>Tu semana</b><span>≈ ${Math.round(w.minutes)} min · ${w.songs} canciones · ${w.artists} artistas</span></div></button>`;
     }
-    if (!q) loadMixes(id);   // siempre: también con lo último que pusiste, tu biblioteca y tu género, sin esperar a juntar escuchas
+    if (!q && feat('mixes')) loadMixes(id);   // siempre: también con lo último que pusiste, tu biblioteca y tu género, sin esperar a juntar escuchas
     if (!q && recent.length) { $('#recentRow').hidden = false; $('#recentGrid').innerHTML = `<div class="shelf">${setList('home-recent', recent) && recent.map((i, n) => card(i, 'home-recent', 'video', n)).join('')}</div>`; }
     const saved = store.library.items().slice(0, 8).map(savedItem);
     if (!q && saved.length) { $('#savedRow').hidden = false; $('#savedGrid').innerHTML = grid(setList('home-saved', saved) && 'home-saved', saved, 'video'); }
@@ -779,6 +779,7 @@
   }
 
   async function renderDownloads(box) {
+    if (!feat('downloads')) { box.innerHTML = '<p class="hint">Las descargas están en pausa un momento. Vuelve a intentarlo más tarde.</p>'; return; }
     if (!Native.canDownload) {
       box.innerHTML = '<p class="hint">Las descargas están disponibles en las aplicaciones de iOS, Android y Windows. YouTube no permite descargar sus vídeos: aquí solo hay contenido libre (Creative Commons).</p>';
       return;
@@ -840,7 +841,7 @@
         <p class="note">Pulso suave en la pantalla «Reproduciendo». Con el ecualizador activo sigue el audio real. Se apaga solo con «reducir movimiento», ahorro de datos o batería baja.</p></section>
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}> Radio automática</label>
         <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p></section>
-      ${LS.eqUnavailable() ? '<section class="panel"><h2>Ecualizador</h2><p class="note">No está disponible en el navegador. Sí en las apps de Windows, Android y iPhone.</p></section>' : `<section class="panel"><h2>Ecualizador</h2>
+      ${!feat('eq') ? '<section class="panel"><h2>Ecualizador</h2><p class="note">En pausa un momento: se está arreglando. Vuelve en otra versión o más tarde.</p></section>' : LS.eqUnavailable() ? '<section class="panel"><h2>Ecualizador</h2><p class="note">No está disponible en el navegador. Sí en las apps de Windows, Android y iPhone.</p></section>' : `<section class="panel"><h2>Ecualizador</h2>
         <label class="switch"><input type="checkbox" id="eqOn" ${s.eqEnabled ? 'checked' : ''}> Activar ecualizador</label>
         <label class="field">Ajuste <select id="eqPreset">${[...Object.keys(LS.EQ_PRESETS), LS.EQ_CUSTOM].map((n) => `<option ${n === s.eqPreset ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <div class="eq" id="eqBands">${s.eqBands.map((b, i) => `<label><span>${LS.EQ_LABELS[i]}</span><input type="range" min="-12" max="12" step="1" value="${b}" data-band="${i}"><output>${fmtGain(b)}</output></label>`).join('')}</div>
@@ -881,7 +882,7 @@
   }
   setInterval(() => { if (!document.hidden && S.page === 'settings') refreshEqStatus(); }, 2500);
 
-  function applyEq() { const s = store.settings.get(); Player.setEq(s.eqBands, s.eqEnabled); }
+  function applyEq() { const s = store.settings.get(); Player.setEq(s.eqBands, s.eqEnabled && feat('eq')); }
 
   // ---------- Reproducción ----------
   function resolveLocal(it) {
@@ -930,7 +931,7 @@
   }
 
   // Radio automática: al acabarse la cola, se añaden canciones parecidas a la última y sigue sonando
-  const radioWanted = () => store.settings.get().radio && S.repeat !== 'all';
+  const radioWanted = () => store.settings.get().radio && feat('radio') && S.repeat !== 'all';
   async function continueWithRadio() {
     const seed = S.now;
     if (!seed || !radioWanted() || S.radioBusy) return false;
@@ -1714,6 +1715,7 @@
   const checkUpdates = () => { if (updates) updates.check().then(paintUpdate).catch(() => { /* sin aviso */ }); };
   async function startUpdates() {
     try { appVersion = Native.platform === 'web' ? LS.BUILD_VERSION : String(await Native.call('appVersion', {})); } catch (e) { return; }
+    paintBanner();
     updates = LS.createUpdateChecker({ storage: safeStorage(), installed: appVersion, platform: Native.platform, fetchJson: LS.fetchReleases, online: () => navigator.onLine !== false });
     if (S.page === 'settings') render();
     paintUpdate(updates.current());
@@ -1726,7 +1728,41 @@
   };
   $('#updateClose').onclick = () => { if (update) updates.dismiss(update.version); paintUpdate(null); };
   // Las apps móviles pueden pasar días abiertas: se vuelve a mirar al regresar (como mucho una vez al día)
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdates(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdates(); refreshRemote(); } });
+
+  // ---------- Apps en vivo: aviso, funciones en pausa y versión mínima (site/config.json, se cambia desde /admin) ----------
+  const remoteStore = LS.createRemoteConfig({ storage: safeStorage(), fetchText: Native.fetchText, online: () => navigator.onLine !== false });
+  let remote = remoteStore.current(), banner = null;
+  function feat(name) { return remote.features[name] !== false; }
+  function paintBanner() {
+    banner = LS.remoteBanner(remote, appVersion, remoteStore.dismissed());
+    const el = $('#notice');
+    el.hidden = !banner;
+    if (!banner) return;
+    el.classList.toggle('warn', banner.level === 'warning');
+    $('#noticeTitle').textContent = banner.title || '';
+    $('#noticeText').textContent = banner.text || '';
+    const a = $('#noticeLink');
+    a.hidden = !banner.url;
+    if (banner.url) { a.href = banner.url; a.textContent = banner.kind === 'outdated' ? 'Descargar' : 'Ver más'; }
+    $('#noticeClose').hidden = !banner.closable;
+  }
+  function applyRemote(cfg) {
+    const before = JSON.stringify(remote.features);
+    remote = cfg;
+    paintBanner();
+    if (JSON.stringify(remote.features) !== before) {
+      applyEq();
+      if (S.page === 'home' || S.page === 'settings' || S.page === 'library') render();
+    }
+  }
+  function refreshRemote() { remoteStore.refresh().then(applyRemote).catch(() => { /* se queda lo último */ }); }
+  $('#noticeClose').onclick = () => { if (banner && banner.closable) remoteStore.dismiss(banner.id); paintBanner(); };
+  $('#noticeLink').addEventListener('click', (e) => {
+    if (Native.platform === 'web' || !banner || !banner.url) return;
+    e.preventDefault();
+    Native.call('openUrl', { url: banner.url }).catch(() => toast('No se pudo abrir el navegador.', 4000));
+  });
 
   // ---------- Arranque ----------
   Player.init();
@@ -1771,4 +1807,6 @@
   route();
   requestAnimationFrame(() => requestAnimationFrame(hideSplash));   // tras el primer pintado de la página
   startUpdates();
+  paintBanner();
+  refreshRemote();
 })();

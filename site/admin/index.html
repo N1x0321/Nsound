@@ -36,7 +36,7 @@ header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, va
 .brand small { font-weight: 550; color: var(--mut); font-size: 14px; }
 .sp { margin-left: auto; }
 nav.tabs { display: flex; gap: 4px; }
-nav.tabs button { border: 0; background: none; padding: 8px 14px; min-height: 40px; border-radius: 999px; color: var(--mut); font-weight: 600; cursor: pointer; transition: background .2s var(--ease), color .2s; }
+nav.tabs button { border: 0; background: none; padding: 8px 14px; white-space: nowrap; min-height: 40px; border-radius: 999px; color: var(--mut); font-weight: 600; cursor: pointer; transition: background .2s var(--ease), color .2s; }
 nav.tabs button:hover { color: var(--tx); background: var(--card2); }
 nav.tabs button[aria-selected=true] { color: var(--tx); background: var(--card2); }
 .me { display: flex; align-items: center; gap: 8px; }
@@ -100,6 +100,24 @@ td, th { text-align: left; padding: 7px 0; border-top: 1px solid var(--line); }
 th { color: var(--mut); font-weight: 600; font-size: 13px; border-top: 0; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left: 12px; }
 
+/* Apps en vivo */
+.form { display: grid; gap: 16px; }
+.field label { display: block; font-weight: 600; margin-bottom: 6px; }
+.field input[type=text], .field input[type=url], .field textarea, .field select { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--tx); font: inherit; }
+.field textarea { min-height: 88px; resize: vertical; }
+.field .hint { font-size: 13px; color: var(--mut); margin-top: 4px; }
+.sw { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.sw.first { border-top: 0; padding-top: 0; }
+.sw b { display: block; } .sw span { color: var(--mut); font-size: 13px; }
+.tg { appearance: none; -webkit-appearance: none; flex: none; width: 46px; height: 28px; margin: 0; border-radius: 999px; background: var(--card2); border: 1px solid var(--line); position: relative; cursor: pointer; transition: background .2s var(--ease); }
+.tg::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--mut); transition: transform .2s var(--ease), background .2s; }
+.tg:checked { background: var(--ac); border-color: transparent; } .tg:checked::after { transform: translateX(18px); background: #fff; }
+.preview { display: flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); font-size: 13px; }
+.preview.warn { border-color: var(--ac); }
+.preview a { color: var(--ac); font-weight: 700; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.saved { color: var(--mut); font-size: 14px; }
+
 /* Esqueleto y avisos */
 .sk { background: linear-gradient(90deg, var(--card2), var(--card), var(--card2)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: 10px; height: 14px; margin: 8px 0; }
 @keyframes sk { to { background-position: -200% 0; } }
@@ -120,6 +138,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
     <button role="tab" aria-selected="true" data-v="resumen">Resumen</button>
     <button role="tab" aria-selected="false" data-v="historial">Historial</button>
     <button role="tab" aria-selected="false" data-v="versiones">Versiones</button>
+    <button role="tab" aria-selected="false" data-v="vivo">Apps en vivo</button>
   </nav>
   <span class="sp"></span>
   <div class="me" id="me" hidden><img alt="" id="avatar"><button class="btn sm" id="out" type="button">Salir</button></div>
@@ -133,7 +152,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
     <ol>
       <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">crear un token (fine-grained)</a>.</li>
       <li>En <b>Repository access</b>, elige solo <b>N1x0321/Nsound</b>.</li>
-      <li>Permisos de solo lectura: <b>Contents</b>, <b>Actions</b> y <b>Pull requests</b>.</li>
+      <li>Permisos: <b>Contents</b> en «Read and write» (para «Apps en vivo») y <b>Actions</b> y <b>Pull requests</b> en «Read-only».</li>
       <li>Copia el token y pégalo aquí.</li>
     </ol>
     <form id="loginf" novalidate>
@@ -186,6 +205,13 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
     <div class="more"><button class="btn" id="moreb" type="button" hidden>Cargar más cambios</button></div>
   </section>
 
+  <!-- Apps en vivo -->
+  <section id="v-vivo" hidden>
+    <h1>Apps en vivo</h1>
+    <p class="lead">Lo que publiques aquí llega a todas las apps (Windows, Android, iPhone, Mac y la demo) en unos minutos, sin sacar una versión nueva.</p>
+    <div id="vivoBox"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div></div>
+  </section>
+
   <!-- Versiones -->
   <section id="v-versiones" hidden>
     <h1>Versiones</h1>
@@ -216,8 +242,10 @@ function toast(msg) {
 }
 
 class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
-async function gh(path) {
-  const r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+async function gh(path, method = 'GET', body) {
+  const headers = { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  if (body) headers['Content-Type'] = 'application/json';
+  const r = await fetch(API + path, { method, headers, body: body ? JSON.stringify(body) : undefined, cache: 'no-store' });
   if (!r.ok) {
     let m = ''; try { m = (await r.json()).message || ''; } catch {}
     throw new ApiError(r.status, m);
@@ -257,7 +285,7 @@ function showApp(me) {
 }
 function showLogin(msg) {
   token = null;
-  for (const id of ['resumen', 'historial', 'versiones']) $('#v-' + id).hidden = true;
+  for (const id of ['resumen', 'historial', 'versiones', 'vivo']) $('#v-' + id).hidden = true;
   $('#tabs').hidden = true; $('#me').hidden = true; $('#v-login').hidden = false;
   $('#lerr').textContent = msg || '';
 }
@@ -278,7 +306,7 @@ $('#loginf').addEventListener('submit', async ev => {
 $('#out').addEventListener('click', () => { store.clear(); for (const k in cache) delete cache[k]; showLogin(); history.replaceState(null, '', location.pathname); });
 
 /* Navegación */
-const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones };
+const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones, vivo: loadVivo };
 function go(v) {
   if (!VIEWS[v]) v = 'resumen';
   for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.v === v));
@@ -405,6 +433,134 @@ async function loadVersiones() {
       ${r.prerelease ? '<span class="tag">beta</span>' : ''}<span class="mut">${esc(dateFmt.format(new Date(r.published_at)))} · ${num(totalDownloads(r))} descargas</span></div>
       <div class="tbl"><table><thead><tr><th>Plataforma</th><th>Archivo</th><th class="n">Descargas</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="mut">Sin archivos.</td></tr>'}</tbody></table></div></div>`;
   }).join('') || '<p class="mut">Todavía no hay ninguna versión publicada.</p>';
+}
+
+/* Apps en vivo: edita site/config.json en main. Las apps lo leen al abrirse y cada 15 min (app/src/js/00-remote.js). */
+const CONFIG_PATH = 'site/config.json';
+const FEATURES = [
+  ['mixes', 'Hecho para ti', 'Las radios de Inicio.'],
+  ['radio', 'Radio automática', 'Seguir con canciones parecidas al acabar la cola.'],
+  ['downloads', 'Descargas', 'Descargar el contenido libre del catálogo.'],
+  ['eq', 'Ecualizador', 'Si se apaga, el sonido va directo.'],
+];
+const DEFAULT_CFG = { notice: { active: false, id: '', title: '', text: '', url: '', level: 'info' }, features: { mixes: true, radio: true, downloads: true, eq: true }, minVersion: '' };
+let vivo = null;   // { sha, cfg: lo publicado, draft: lo que se edita, tags }
+const b64dec = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, '')), c => c.charCodeAt(0)));
+const b64enc = s => { let b = ''; for (const x of new TextEncoder().encode(s)) b += String.fromCharCode(x); return btoa(b); };
+const clone = o => JSON.parse(JSON.stringify(o));
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const urlOk = u => !u || /^https:\/\/[^\s"'<>]+$/.test(u);
+const withoutId = c => ({ ...c, notice: { ...c.notice, id: '' } });
+function normalize(c) {
+  const o = c && typeof c === 'object' ? c : {};
+  const n = o.notice && typeof o.notice === 'object' ? o.notice : {};
+  return {
+    notice: { active: n.active === true, id: String(n.id || ''), title: String(n.title || ''), text: String(n.text || ''), url: String(n.url || ''), level: n.level === 'warning' ? 'warning' : 'info' },
+    features: Object.fromEntries(FEATURES.map(([k]) => [k, !(o.features && o.features[k] === false)])),
+    minVersion: String(o.minVersion || ''),
+  };
+}
+async function loadVivo(force) {
+  if (vivo && !force) return renderVivo();
+  const [file, rel] = await Promise.all([
+    gh(`/repos/${REPO}/contents/${CONFIG_PATH}?ref=main`).catch(e => { if (e.status === 404) return null; throw e; }),
+    releases().catch(() => []),
+  ]);
+  let cfg = clone(DEFAULT_CFG);
+  if (file) { try { cfg = normalize(JSON.parse(b64dec(file.content))); } catch { /* roto: se reescribe al publicar */ } }
+  vivo = { sha: file?.sha, cfg, draft: clone(cfg), tags: rel.filter(r => !r.draft).map(r => r.tag_name.replace(/^v/, '')) };
+  renderVivo();
+}
+function renderVivo() {
+  const d = vivo.draft, n = d.notice;
+  const opts = ['<option value="">Ninguna (no se pide actualizar)</option>'].concat(vivo.tags.map(t => `<option value="${esc(t)}"${t === d.minVersion ? ' selected' : ''}>${esc(t)}</option>`));
+  if (d.minVersion && !vivo.tags.includes(d.minVersion)) opts.push(`<option value="${esc(d.minVersion)}" selected>${esc(d.minVersion)}</option>`);
+  $('#vivoBox').innerHTML = `<div class="form">
+    <div class="card">
+      <div class="sw first"><div><b>Aviso para todos</b><span>Una franja arriba en todas las apps. Cada usuario puede cerrarla.</span></div>
+        <input type="checkbox" class="tg" id="nOn" aria-label="Mostrar el aviso" ${n.active ? 'checked' : ''}></div>
+      <div class="form" id="nForm" style="margin-top:12px" ${n.active ? '' : 'hidden'}>
+        <div class="field"><label for="nTitle">Título</label><input type="text" id="nTitle" maxlength="80" value="${esc(n.title)}" placeholder="Por ejemplo: Novedades"></div>
+        <div class="field"><label for="nText">Texto</label><textarea id="nText" maxlength="280" placeholder="Qué quieres contar">${esc(n.text)}</textarea><div class="hint" id="nCount"></div></div>
+        <div class="field"><label for="nUrl">Enlace (opcional)</label><input type="url" id="nUrl" value="${esc(n.url)}" placeholder="https://…" aria-describedby="nUrlHint"><div class="hint" id="nUrlHint">Solo direcciones que empiecen por https://</div></div>
+        <label class="check" style="margin:0"><input type="checkbox" id="nWarn" ${n.level === 'warning' ? 'checked' : ''}> Importante (se resalta)</label>
+        <div><div class="hint" style="margin-bottom:6px;font-size:13px;color:var(--mut)">Así se verá:</div><div class="preview" id="nPrev"></div></div>
+      </div>
+    </div>
+    <div class="card"><h2>Funciones</h2><p class="mut" style="margin:-6px 0 4px;font-size:14px">Pon una en pausa si falla y vuelve a encenderla cuando esté arreglada.</p>
+      ${FEATURES.map(([k, t, h]) => `<div class="sw"><div><b>${esc(t)}</b><span>${esc(h)}</span></div><input type="checkbox" class="tg" data-feat="${k}" aria-label="${esc(t)}" ${d.features[k] ? 'checked' : ''}></div>`).join('')}
+    </div>
+    <div class="card"><h2>Versión mínima</h2>
+      <div class="field"><label for="minV">Pedir que actualice quien tenga una versión anterior a</label><select id="minV">${opts.join('')}</select>
+        <div class="hint">Le sale «Actualiza Nsound» sin poder cerrarlo, pero la app sigue funcionando.</div></div>
+    </div>
+    <div class="actions">
+      <button class="btn main" id="vSave" type="button">Publicar cambios</button>
+      <button class="btn" id="vUndo" type="button">Descartar</button>
+      <button class="btn" id="vReset" type="button">Restaurar valores por defecto</button>
+      <span class="saved" id="vState" role="status"></span>
+    </div>
+  </div>`;
+  paintVivo();
+}
+function readDraft() {
+  if (!$('#nOn')) return;
+  const d = vivo.draft;
+  d.notice.active = $('#nOn').checked;
+  d.notice.title = $('#nTitle').value; d.notice.text = $('#nText').value; d.notice.url = $('#nUrl').value.trim();
+  d.notice.level = $('#nWarn').checked ? 'warning' : 'info';
+  for (const t of document.querySelectorAll('[data-feat]')) d.features[t.dataset.feat] = t.checked;
+  d.minVersion = $('#minV').value;
+}
+function paintVivo() {
+  const d = vivo.draft, n = d.notice;
+  $('#nForm').hidden = !n.active;
+  $('#nCount').textContent = n.text.length + ' / 280';
+  $('#nUrlHint').style.color = urlOk(n.url) ? '' : 'var(--bad)';
+  $('#nPrev').className = 'preview' + (n.level === 'warning' ? ' warn' : '');
+  $('#nPrev').innerHTML = `<span style="flex:1"><b>${esc(n.title)}</b> ${esc(n.text)} ${n.url ? '<a>Ver más</a>' : ''}</span><span aria-hidden="true">✕</span>`;
+  const dirty = !same(withoutId(d), withoutId(vivo.cfg));
+  const bad = (n.active && !n.title.trim() && !n.text.trim()) || !urlOk(n.url);
+  $('#vSave').disabled = !dirty || bad;
+  $('#vUndo').disabled = !dirty;
+  $('#vState').textContent = bad ? (urlOk(n.url) ? 'El aviso necesita título o texto.' : 'El enlace tiene que empezar por https://')
+    : dirty ? 'Hay cambios sin publicar.' : vivo.sha ? 'Todo publicado.' : '';
+}
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (vivo && e.target.closest('#vivoBox')) { readDraft(); paintVivo(); } });
+document.addEventListener('click', e => {
+  if (!vivo || !e.target.closest('#vivoBox')) return;
+  if (e.target.id === 'vUndo') { vivo.draft = clone(vivo.cfg); renderVivo(); }
+  if (e.target.id === 'vReset') { vivo.draft = clone(DEFAULT_CFG); vivo.draft.notice.id = vivo.cfg.notice.id; renderVivo(); }
+  if (e.target.id === 'vSave') saveVivo().catch(err => {
+    $('#vSave').disabled = false;
+    if (err instanceof ApiError && (err.status === 403 || err.status === 404))
+      $('#vState').innerHTML = 'Tu token no puede guardar. En <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">tus tokens</a>, edítalo y pon <b>Contents</b> en «Read and write».';
+    else if (err instanceof ApiError && err.status === 409) { $('#vState').textContent = 'La configuración cambió mientras editabas. He cargado la última: revisa y vuelve a publicar.'; loadVivo(true).catch(fail); }
+    else if (err instanceof ApiError && err.status === 401) fail(err);
+    else $('#vState').textContent = 'No se pudo publicar. Prueba de nuevo.';
+  });
+});
+async function saveVivo() {
+  readDraft();
+  const d = clone(vivo.draft), old = vivo.cfg.notice;
+  d.notice.title = d.notice.title.trim(); d.notice.text = d.notice.text.trim();
+  // aviso nuevo o cambiado: otra id, así vuelve a salir a quien cerró el anterior
+  const changed = d.notice.active && (!old.active || d.notice.title !== old.title || d.notice.text !== old.text || d.notice.url !== old.url || d.notice.level !== old.level);
+  d.notice.id = changed ? 'n-' + new Date().toISOString().replace(/[:.]/g, '-') : old.id;
+  const parts = [];
+  if (!same(d.notice, old)) parts.push(d.notice.active ? 'aviso «' + (d.notice.title || d.notice.text).slice(0, 40) + '»' : 'sin aviso');
+  for (const [k, t] of FEATURES) if (d.features[k] !== vivo.cfg.features[k]) parts.push(t + (d.features[k] ? ' encendido' : ' en pausa'));
+  if (d.minVersion !== vivo.cfg.minVersion) parts.push(d.minVersion ? 'versión mínima ' + d.minVersion : 'sin versión mínima');
+  $('#vSave').disabled = true; $('#vState').textContent = 'Publicando…';
+  const body = { message: 'config: ' + (parts.join(', ') || 'apps en vivo') + ' (desde el panel)', content: b64enc(JSON.stringify(d, null, 2) + '\n'), branch: 'main' };
+  if (vivo.sha) body.sha = vivo.sha;
+  const r = await gh(`/repos/${REPO}/contents/${CONFIG_PATH}`, 'PUT', body);
+  vivo.sha = r.content.sha; vivo.cfg = clone(d); vivo.draft = clone(d);
+  for (const k of ['c1', 'runs']) delete cache[k];
+  page = 0; commitPages.length = 0;
+  renderVivo();
+  $('#vState').textContent = 'Publicado. Llega a las apps en 2 o 3 minutos: al abrirlas, o en menos de 15 min si ya están abiertas.';
+  toast('Cambios publicados');
 }
 
 /* Arranque */
