@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Nsound · Panel</title>
+<meta name="theme-color" content="#0b0c10">
+<link rel="icon" href="../logo.png">
+<style>
+:root {
+  --bg: #f6f7f9; --card: #fff; --card2: #eef0f4; --line: rgba(20,22,40,.1); --tx: #14161f; --mut: #5a6173;
+  --ac: #e11d48; --on: #fff; --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
+  --r: 18px; --ease: cubic-bezier(.2,.8,.2,1);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #0b0c10; --card: #14151b; --card2: #1d1f27; --line: rgba(255,255,255,.09); --tx: #f4f4f8; --mut: #a2a7b8;
+    --ac: #ff4d62; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; color-scheme: dark; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--tx); font: 15px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--ac); text-decoration: none; } a:hover { text-decoration: underline; }
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; border-radius: 8px; }
+[hidden] { display: none !important; }
+.w { width: min(1040px, 100% - 32px); margin: 0 auto; }
+.mut { color: var(--mut); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+header { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 85%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
+.bar { display: flex; align-items: center; gap: 12px; height: 60px; }
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 750; font-size: 17px; color: var(--tx); }
+.brand img { width: 28px; height: 28px; border-radius: 8px; }
+.brand small { font-weight: 550; color: var(--mut); font-size: 14px; }
+.sp { margin-left: auto; }
+nav.tabs { display: flex; gap: 4px; }
+nav.tabs button { border: 0; background: none; padding: 8px 14px; min-height: 40px; border-radius: 999px; color: var(--mut); font-weight: 600; cursor: pointer; transition: background .2s var(--ease), color .2s; }
+nav.tabs button:hover { color: var(--tx); background: var(--card2); }
+nav.tabs button[aria-selected=true] { color: var(--tx); background: var(--card2); }
+.me { display: flex; align-items: center; gap: 8px; }
+.me img { width: 30px; height: 30px; border-radius: 50%; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 10px 20px; border-radius: 999px; border: 1px solid var(--line); background: var(--card); font-weight: 650; cursor: pointer; transition: transform .15s var(--ease), background .2s; }
+.btn:hover { background: var(--card2); text-decoration: none; } .btn:active { transform: scale(.97); }
+.btn.main { background: var(--ac); color: var(--on); border-color: transparent; }
+.btn.sm { min-height: 36px; padding: 6px 14px; font-size: 14px; }
+.btn[disabled] { opacity: .55; cursor: default; }
+
+main { padding: 32px 0 64px; }
+h1 { font-size: 1.6rem; margin: 0 0 6px; letter-spacing: -.01em; }
+h2 { font-size: 1.05rem; margin: 0 0 12px; }
+.lead { margin: 0 0 28px; color: var(--mut); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 20px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+.big { font-size: 1.5rem; font-weight: 750; margin: 2px 0; }
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { display: flex; align-items: baseline; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.list li:first-child { border-top: 0; }
+.list .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.list .r { color: var(--mut); font-size: 13px; white-space: nowrap; }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; align-self: center; background: var(--mut); }
+.dot.ok { background: var(--ok); } .dot.bad { background: var(--bad); } .dot.run { background: var(--warn); }
+.links { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* Acceso */
+.login { max-width: 520px; margin: 24px auto 0; }
+.login ol { padding-left: 20px; margin: 12px 0 20px; color: var(--mut); }
+.login ol li { margin: 4px 0; }
+label.f { display: block; font-weight: 600; margin-bottom: 6px; }
+input[type=password], input[type=search] { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); }
+.check { display: flex; align-items: center; gap: 8px; margin: 12px 0 18px; color: var(--mut); }
+.check input { width: 18px; height: 18px; accent-color: var(--ac); }
+.err { color: var(--bad); margin: 10px 0 0; min-height: 1.5em; }
+
+/* Historial */
+.tools { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 24px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 14px; min-height: 36px; cursor: pointer; color: var(--mut); font-weight: 600; font-size: 14px; }
+.chip[aria-pressed=true] { color: var(--tx); border-color: var(--ac); }
+.tools input[type=search] { flex: 1; min-width: 200px; }
+.day { margin: 24px 0 8px; font-size: 13px; font-weight: 700; color: var(--mut); }
+.day::first-letter { text-transform: uppercase; }
+.ev { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin-bottom: 8px; }
+.ev .k { flex: none; font-size: 11px; font-weight: 750; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px; background: var(--card2); color: var(--mut); margin-top: 2px; min-width: 64px; text-align: center; }
+.ev .k.rel { color: var(--ac); }
+.ev .b { flex: 1; min-width: 0; }
+.ev .b a { color: var(--tx); font-weight: 600; overflow-wrap: anywhere; }
+.ev .m { font-size: 13px; color: var(--mut); }
+.more { display: flex; justify-content: center; margin-top: 20px; }
+
+/* Versiones */
+.rel { margin-bottom: 16px; }
+.rel .h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 8px; }
+.rel .h a { font-weight: 700; font-size: 1.05rem; color: var(--tx); }
+.tag { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--card2); color: var(--mut); font-weight: 650; }
+.tbl { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+td, th { text-align: left; padding: 7px 0; border-top: 1px solid var(--line); }
+th { color: var(--mut); font-weight: 600; font-size: 13px; border-top: 0; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left: 12px; }
+
+/* Esqueleto y avisos */
+.sk { background: linear-gradient(90deg, var(--card2), var(--card), var(--card2)); background-size: 200% 100%; animation: sk 1.2s linear infinite; border-radius: 10px; height: 14px; margin: 8px 0; }
+@keyframes sk { to { background-position: -200% 0; } }
+#toast { position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); background: var(--tx); color: var(--bg); padding: 10px 18px; border-radius: 12px; font-weight: 600; z-index: 9; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 640px) {
+  .bar { flex-wrap: wrap; height: auto; padding: 10px 0; row-gap: 6px; }
+  nav.tabs { order: 3; width: 100%; overflow-x: auto; }
+  .brand small { display: none; }
+  main { padding-top: 24px; }
+}
+</style>
+</head>
+<body>
+<header><div class="w bar">
+  <a class="brand" href="./"><img src="../logo.png" alt="">Nsound <small>Panel</small></a>
+  <nav class="tabs" role="tablist" aria-label="Secciones del panel" id="tabs" hidden>
+    <button role="tab" aria-selected="true" data-v="resumen">Resumen</button>
+    <button role="tab" aria-selected="false" data-v="historial">Historial</button>
+    <button role="tab" aria-selected="false" data-v="versiones">Versiones</button>
+  </nav>
+  <span class="sp"></span>
+  <div class="me" id="me" hidden><img alt="" id="avatar"><button class="btn sm" id="out" type="button">Salir</button></div>
+</div></header>
+
+<main class="w">
+  <!-- Acceso -->
+  <section id="v-login" class="login card" hidden>
+    <h1>Panel de Nsound</h1>
+    <p class="mut" style="margin:0">Solo para quien puede modificar el repositorio de Nsound. Se entra con un token de GitHub; la página no lo envía a ningún sitio salvo a GitHub.</p>
+    <ol>
+      <li>Abre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">crear un token (fine-grained)</a>.</li>
+      <li>En <b>Repository access</b>, elige solo <b>N1x0321/Nsound</b>.</li>
+      <li>Permisos de solo lectura: <b>Contents</b>, <b>Actions</b> y <b>Pull requests</b>.</li>
+      <li>Copia el token y pégalo aquí.</li>
+    </ol>
+    <form id="loginf" novalidate>
+      <label class="f" for="tok">Token de GitHub</label>
+      <input type="password" id="tok" autocomplete="off" spellcheck="false" required aria-describedby="lerr">
+      <label class="check"><input type="checkbox" id="remember"> Recordarlo en este navegador</label>
+      <button class="btn main" type="submit" id="lbtn">Entrar</button>
+      <p class="err" id="lerr" role="alert"></p>
+    </form>
+  </section>
+
+  <!-- Resumen -->
+  <section id="v-resumen" hidden>
+    <h1>Resumen</h1>
+    <p class="lead" id="hello">Estado del proyecto ahora mismo.</p>
+    <div class="grid">
+      <div class="card"><h2>Última versión</h2><div id="s-rel"><div class="sk"></div><div class="sk" style="width:60%"></div></div></div>
+      <div class="card"><h2>Compilaciones</h2><ul class="list" id="s-runs"><li><div class="sk" style="width:100%"></div></li></ul></div>
+      <div class="card"><h2>Último cambio</h2><div id="s-commit"><div class="sk"></div><div class="sk" style="width:50%"></div></div></div>
+      <div class="card"><h2>PRs abiertos</h2><ul class="list" id="s-prs"><li><div class="sk" style="width:100%"></div></li></ul></div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h2>Accesos</h2>
+      <div class="links">
+        <a class="btn sm" href="../" target="_blank" rel="noopener">Web pública</a>
+        <a class="btn sm" href="https://nsound-demo.vercel.app/" target="_blank" rel="noopener">Demo</a>
+        <a class="btn sm" href="../hq/" target="_blank" rel="noopener">HQ 3D</a>
+        <a class="btn sm" href="https://github.com/N1x0321/Nsound" target="_blank" rel="noopener">Repositorio</a>
+        <a class="btn sm" href="https://github.com/N1x0321/Nsound/actions" target="_blank" rel="noopener">Actions</a>
+        <a class="btn sm" href="https://github.com/N1x0321/Nsound/releases" target="_blank" rel="noopener">Releases</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Historial -->
+  <section id="v-historial" hidden>
+    <h1>Historial</h1>
+    <p class="lead">Todo lo que ha pasado en el proyecto: cambios, PRs y versiones.</p>
+    <div class="tools">
+      <div class="chips" role="group" aria-label="Filtrar">
+        <button class="chip" aria-pressed="true" data-f="all">Todo</button>
+        <button class="chip" aria-pressed="false" data-f="commit">Cambios</button>
+        <button class="chip" aria-pressed="false" data-f="pr">PRs</button>
+        <button class="chip" aria-pressed="false" data-f="release">Versiones</button>
+      </div>
+      <label class="sr" for="q">Buscar en el historial</label>
+      <input type="search" id="q" placeholder="Buscar (por ejemplo «radio» o «beta 16»)">
+    </div>
+    <div id="feed"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:70%"></div></div>
+    <div class="more"><button class="btn" id="moreb" type="button" hidden>Cargar más cambios</button></div>
+  </section>
+
+  <!-- Versiones -->
+  <section id="v-versiones" hidden>
+    <h1>Versiones</h1>
+    <p class="lead">Cada beta publicada, con lo que se ha descargado de cada archivo (el contador es de GitHub; la app no envía datos).</p>
+    <div id="rels"><div class="sk"></div><div class="sk"></div></div>
+  </section>
+</main>
+<div id="toast" role="status" hidden></div>
+
+<script>
+'use strict';
+const REPO = 'N1x0321/Nsound';
+const API = 'https://api.github.com';
+const KEY = 'nsound.admin.token';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const store = {
+  get() { try { return sessionStorage.getItem(KEY) || localStorage.getItem(KEY); } catch { return null; } },
+  set(t, keep) { try { (keep ? localStorage : sessionStorage).setItem(KEY, t); } catch {} },
+  clear() { try { sessionStorage.removeItem(KEY); localStorage.removeItem(KEY); } catch {} },
+};
+let token = null;
+const cache = {};
+
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.hidden = false;
+  clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 3000);
+}
+
+class ApiError extends Error { constructor(status, msg) { super(msg); this.status = status; } }
+async function gh(path) {
+  const r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } });
+  if (!r.ok) {
+    let m = ''; try { m = (await r.json()).message || ''; } catch {}
+    throw new ApiError(r.status, m);
+  }
+  return r.json();
+}
+const once = (k, f) => cache[k] ??= f().catch(e => { delete cache[k]; throw e; });
+
+/* Fechas */
+const rtf = new Intl.RelativeTimeFormat('es', { numeric: 'auto' });
+function ago(iso) {
+  const s = (new Date(iso) - Date.now()) / 1000;
+  for (const [u, n] of [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]])
+    if (Math.abs(s) >= n) return rtf.format(Math.round(s / n), u);
+  return 'ahora';
+}
+const dayFmt = new Intl.DateTimeFormat('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+const dateFmt = new Intl.DateTimeFormat('es', { day: 'numeric', month: 'short', year: 'numeric' });
+const num = n => new Intl.NumberFormat('es').format(n);
+const firstLine = s => String(s || '').split('\n')[0];
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[._«»-]+/g, ' ');
+
+/* Acceso */
+async function login(t, keep) {
+  token = t;
+  const repo = await gh('/repos/' + REPO);
+  if (!repo.permissions?.push) throw new ApiError(403, 'sin permiso');
+  const me = await gh('/user').catch(() => null);
+  store.set(t, keep);
+  return me;
+}
+function showApp(me) {
+  $('#v-login').hidden = true; $('#tabs').hidden = false; $('#me').hidden = false;
+  if (me?.avatar_url) { $('#avatar').src = me.avatar_url; $('#avatar').alt = me.login; } else $('#avatar').hidden = true;
+  if (me?.login) $('#hello').textContent = 'Hola, ' + (me.name || me.login) + '. Estado del proyecto ahora mismo.';
+  go(location.hash.slice(1) || 'resumen');
+}
+function showLogin(msg) {
+  token = null;
+  for (const id of ['resumen', 'historial', 'versiones']) $('#v-' + id).hidden = true;
+  $('#tabs').hidden = true; $('#me').hidden = true; $('#v-login').hidden = false;
+  $('#lerr').textContent = msg || '';
+}
+function loginError(e) {
+  if (e instanceof ApiError && e.status === 401) return 'GitHub no acepta ese token. Revisa que esté copiado entero y que no haya caducado.';
+  if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return 'Ese token no tiene acceso de escritura a N1x0321/Nsound.';
+  return 'No se pudo conectar con GitHub. Prueba de nuevo.';
+}
+$('#loginf').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const t = $('#tok').value.trim();
+  if (!t) { $('#lerr').textContent = 'Pega el token para entrar.'; return; }
+  $('#lbtn').disabled = true; $('#lerr').textContent = '';
+  try { const me = await login(t, $('#remember').checked); $('#tok').value = ''; showApp(me); }
+  catch (e) { token = null; $('#lerr').textContent = loginError(e); }
+  finally { $('#lbtn').disabled = false; }
+});
+$('#out').addEventListener('click', () => { store.clear(); for (const k in cache) delete cache[k]; showLogin(); history.replaceState(null, '', location.pathname); });
+
+/* Navegación */
+const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones };
+function go(v) {
+  if (!VIEWS[v]) v = 'resumen';
+  for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.v === v));
+  for (const k in VIEWS) $('#v-' + k).hidden = k !== v;
+  if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+  VIEWS[v]().catch(fail);
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) go(b.dataset.v); });
+function fail(e) {
+  if (e instanceof ApiError && e.status === 401) { store.clear(); showLogin('La sesión ha caducado. Vuelve a pegar el token.'); return; }
+  toast(e instanceof ApiError && e.status === 403 ? 'GitHub ha limitado las consultas; espera un poco.' : 'No se pudo cargar. Prueba de nuevo.');
+}
+
+/* Datos */
+const releases = () => once('rel', () => gh(`/repos/${REPO}/releases?per_page=100`));
+const pulls = () => once('pr', () => gh(`/repos/${REPO}/pulls?state=all&per_page=100&sort=updated&direction=desc`));
+const runs = () => once('runs', () => gh(`/repos/${REPO}/actions/runs?per_page=40`));
+const commitPages = [];
+const commitsPage = p => once('c' + p, () => gh(`/repos/${REPO}/commits?per_page=100&page=${p}`));
+const totalDownloads = r => r.assets.reduce((n, a) => n + (a.name.endsWith('.sha256') ? 0 : a.download_count), 0);
+const files = r => r.assets.filter(a => !a.name.endsWith('.sha256'));
+
+async function loadResumen() {
+  const [rel, run, pr, c] = await Promise.allSettled([releases(), runs(), pulls(), commitsPage(1)]);
+  if (rel.status === 'fulfilled') {
+    const r = rel.value.find(x => !x.draft);
+    $('#s-rel').innerHTML = r ? `<div class="big"><a href="${esc(r.html_url)}" target="_blank" rel="noopener" style="color:inherit">${esc(r.tag_name)}</a></div>
+      <div class="mut">${esc(ago(r.published_at))} · ${files(r).length} archivos · ${num(totalDownloads(r))} descargas</div>` : '<p class="mut">Todavía no hay ninguna versión publicada.</p>';
+  } else $('#s-rel').innerHTML = '<p class="mut">No se pudo cargar.</p>';
+  if (run.status === 'fulfilled') {
+    const seen = new Map();
+    for (const w of run.value.workflow_runs) if (!seen.has(w.name)) seen.set(w.name, w);
+    $('#s-runs').innerHTML = [...seen.values()].slice(0, 6).map(w => {
+      const st = w.status !== 'completed' ? ['run', 'en curso'] : w.conclusion === 'success' ? ['ok', 'bien'] : ['bad', w.conclusion === 'cancelled' ? 'cancelada' : 'falló'];
+      return `<li><span class="dot ${st[0]}"></span><span class="t"><a href="${esc(w.html_url)}" target="_blank" rel="noopener" style="color:inherit">${esc(w.name)}</a> <span class="mut">· ${st[1]}</span></span><span class="r">${esc(ago(w.created_at))}</span></li>`;
+    }).join('') || '<li class="mut">Sin compilaciones recientes.</li>';
+  } else $('#s-runs').innerHTML = '<li class="mut">Hace falta el permiso «Actions» en el token.</li>';
+  if (c.status === 'fulfilled' && c.value[0]) {
+    const x = c.value[0];
+    $('#s-commit').innerHTML = `<a href="${esc(x.html_url)}" target="_blank" rel="noopener" style="color:inherit;font-weight:600">${esc(firstLine(x.commit.message))}</a>
+      <div class="mut">${esc(x.sha.slice(0, 7))} · ${esc(x.commit.author?.name)} · ${esc(ago(x.commit.author?.date))}</div>`;
+  } else $('#s-commit').innerHTML = '<p class="mut">No se pudo cargar.</p>';
+  if (pr.status === 'fulfilled') {
+    const open = pr.value.filter(p => p.state === 'open');
+    $('#s-prs').innerHTML = open.map(p => `<li><span class="t"><a href="${esc(p.html_url)}" target="_blank" rel="noopener" style="color:inherit">${esc(p.title)}</a></span><span class="r">#${p.number}</span></li>`).join('')
+      || '<li class="mut">Ninguno: todo está en main.</li>';
+  } else $('#s-prs').innerHTML = '<li class="mut">Hace falta el permiso «Pull requests» en el token.</li>';
+}
+
+/* Historial */
+let filter = 'all', query = '', page = 0, noMore = false;
+async function loadHistorial() {
+  if (page === 0) await moreCommits();
+  else renderFeed();
+}
+async function moreCommits() {
+  const b = $('#moreb'); b.disabled = true;
+  try {
+    const next = await commitsPage(page + 1);
+    page++;
+    const have = new Set(commitPages.map(c => c.sha));
+    commitPages.push(...next.filter(c => !have.has(c.sha)));
+    noMore = next.length < 100;
+  } finally { b.disabled = false; }
+  renderFeed();
+}
+$('#moreb').addEventListener('click', () => moreCommits().catch(fail));
+async function events() {
+  const [rel, pr] = await Promise.all([releases().catch(() => []), pulls().catch(() => [])]);
+  const ev = [];
+  for (const c of commitPages) {
+    if (c.parents?.length > 1) continue; // los «Merge pull request» ya salen como PR
+    ev.push({ k: 'commit', at: c.commit.author?.date, title: firstLine(c.commit.message), url: c.html_url, meta: c.sha.slice(0, 7) + ' · ' + (c.commit.author?.name || '') });
+  }
+  for (const p of pr) {
+    if (p.state === 'open') ev.push({ k: 'pr', at: p.created_at, title: p.title, url: p.html_url, meta: '#' + p.number + ' · abierto' });
+    else if (p.merged_at) ev.push({ k: 'pr', at: p.merged_at, title: p.title, url: p.html_url, meta: '#' + p.number + ' · fusionado' });
+  }
+  for (const r of rel) if (!r.draft) ev.push({ k: 'release', at: r.published_at, title: r.name || r.tag_name, url: r.html_url, meta: r.tag_name + ' · ' + files(r).length + ' archivos · ' + num(totalDownloads(r)) + ' descargas' });
+  // con el historial a medias, no mostrar PRs y versiones más antiguos que el último cambio cargado
+  const oldest = !noMore && commitPages.length ? commitPages[commitPages.length - 1].commit.author?.date : null;
+  return ev.filter(e => e.at && (!oldest || e.at >= oldest)).sort((a, b) => b.at.localeCompare(a.at));
+}
+const KIND = { commit: 'Cambio', pr: 'PR', release: 'Versión' };
+async function renderFeed() {
+  const q = norm(query).trim();
+  const list = (await events()).filter(e => (filter === 'all' || e.k === filter) && (!q || norm(e.title + ' ' + e.meta).includes(q)));
+  let html = '', day = '';
+  for (const e of list) {
+    const d = dayFmt.format(new Date(e.at));
+    if (d !== day) { day = d; html += `<h3 class="day">${esc(d)}</h3>`; }
+    html += `<div class="ev"><span class="k${e.k === 'release' ? ' rel' : ''}">${KIND[e.k]}</span><div class="b"><a href="${esc(e.url)}" target="_blank" rel="noopener">${esc(e.title)}</a><div class="m">${esc(e.meta)} · ${esc(new Date(e.at).toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }))}</div></div></div>`;
+  }
+  $('#feed').innerHTML = html || `<p class="mut">${q ? 'Nada coincide con «' + esc(query) + '» en lo cargado.' : 'No hay nada de este tipo en lo cargado.'}</p>`;
+  $('#moreb').hidden = noMore;
+}
+document.querySelector('.chips').addEventListener('click', e => {
+  const b = e.target.closest('.chip'); if (!b) return;
+  filter = b.dataset.f;
+  for (const c of document.querySelectorAll('.chip')) c.setAttribute('aria-pressed', String(c === b));
+  renderFeed();
+});
+let qh;
+$('#q').addEventListener('input', e => { clearTimeout(qh); qh = setTimeout(() => { query = e.target.value.trim(); renderFeed(); }, 180); });
+
+/* Versiones */
+function platform(name) {
+  if (/android\.apk$/.test(name)) return 'Android';
+  if (/\.ipa$/.test(name)) return 'iPhone';
+  if (/macos/.test(name)) return 'Mac';
+  if (/windows/.test(name)) return 'Windows';
+  return 'Otros';
+}
+async function loadVersiones() {
+  const rel = (await releases()).filter(r => !r.draft);
+  $('#rels').innerHTML = rel.map(r => {
+    const byP = {};
+    for (const a of files(r)) (byP[platform(a.name)] ??= []).push(a);
+    const rows = Object.entries(byP).map(([p, as]) => {
+      const n = as.reduce((s, a) => s + a.download_count, 0);
+      return `<tr><td>${esc(p)}</td><td class="mut">${as.length === 1 ? esc(as[0].name.replace(/^Nsound-[^-]+-[^-]+-/, '')) : as.length + ' archivos'}</td><td class="n">${num(n)}</td></tr>`;
+    }).join('');
+    return `<div class="card rel"><div class="h"><a href="${esc(r.html_url)}" target="_blank" rel="noopener">${esc(r.name || r.tag_name)}</a>
+      ${r.prerelease ? '<span class="tag">beta</span>' : ''}<span class="mut">${esc(dateFmt.format(new Date(r.published_at)))} · ${num(totalDownloads(r))} descargas</span></div>
+      <div class="tbl"><table><thead><tr><th>Plataforma</th><th>Archivo</th><th class="n">Descargas</th></tr></thead><tbody>${rows || '<tr><td colspan="3" class="mut">Sin archivos.</td></tr>'}</tbody></table></div></div>`;
+  }).join('') || '<p class="mut">Todavía no hay ninguna versión publicada.</p>';
+}
+
+/* Arranque */
+(async () => {
+  const t = store.get();
+  if (!t) return showLogin();
+  try { showApp(await login(t, !!(() => { try { return localStorage.getItem(KEY); } catch { return null; } })())); }
+  catch (e) { if (e instanceof ApiError && (e.status === 401 || e.status === 403 || e.status === 404)) { store.clear(); showLogin(loginError(e)); } else showLogin(loginError(e)); }
+})();
+</script>
+</body>
+</html>
