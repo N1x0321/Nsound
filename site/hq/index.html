@@ -2124,12 +2124,13 @@ function paintCar(id, root) {
     /* los faros muy emisivos revientan el brillo de Ultra */
     if (m.emissive && m.emissiveIntensity > .6 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0) m.emissiveIntensity = .6;
     if (id === 'ferrari') {
-      if (n === 'Body_Color') paint(0xa50d17);
-      else if (/Glass_Gray|Projector_Glass/.test(n)) Object.assign(m, { transparent: true, opacity: .32, depthWrite: false, roughness: .04, metalness: .2 });
+      /* carrocería con su material original; solo los cristales dejan ver el interior */
+      if (/Glass_Gray|Projector_Glass/.test(n)) Object.assign(m, { transparent: true, opacity: .32, depthWrite: false, roughness: .04, metalness: .2 });
     }
     if (id === 'gtr') {
-      if (n === 'body') paint(0x7d8694, .85, .3);
-      else if (/^(window|glass|black_glass)$/.test(n)) Object.assign(m, { transparent: true, opacity: .4, depthWrite: false, roughness: .05 });
+      if (/^(window|glass|black_glass)$/.test(n)) Object.assign(m, { transparent: true, opacity: .4, depthWrite: false, roughness: .05 });
+      /* blanco original: mismo color, pero refleja menos el estudio para que no se queme con el brillo */
+      else if (n === 'body') m.envMapIntensity = .45;
     }
   });
 }
