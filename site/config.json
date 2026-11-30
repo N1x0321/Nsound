@@ -1,0 +1,5 @@
+{
+  "notice": { "active": false, "id": "", "title": "", "text": "", "url": "", "level": "info" },
+  "features": { "mixes": true, "radio": true, "downloads": true, "eq": true },
+  "minVersion": ""
+}

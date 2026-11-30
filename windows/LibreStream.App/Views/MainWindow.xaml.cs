@@ -162,6 +162,7 @@ public sealed partial class MainWindow : Window
         _ = LoadAsync();
         _ = InitYouTubePlayerAsync();
         StartUpdateChecks();
+        StartRemoteConfig();
         StartTray();
     }
 
@@ -449,7 +450,8 @@ public sealed partial class MainWindow : Window
             .Select(s => new MediaCard(s, _catalog.Items.FirstOrDefault(i => i.Id == s.Id))).Where(c => c.IsPlayable).ToList();
         RecentRepeater.ItemsSource = _recent;
         RecentSection.Visibility = Vis(_recent.Count > 0);
-        MixesSection.Visibility = Vis(_mixes.Count > 0);
+        MixesSection.Visibility = Vis(_mixes.Count > 0 && Feature("mixes"));
+        if (!Feature("mixes")) return;
         // las mezclas se rehacen cada media hora, o antes si cambia lo escuchado, la biblioteca o el género favorito
         if ((DateTime.Now - _mixesAt).TotalMinutes > 30 || MixesSignature() != _mixesSig) _ = LoadMixesAsync();
     }
@@ -1481,7 +1483,7 @@ public sealed partial class MainWindow : Window
 
     // ----- Radio automática: al acabarse la cola, canciones parecidas -----
 
-    private bool RadioWanted => _settings.Current.Radio && _repeat != QueueOps.RepeatAll;
+    private bool RadioWanted => _settings.Current.Radio && Feature("radio") && _repeat != QueueOps.RepeatAll;
     private Task<List<YouTubeVideo>>? _radioPrefetch;
     private string? _radioSeed;
     private bool _radioBusy;
@@ -2209,7 +2211,7 @@ public sealed partial class MainWindow : Window
     {
         var s = _settings.Current;
         const bool EqEnMantenimiento = false;   // prueba reparada: con el ecualizador apagado el sonido va directo (ver app/src/eq.js)
-        var script = $"window.__lsEq && window.__lsEq({JsonSerializer.Serialize(s.EqBands)}, {(s.EqEnabled && !EqEnMantenimiento ? "true" : "false")})";
+        var script = $"window.__lsEq && window.__lsEq({JsonSerializer.Serialize(s.EqBands)}, {(s.EqEnabled && !EqEnMantenimiento && Feature("eq") ? "true" : "false")})";
         foreach (var frame in _ytFrames.ToList())
         {
             try { _ = frame.ExecuteScriptAsync(script); }
@@ -2384,6 +2386,7 @@ public sealed partial class MainWindow : Window
 
     private async Task DownloadAsync(CatalogItem item, Button button, ProgressBar bar)
     {
+        if (!Feature("downloads")) { ShowStatus("Las descargas están en pausa un momento. Vuelve a intentarlo más tarde."); return; }
         var source = item.Sources.FirstOrDefault(s => s.IsDirectlyPlayable);
         if (source is null) return;
         button.IsEnabled = false;
