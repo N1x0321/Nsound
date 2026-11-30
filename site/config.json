@@ -1,5 +1,13 @@
 {
   "notice": { "active": false, "id": "", "title": "", "text": "", "url": "", "level": "info" },
   "features": { "mixes": true, "radio": true, "downloads": true, "eq": true },
-  "minVersion": ""
+  "minVersion": "",
+  "web": {
+    "useAppNotice": true,
+    "notice": { "active": false, "id": "", "title": "", "text": "", "url": "", "level": "info" },
+    "downloadsPaused": false,
+    "pausedText": "",
+    "sections": { "proyectos": true, "hq": true, "guia": true, "novedades": true },
+    "maintenance": { "active": false, "text": "" }
+  }
 }
