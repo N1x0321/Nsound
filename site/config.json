@@ -10,7 +10,7 @@
   "features": {
     "mixes": true,
     "radio": true,
-    "downloads": true,
+    "downloads": false,
     "eq": true
   },
   "minVersion": "0.8.0-beta.14",
