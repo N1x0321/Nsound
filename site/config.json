@@ -11,7 +11,7 @@
     "mixes": true,
     "radio": true,
     "downloads": false,
-    "eq": true
+    "eq": false
   },
   "minVersion": "0.8.0-beta.14",
   "web": {
