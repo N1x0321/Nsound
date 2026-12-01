@@ -760,7 +760,7 @@ class PCScreen {
     this.hit(x + w/2 + 60, my - 26, 70, 52, () => { this.next(1); });
     this.taskbar(g);
     if(banner){
-      g.fillStyle = '#202640'; rr(g, W/2 - 330, 10, 660, 62, 18); g.fill(); g.fillStyle = '#fff'; g.font = '500 20px Inter,system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Hay una versión nueva (0.8.0-beta.17)', W/2 - 308, 41);
+      g.fillStyle = '#202640'; rr(g, W/2 - 330, 10, 660, 62, 18); g.fill(); g.fillStyle = '#fff'; g.font = '500 20px Inter,system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Hay una versión nueva (0.8.0-beta.18)', W/2 - 308, 41);
       g.fillStyle = '#ff5671'; rr(g, W/2 + 98, 20, 210, 42, 14); g.fill(); g.fillStyle = '#1a0a10'; g.font = '700 18px Inter,system-ui'; g.textAlign = 'center'; g.fillText('Actualizar ahora', W/2 + 203, 41);
       this.ring(g, W/2 + 92, 14, 222, 54, 18);
       this.hit(W/2 + 98, 20, 210, 42, () => { this.gcb && this.gcb(); });
@@ -850,8 +850,8 @@ class PCScreen {
       const x = 120, y = 44, w = 1040, h = 580;
       g.fillStyle = '#10132a'; rr(g, x, y, w, h, 16); g.fill(); g.fillStyle = '#181c38'; rr(g, x, y, w, 56, 16); g.fill(); g.fillRect(x, y + 36, w, 20);
       g.fillStyle = '#0b0d1c'; rr(g, x + 120, y + 11, w - 240, 34, 17); g.fill(); g.fillStyle = '#9aa2ba'; g.font = '500 16px Inter,system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText(sc.url || 'github.com/N1x0321/Nsound/releases', x + 146, y + 29);
-      g.fillStyle = '#fff'; g.font = '700 34px "Space Grotesk",Inter,system-ui'; g.fillText(sc.h || 'Nsound 0.8.0 beta 17', x + 40, y + 112);
-      (sc.rows || [['Nsound-0.8.0-beta.17-windows-x64-setup.exe', '47 MB', 1], ['Nsound-0.8.0-beta.17-windows-x64.zip', '69 MB', 0], ['Nsound-0.8.0-beta.17-android.apk', '1,1 MB', 0]]).forEach((r, i) => {
+      g.fillStyle = '#fff'; g.font = '700 34px "Space Grotesk",Inter,system-ui'; g.fillText(sc.h || 'Nsound 0.8.0 beta 18', x + 40, y + 112);
+      (sc.rows || [['Nsound-0.8.0-beta.18-windows-x64-setup.exe', '47 MB', 1], ['Nsound-0.8.0-beta.18-windows-x64.zip', '69 MB', 0], ['Nsound-0.8.0-beta.18-android.apk', '1,1 MB', 0]]).forEach((r, i) => {
         const ry = y + 160 + i*92, rw = w - 80;
         g.fillStyle = 'rgba(255,255,255,.06)'; rr(g, x + 40, ry, rw, 76, 16); g.fill();
         g.fillStyle = '#fff'; g.font = '600 20px Inter,system-ui'; g.textAlign = 'left'; g.fillText(r[0], x + 64, ry + 30); g.fillStyle = '#9aa2ba'; g.font = '400 16px Inter,system-ui'; g.fillText(r[1], x + 64, ry + 54);
@@ -865,7 +865,7 @@ class PCScreen {
       g.fillStyle = '#2a2f45'; g.font = '600 17px Inter,system-ui'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillText('Sideloadly', x + 18, y + 23);
       const field = (lab, val, fy) => { g.fillStyle = '#5b6280'; g.font = '600 15px Inter,system-ui'; g.fillText(lab, x + 40, fy); g.fillStyle = '#fff'; rr(g, x + 40, fy + 14, w - 80, 46, 8); g.fill(); g.strokeStyle = '#c3c8da'; g.lineWidth = 1.5; rr(g, x + 40, fy + 14, w - 80, 46, 8); g.stroke(); g.fillStyle = '#1b1f33'; g.font = '400 18px Inter,system-ui'; g.fillText(val, x + 56, fy + 38); };
       field('Dispositivo', 'iPhone de ti (conectado por USB)', y + 80);
-      field('Archivo IPA (arrástralo aquí)', 'Nsound-0.8.0-beta.17-unsigned.ipa', y + 170);
+      field('Archivo IPA (arrástralo aquí)', 'Nsound-0.8.0-beta.18-unsigned.ipa', y + 170);
       field('Apple ID', 'tu@correo.com', y + 260);
       g.fillStyle = '#5b6280'; g.font = '400 15px Inter,system-ui'; g.fillText('Te pedirá la contraseña y un código de verificación al pulsar Start.', x + 40, y + 380);
       g.fillStyle = '#2d6cdf'; rr(g, x + w/2 - 90, y + 440, 180, 60, 14); g.fill(); g.fillStyle = '#fff'; g.font = '700 22px Inter,system-ui'; g.textAlign = 'center'; g.fillText('Start', x + w/2, y + 471);
@@ -1328,7 +1328,7 @@ canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); toast('
 /* ===================== Guía paso a paso ===================== */
 const GUIDES = {
   ios: {dev:iphone.screen, view:'iphone', steps:[
-    {on:'pc', t:'Descarga el .ipa', s:'En el PC, desde Releases. Es el archivo «unsigned».', scr:{k:'web', url:'github.com/N1x0321/Nsound/releases', h:'Nsound 0.8.0 beta 17', rows:[['Nsound-0.8.0-beta.17-unsigned.ipa', 'iPhone', 1], ['Nsound-0.8.0-beta.17-android.apk', '1,1 MB', 0]]}},
+    {on:'pc', t:'Descarga el .ipa', s:'En el PC, desde Releases. Es el archivo «unsigned».', scr:{k:'web', url:'github.com/N1x0321/Nsound/releases', h:'Nsound 0.8.0 beta 18', rows:[['Nsound-0.8.0-beta.18-unsigned.ipa', 'iPhone', 1], ['Nsound-0.8.0-beta.18-android.apk', '1,1 MB', 0]]}},
     {on:'pc', t:'Instala Sideloadly', s:'sideloadly.io → Windows. Pide iTunes (el de la web de Apple, no el de la Store) si no lo tienes.', scr:{k:'web', url:'sideloadly.io', h:'Sideloadly', rows:[['Sideloadly para Windows', 'Gratis', 1], ['Sideloadly para macOS', 'Gratis', 0]]}},
     {t:'Conecta el iPhone con cable', s:'Desbloquéalo y toca «Confiar» cuando lo pregunte.', scr:{k:'dlg', b:'¿Confiar en este ordenador?', p:'Tus ajustes y datos serán accesibles desde él.', bt:[['No confiar'], ['Confiar', 1]]}},
     {t:'Escribe el código del iPhone', s:'Apple lo pide para confirmar la confianza.', scr:{k:'pin', b:'Introduce el código', p:'Para confiar en este ordenador'}},
@@ -1345,9 +1345,9 @@ const GUIDES = {
     {t:'A los 7 días, vuelve a firmar', s:'Con un Apple ID gratis la firma caduca a los 7 días: repite Sideloadly con el iPhone conectado.', scr:{k:'dlg', b:'Nsound ya no está disponible', p:'La firma gratuita de Apple caduca a los 7 días.', bt:[['Cerrar', 1]]}},
   ]},
   sam: {dev:galaxy.screen, view:'galaxy', steps:[
-    {t:'Descarga el APK desde Chrome', s:'Abre la página de Releases y pulsa Descargar.', scr:{k:'pweb', url:'github.com/N1x0321/Nsound/releases', h:'Nsound 0.8.0 beta 17', rows:[['Nsound-0.8.0-beta.17-android.apk', '1,1 MB', 1], ['Nsound-0.8.0-beta.17-unsigned.ipa', 'iPhone', 0]]}},
+    {t:'Descarga el APK desde Chrome', s:'Abre la página de Releases y pulsa Descargar.', scr:{k:'pweb', url:'github.com/N1x0321/Nsound/releases', h:'Nsound 0.8.0 beta 18', rows:[['Nsound-0.8.0-beta.18-android.apk', '1,1 MB', 1], ['Nsound-0.8.0-beta.18-unsigned.ipa', 'iPhone', 0]]}},
     {t:'Chrome avisa: pulsa «Conservar»', s:'Avisa con cualquier .apk. Es normal.', scr:{k:'dlg', b:'Este archivo puede dañar tu dispositivo', p:'¿Quieres conservar el archivo .apk de todos modos?', bt:[['Descartar'], ['Conservar', 1]]}},
-    {t:'Abre la descarga terminada', s:'Desde el aviso o desde Mis archivos → Descargas.', scr:{k:'notif', app:'Descargas', b:'Nsound-0.8.0-beta.17-android.apk', p:'Descarga completada · toca para abrir'}},
+    {t:'Abre la descarga terminada', s:'Desde el aviso o desde Mis archivos → Descargas.', scr:{k:'notif', app:'Descargas', b:'Nsound-0.8.0-beta.18-android.apk', p:'Descarga completada · toca para abrir'}},
     {t:'El móvil bloquea la instalación: «Ajustes»', s:'La primera vez no deja instalar desde el navegador.', scr:{k:'dlg', b:'Instalación bloqueada', p:'Por seguridad, el teléfono no puede instalar apps desconocidas de esta fuente.', bt:[['Cancelar'], ['Ajustes', 1]]}},
     {t:'Permite instalar desde esta fuente', s:'Actívalo solo para Chrome o Mis archivos. Se puede quitar después.', scr:{k:'list', h:'Instalar apps desconocidas', r:[['Mis archivos', 'No permitida'], ['Permitir de esta fuente', '', 1, 1]]}},
     {t:'Si dice «Auto Blocker», desactívalo', s:'One UI 6.1 o posterior: Ajustes → Seguridad y privacidad → Auto Blocker. Vuelve a activarlo al terminar.', scr:{k:'list', h:'Auto Blocker', r:[['Auto Blocker', 'Bloquea apps de fuentes no autorizadas', 1, 1], ['Bloquear comandos USB', 'Desactivado']]}},
@@ -1362,9 +1362,9 @@ const GUIDES = {
   ]},
   pc: {dev:pc, view:'pc', steps:[
     {t:'Descarga el instalador', s:'El .exe de tu equipo (x64, ARM64 o 32 bits).', scr:{k:'web'}},
-    {t:'Edge avisa: pulsa «Conservar»', s:'Avisa porque el archivo es nuevo y poco descargado.', scr:{k:'dlg', b:'Archivo poco descargado', p:'Nsound-0.8.0-beta.17-windows-x64-setup.exe no se descarga habitualmente. Asegúrate de que confías en él.', bt:[['Eliminar'], ['Conservar', 1]]}},
+    {t:'Edge avisa: pulsa «Conservar»', s:'Avisa porque el archivo es nuevo y poco descargado.', scr:{k:'dlg', b:'Archivo poco descargado', p:'Nsound-0.8.0-beta.18-windows-x64-setup.exe no se descarga habitualmente. Asegúrate de que confías en él.', bt:[['Eliminar'], ['Conservar', 1]]}},
     {t:'Si Windows avisa, «Más información»', s:'SmartScreen avisa porque la app no está firmada.', scr:{k:'dlg', b:'Windows protegió su PC', p:'Microsoft Defender SmartScreen impidió el inicio de una aplicación no reconocida.', bt:[['No ejecutar'], ['Más información', 1]]}},
-    {t:'Pulsa «Ejecutar de todas formas»', s:'Solo pasa con la primera instalación.', scr:{k:'dlg', b:'Windows protegió su PC', p:'Aplicación: Nsound-0.8.0-beta.17-windows-x64-setup.exe', bt:[['No ejecutar'], ['Ejecutar de todas formas', 1]]}},
+    {t:'Pulsa «Ejecutar de todas formas»', s:'Solo pasa con la primera instalación.', scr:{k:'dlg', b:'Windows protegió su PC', p:'Aplicación: Nsound-0.8.0-beta.18-windows-x64-setup.exe', bt:[['No ejecutar'], ['Ejecutar de todas formas', 1]]}},
     {t:'Pulsa Instalar', s:'Es para tu usuario, sin permisos de administrador.', scr:{k:'dlg', b:'Instalador de Nsound', p:'Se instalará para tu usuario y se creará el acceso directo.', bt:[['Cancelar'], ['Instalar', 1]]}},
     {t:'Pulsa «Abrir Nsound»', s:'Cuando termine de copiar los archivos.', scr:{k:'dlg', b:'Instalación completada', p:'Nsound está listo. Se ha creado un acceso directo.', bt:[['Cerrar'], ['Abrir Nsound', 1]]}},
     {t:'Busca algo y reprodúcelo', s:'Canciones y vídeos de YouTube, sin cuenta ni anuncios.', scr:{k:'desk'}},
@@ -1372,7 +1372,7 @@ const GUIDES = {
   ]},
   mac: {dev:mac, view:'mac', steps:[
     {t:'Mira qué chip tiene tu Mac', s:'Menú Apple → Acerca de este Mac. «Chip Apple» → arm64; «Intel» → x64.', scr:{k:'dlg', b:'Acerca de este Mac', p:'Chip: Apple M-series · macOS 15. Elige la descarga arm64.', bt:[['Siguiente', 1]]}},
-    {t:'Descarga el .dmg', s:'Desde Releases: el arm64 para chip Apple; el x64 (en todas las descargas) para Intel. Necesita macOS 11 o posterior.', scr:{k:'web', url:'github.com/N1x0321/Nsound/releases', h:'Nsound 0.8.0 beta 17', rows:[['Nsound-0.8.0-beta.17-macos-arm64.dmg', 'Mac con chip Apple', 1], ['Nsound-0.8.0-beta.17-windows-x64-setup.exe', 'Windows', 0]]}},
+    {t:'Descarga el .dmg', s:'Desde Releases: el arm64 para chip Apple; el x64 (en todas las descargas) para Intel. Necesita macOS 11 o posterior.', scr:{k:'web', url:'github.com/N1x0321/Nsound/releases', h:'Nsound 0.8.0 beta 18', rows:[['Nsound-0.8.0-beta.18-macos-arm64.dmg', 'Mac con chip Apple', 1], ['Nsound-0.8.0-beta.18-windows-x64-setup.exe', 'Windows', 0]]}},
     {t:'Arrastra Nsound a Aplicaciones', s:'Abre el .dmg y mueve la app a la carpeta Aplicaciones.', scr:{k:'dmg'}},
     {t:'Ábrela: macOS la bloquea', s:'Dice que no puede comprobar que esté libre de software malicioso: la app no lleva el certificado de pago de Apple. Pulsa «Hecho».', scr:{k:'dlg', b:'«Nsound» no se ha abierto', p:'Apple no ha podido comprobar que «Nsound» esté libre de software malicioso.', bt:[['Mover a la papelera'], ['Hecho', 1]]}},
     {t:'Ajustes del Sistema → Privacidad y seguridad', s:'macOS 15 o posterior: pulsa «Abrir igualmente». En macOS 14 o anterior: clic derecho sobre Nsound → Abrir.', scr:{k:'sys'}},
