@@ -138,7 +138,8 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
     <button role="tab" aria-selected="true" data-v="resumen">Resumen</button>
     <button role="tab" aria-selected="false" data-v="historial">Historial</button>
     <button role="tab" aria-selected="false" data-v="versiones">Versiones</button>
-    <button role="tab" aria-selected="false" data-v="vivo">Apps en vivo</button>
+    <button role="tab" aria-selected="false" data-v="apps">Apps</button>
+    <button role="tab" aria-selected="false" data-v="web">Web</button>
   </nav>
   <span class="sp"></span>
   <div class="me" id="me" hidden><img alt="" id="avatar"><button class="btn sm" id="out" type="button">Salir</button></div>
@@ -205,11 +206,18 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
     <div class="more"><button class="btn" id="moreb" type="button" hidden>Cargar más cambios</button></div>
   </section>
 
-  <!-- Apps en vivo -->
-  <section id="v-vivo" hidden>
-    <h1>Apps en vivo</h1>
+  <!-- Apps: lo que leen Windows, Android, iPhone, Mac y la demo -->
+  <section id="v-apps" hidden>
+    <h1>Apps</h1>
     <p class="lead">Lo que publiques aquí llega a todas las apps (Windows, Android, iPhone, Mac y la demo) en unos minutos, sin sacar una versión nueva.</p>
-    <div id="vivoBox"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div></div>
+    <div id="appsBox"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div></div>
+  </section>
+
+  <!-- Web: la web pública, el HQ 3D y la guía 3D -->
+  <section id="v-web" hidden>
+    <h1>Web</h1>
+    <p class="lead">La web pública (n1x0321.github.io/Nsound), el HQ 3D y la guía 3D. Nadie ve estos ajustes, solo el resultado, y en la web no hay ningún enlace a este panel.</p>
+    <div id="webBox"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div></div>
   </section>
 
   <!-- Versiones -->
@@ -285,7 +293,7 @@ function showApp(me) {
 }
 function showLogin(msg) {
   token = null;
-  for (const id of ['resumen', 'historial', 'versiones', 'vivo']) $('#v-' + id).hidden = true;
+  for (const id of ['resumen', 'historial', 'versiones', 'apps', 'web']) $('#v-' + id).hidden = true;
   $('#tabs').hidden = true; $('#me').hidden = true; $('#v-login').hidden = false;
   $('#lerr').textContent = msg || '';
 }
@@ -306,8 +314,9 @@ $('#loginf').addEventListener('submit', async ev => {
 $('#out').addEventListener('click', () => { store.clear(); for (const k in cache) delete cache[k]; showLogin(); history.replaceState(null, '', location.pathname); });
 
 /* Navegación */
-const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones, vivo: loadVivo };
+const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones, apps: loadVivo, web: loadVivo };
 function go(v) {
+  if (v === 'vivo') v = 'apps';   // enlaces guardados de antes
   if (!VIEWS[v]) v = 'resumen';
   for (const b of document.querySelectorAll('#tabs button')) b.setAttribute('aria-selected', String(b.dataset.v === v));
   for (const k in VIEWS) $('#v-' + k).hidden = k !== v;
@@ -521,7 +530,13 @@ function renderVivo() {
   const d = vivo.draft, n = d.notice, w = d.web;
   const opts = ['<option value="">Ninguna (no se pide actualizar)</option>'].concat(vivo.tags.map(t => `<option value="${esc(t)}"${t === d.minVersion ? ' selected' : ''}>${esc(t)}</option>`));
   if (d.minVersion && !vivo.tags.includes(d.minVersion)) opts.push(`<option value="${esc(d.minVersion)}" selected>${esc(d.minVersion)}</option>`);
-  $('#vivoBox').innerHTML = `<div class="form">
+  const bar = part => `<div class="actions" data-part="${part}">
+      <button class="btn main" data-act="save" type="button">Publicar cambios</button>
+      <button class="btn" data-act="undo" type="button">Descartar</button>
+      <button class="btn" data-act="reset" type="button">Restaurar valores por defecto</button>
+      <span class="saved vstate" role="status"></span>
+    </div>`;
+  $('#appsBox').innerHTML = `<div class="form">
     <div class="card">
       <div class="sw first"><div><b>Aviso para todos</b><span>Una franja arriba en todas las apps. Cada usuario puede cerrarla.</span></div>
         <input type="checkbox" class="tg" id="nOn" aria-label="Mostrar el aviso" ${n.active ? 'checked' : ''}></div>
@@ -535,8 +550,9 @@ function renderVivo() {
       <div class="field"><label for="minV">Pedir que actualice quien tenga una versión anterior a</label><select id="minV">${opts.join('')}</select>
         <div class="hint">Le sale «Actualiza Nsound» sin poder cerrarlo, pero la app sigue funcionando.</div></div>
     </div>
-    <h2 style="margin:16px 0 0;font-size:1.25rem">Web, HQ y guía</h2>
-    <p class="mut" style="margin:-8px 0 0">La web pública (n1x0321.github.io/Nsound), el HQ 3D y la guía 3D. Nadie ve estos ajustes: solo el resultado.</p>
+    ${bar('apps')}
+  </div>`;
+  $('#webBox').innerHTML = `<div class="form">
     <div class="card">
       <div class="sw first"><div><b>Modo mantenimiento</b><span>Toda la web, el HQ y la guía muestran solo «Volvemos enseguida». Este panel sigue funcionando.</span></div>
         <input type="checkbox" class="tg" id="mOn" aria-label="Modo mantenimiento" ${w.maintenance.active ? 'checked' : ''}></div>
@@ -558,12 +574,7 @@ function renderVivo() {
     <div class="card"><h2>Secciones visibles</h2>
       ${SECTIONS.map(([k, t, h]) => `<div class="sw"><div><b>${esc(t)}</b><span>${esc(h)}</span></div><input type="checkbox" class="tg" data-sec="${k}" aria-label="${esc(t)}" ${w.sections[k] ? 'checked' : ''}></div>`).join('')}
     </div>
-    <div class="actions">
-      <button class="btn main" id="vSave" type="button">Publicar cambios</button>
-      <button class="btn" id="vUndo" type="button">Descartar</button>
-      <button class="btn" id="vReset" type="button">Restaurar valores por defecto</button>
-      <span class="saved" id="vState" role="status"></span>
-    </div>
+    ${bar('web')}
   </div>`;
   paintVivo();
 }
@@ -591,25 +602,42 @@ function paintVivo() {
   paintNotice('w', w.notice);
   $('#mForm').hidden = !w.maintenance.active;
   $('#dForm').hidden = !w.downloadsPaused;
-  const dirty = !same(withoutId(d), withoutId(vivo.cfg));
+  const dirtyOf = part => !same(partOf(withoutId(d), part), partOf(withoutId(vivo.cfg), part));
   const bad = noticeBad(n) ? 'apps' : noticeBad(w.notice) ? 'web' : '';
-  $('#vSave').disabled = !dirty || !!bad;
-  $('#vUndo').disabled = !dirty;
-  $('#vState').textContent = bad ? `El aviso ${bad === 'apps' ? 'de las apps' : 'de la web'} necesita título o texto, y el enlace tiene que empezar por https://`
-    : dirty ? (w.maintenance.active && !vivo.cfg.web.maintenance.active ? 'Ojo: al publicar, la web queda cerrada por mantenimiento.' : 'Hay cambios sin publicar.') : vivo.sha ? 'Todo publicado.' : '';
+  const any = dirtyOf('apps') || dirtyOf('web');
+  for (const box of document.querySelectorAll('[data-part]')) {
+    const part = box.dataset.part, other = part === 'apps' ? 'web' : 'apps', mine = dirtyOf(part);
+    box.querySelector('[data-act=save]').disabled = !any || !!bad;
+    box.querySelector('[data-act=undo]').disabled = !mine;
+    box.querySelector('.vstate').textContent = bad ? `El aviso ${bad === 'apps' ? 'de las apps' : 'de la web'} necesita título o texto, y el enlace tiene que empezar por https://`
+      : mine ? (part === 'web' && w.maintenance.active && !vivo.cfg.web.maintenance.active ? 'Ojo: al publicar, la web queda cerrada por mantenimiento.' : 'Hay cambios sin publicar.')
+      : dirtyOf(other) ? `Hay cambios sin publicar en «${other === 'apps' ? 'Apps' : 'Web'}»; se publican juntos.` : vivo.sha ? 'Todo publicado.' : '';
+  }
 }
-for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (vivo && e.target.closest('#vivoBox')) { readDraft(); paintVivo(); } });
+/* Cada pestaña edita su parte del mismo config.json */
+function partOf(c, part) { return part === 'web' ? c.web : { notice: c.notice, features: c.features, minVersion: c.minVersion }; }
+function setPart(target, src, part) {
+  if (part === 'web') { const id = target.web.notice.id; target.web = clone(src.web); target.web.notice.id = id; return; }
+  const id = target.notice.id;
+  target.notice = clone(src.notice); target.notice.id = id; target.features = clone(src.features); target.minVersion = src.minVersion;
+}
+const vState = text => { for (const el of document.querySelectorAll('.vstate')) el.textContent = text; };
+const inVivo = el => el.closest('#appsBox, #webBox');
+for (const ev of ['input', 'change']) document.addEventListener(ev, e => { if (vivo && inVivo(e.target)) { readDraft(); paintVivo(); } });
 document.addEventListener('click', e => {
-  if (!vivo || !e.target.closest('#vivoBox')) return;
-  if (e.target.id === 'vUndo') { vivo.draft = clone(vivo.cfg); renderVivo(); }
-  if (e.target.id === 'vReset') { vivo.draft = clone(DEFAULT_CFG); vivo.draft.notice.id = vivo.cfg.notice.id; vivo.draft.web.notice.id = vivo.cfg.web.notice.id; renderVivo(); }
-  if (e.target.id === 'vSave') saveVivo().catch(err => {
-    $('#vSave').disabled = false;
+  const b = vivo && inVivo(e.target) && e.target.closest('[data-act]');
+  if (!b) return;
+  const part = b.closest('[data-part]').dataset.part;
+  readDraft();
+  if (b.dataset.act === 'undo') { setPart(vivo.draft, vivo.cfg, part); renderVivo(); }
+  if (b.dataset.act === 'reset') { setPart(vivo.draft, DEFAULT_CFG, part); renderVivo(); }
+  if (b.dataset.act === 'save') saveVivo().catch(err => {
+    for (const s of document.querySelectorAll('[data-act=save]')) s.disabled = false;
     if (err instanceof ApiError && (err.status === 403 || err.status === 404))
-      $('#vState').innerHTML = 'Tu token no puede guardar. En <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">tus tokens</a>, edítalo y pon <b>Contents</b> en «Read and write».';
-    else if (err instanceof ApiError && err.status === 409) { $('#vState').textContent = 'La configuración cambió mientras editabas. He cargado la última: revisa y vuelve a publicar.'; loadVivo(true).catch(fail); }
+      for (const el of document.querySelectorAll('.vstate')) el.innerHTML = 'Tu token no puede guardar. En <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">tus tokens</a>, edítalo y pon <b>Contents</b> en «Read and write».';
+    else if (err instanceof ApiError && err.status === 409) { vState('La configuración cambió mientras editabas. He cargado la última: revisa y vuelve a publicar.'); loadVivo(true).catch(fail); }
     else if (err instanceof ApiError && err.status === 401) fail(err);
-    else $('#vState').textContent = 'No se pudo publicar. Prueba de nuevo.';
+    else vState('No se pudo publicar. Prueba de nuevo.');
   });
 });
 async function saveVivo() {
@@ -627,15 +655,16 @@ async function saveVivo() {
   if (w.useAppNotice !== cw.useAppNotice || !same(w.notice, cw.notice)) parts.push(w.useAppNotice ? 'web con el aviso de las apps' : w.notice.active ? 'aviso en la web' : 'web sin aviso');
   if (w.downloadsPaused !== cw.downloadsPaused) parts.push(w.downloadsPaused ? 'descargas de la web en pausa' : 'descargas de la web abiertas');
   for (const [k, t] of SECTIONS) if (w.sections[k] !== cw.sections[k]) parts.push(t + (w.sections[k] ? ' visible' : ' oculto'));
-  $('#vSave').disabled = true; $('#vState').textContent = 'Publicando…';
-  const body = { message: 'config: ' + (parts.join(', ') || 'apps en vivo') + ' (desde el panel)', content: b64enc(JSON.stringify(d, null, 2) + '\n'), branch: 'main' };
+  for (const s of document.querySelectorAll('[data-act=save]')) s.disabled = true;
+  vState('Publicando…');
+  const body = { message: 'config: ' + (parts.join(', ') || 'apps y web') + ' (desde el panel)', content: b64enc(JSON.stringify(d, null, 2) + '\n'), branch: 'main' };
   if (vivo.sha) body.sha = vivo.sha;
   const r = await gh(`/repos/${REPO}/contents/${CONFIG_PATH}`, 'PUT', body);
   vivo.sha = r.content.sha; vivo.cfg = clone(d); vivo.draft = clone(d);
   for (const k of ['c1', 'runs']) delete cache[k];
   page = 0; commitPages.length = 0;
   renderVivo();
-  $('#vState').textContent = 'Publicado. Llega a las apps en 2 o 3 minutos: al abrirlas, o en menos de 15 min si ya están abiertas.';
+  vState('Publicado. Llega en 2 o 3 minutos: las apps al abrirse (o en menos de 15 min si ya están abiertas) y la web al recargarla.');
   toast('Cambios publicados');
 }
 
