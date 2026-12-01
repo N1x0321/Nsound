@@ -2170,6 +2170,13 @@ public sealed partial class MainWindow : Window
         AdBlockToggle.IsOn = s.AdBlock;
         LookBox.SelectedIndex = s.Look == Themes.CustomId ? Themes.All.Length : Math.Max(0, Array.FindIndex(Themes.All, t => t.Id == s.Look));
         ShowCustomSwatch(s.CustomAccent);
+        // en pausa desde el panel: se ve, pero no se puede tocar hasta que vuelva
+        var radioOn = Feature("radio");
+        RadioToggle.IsEnabled = radioOn;
+        RadioPaused.Visibility = Vis(!radioOn);
+        var eqOn = Feature("eq");
+        EqToggle.IsEnabled = EqPresetBox.IsEnabled = EqBandsHost.IsHitTestVisible = eqOn;
+        EqBandsHost.Opacity = eqOn ? 1 : 0.5;
         _loadingUi = false;
         _ = RefreshEqStatusAsync();
     }
@@ -2222,6 +2229,7 @@ public sealed partial class MainWindow : Window
     private async Task RefreshEqStatusAsync()
     {
         if (_kind != "settings") return;
+        if (!Feature("eq")) { EqStatus.Text = "En pausa un momento: se está arreglando. Mientras tanto el sonido va directo."; return; }
         if (!_settings.Current.EqEnabled) { EqStatus.Text = "Ecualizador desactivado."; return; }
         if (_settings.Current.EqBands.All(b => b == 0)) { EqStatus.Text = "En «Plano» el sonido no se procesa: elige un ajuste o mueve una banda."; return; }
         var frames = _ytFrames.ToList();
@@ -2289,6 +2297,7 @@ public sealed partial class MainWindow : Window
     /// <summary>Añade MP3 (u otros) que el usuario ya tiene: se leen sus etiquetas (título, artista, álbum, duración y portada) y suenan sin conexión.</summary>
     private async void AddMusicFiles_Click(object sender, RoutedEventArgs e)
     {
+        if (!Feature("downloads")) { ShowStatus("Las descargas están en pausa un momento. Vuelve a intentarlo más tarde."); return; }
         try
         {
             var picker = new Windows.Storage.Pickers.FileOpenPicker { SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.MusicLibrary };
@@ -2362,6 +2371,9 @@ public sealed partial class MainWindow : Window
 
     private void BuildDownloads()
     {
+        // en pausa desde el panel: se avisa y no se añade nada nuevo; lo ya descargado se sigue escuchando
+        DownloadsPaused.Visibility = Vis(!Feature("downloads"));
+        AddMusicButton.IsEnabled = Feature("downloads");
         DownloadedHost.Children.Clear();
         foreach (var d in _downloads.Items)
         {

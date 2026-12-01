@@ -54,6 +54,8 @@ public sealed partial class MainWindow
         if (!changed) return;
         PushEq();
         if (!Feature("mixes")) MixesSection.Visibility = Visibility.Collapsed;
+        if (_kind == "settings") RefreshSettingsUi();
+        if (_kind == "downloads") BuildDownloads();
     }
 
     private void PaintRemoteBanner()

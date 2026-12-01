@@ -438,9 +438,12 @@
 
                         <StackPanel x:Name="DownloadsSection" Spacing="10" Visibility="Collapsed">
                             <TextBlock Text="Descargado" Style="{StaticResource SectionTitle}" />
+                            <TextBlock x:Name="DownloadsPaused" Visibility="Collapsed" Margin="8,0,0,0" TextWrapping="Wrap" FontWeight="SemiBold"
+                                       Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                       Text="Las descargas están en pausa un momento: se está arreglando. Lo que ya tienes se sigue pudiendo escuchar." />
                             <TextBlock x:Name="DownloadsEmpty" Opacity="0.7" Margin="8,0,0,0" TextWrapping="Wrap"
                                        Text="Todavía no has añadido nada. Usa el botón de abajo para añadir tus archivos de música." />
-                            <Button Click="AddMusicFiles_Click" Margin="8,0,0,0" AutomationProperties.Name="Añadir mis archivos de música">
+                            <Button x:Name="AddMusicButton" Click="AddMusicFiles_Click" Margin="8,0,0,0" AutomationProperties.Name="Añadir mis archivos de música">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon Glyph="&#xE8B7;" FontSize="14" />
                                     <TextBlock Text="Añadir mis archivos de música (MP3…)" />
@@ -475,6 +478,8 @@
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Reproducción" Style="{StaticResource SubtitleTextBlockStyle}" />
                                 <ToggleSwitch x:Name="RadioToggle" Header="Radio automática" OnContent="Activada" OffContent="Desactivada" Toggled="Radio_Toggled" />
+                                <TextBlock x:Name="RadioPaused" Visibility="Collapsed" FontWeight="SemiBold" TextWrapping="Wrap" Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                                           Text="En pausa un momento: se está arreglando. Al acabar la lista, la música se para." />
                                 <TextBlock Opacity="0.55" FontSize="12" TextWrapping="Wrap"
                                            Text="Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» activado no se añade nada." />
                                 <ToggleSwitch x:Name="TrayToggle" Header="Seguir en segundo plano al cerrar" OnContent="Activado" OffContent="Desactivado" Toggled="Tray_Toggled" Margin="0,8,0,0" />
