@@ -28,8 +28,8 @@
     "pausedText": "",
     "sections": {
       "proyectos": false,
-      "hq": true,
-      "guia": true,
+      "hq": false,
+      "guia": false,
       "novedades": true
     },
     "maintenance": {
