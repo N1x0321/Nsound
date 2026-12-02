@@ -27,7 +27,7 @@
     "downloadsPaused": false,
     "pausedText": "",
     "sections": {
-      "proyectos": true,
+      "proyectos": false,
       "hq": true,
       "guia": true,
       "novedades": true
