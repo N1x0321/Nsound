@@ -17,18 +17,19 @@
   // Estilo de la interfaz: «clasico» sin efectos; el resto activa body.fx y la paleta (data-theme)
   const darkMq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
   function applyLook(id) {
-    const chosen = id;
-    if (id === 'auto') id = darkMq && !darkMq.matches ? 'claro' : 'nsound';       // sigue al sistema: claro de día, oscuro de noche
-    applyLook.chosen = chosen;
+    applyLook.chosen = id;
+    const isLight = !!darkMq && !darkMq.matches;
+    const light = isLight ? LS.LIGHT_OF[id] : LS.DARK_OF[id];      // la paleta que toca según el modo del dispositivo
     const look = LS.LOOKS.find((l) => l[0] === id) || LS.LOOKS[0];
-    document.body.classList.toggle('fx', look[0] !== 'clasico');
-    if (look[0] === 'clasico') delete document.body.dataset.theme; else document.body.dataset.theme = look[0];
+    const theme = light ? light[0] : look[0], bar = light ? light[1] : look[2];
+    document.body.classList.toggle('fx', theme !== 'clasico');
+    if (theme === 'clasico') delete document.body.dataset.theme; else document.body.dataset.theme = theme;
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', look[2]);
-    document.documentElement.style.backgroundColor = look[2];
+    if (meta) meta.setAttribute('content', bar);
+    document.documentElement.style.backgroundColor = bar;
   }
 
-  if (darkMq && darkMq.addEventListener) darkMq.addEventListener('change', () => { if (applyLook.chosen === 'auto') applyLook('auto'); });
+  if (darkMq && darkMq.addEventListener) darkMq.addEventListener('change', () => { if (applyLook.chosen) { applyLook(applyLook.chosen); if (S.page === 'settings') render(); } });
 
   // ---------- Estado ----------
   LS.paintIcons();
@@ -834,10 +835,11 @@
   // ---------- Ajustes ----------
   function renderSettings(v) {
     const s = store.settings.get();
+    const lightDev = !!darkMq && !darkMq.matches;      // en modo claro el Nsound ya es azul: no hace falta ofrecer también «Azul»
     v.innerHTML = `<h1>Ajustes</h1>
       <section class="panel"><h2>Aspecto</h2>
-        <div class="chips">${LS.LOOKS.map(([id, name, , accent]) => `<button class="chip ${id === s.look ? 'on' : ''}" data-look="${id}"><i class="dot" style="background:${accent}"></i>${esc(name)}</button>`).join('')}</div>
-        <p class="note">Elige el estilo: cambia colores, brillo y animaciones al momento. «Clásico» es el aspecto de siempre; los demás se apagan solos si tu móvil tiene «reducir movimiento».</p><label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}> Efectos que reaccionan a la música</label>
+        <div class="chips">${LS.LOOKS.filter((l) => l[0] !== 'auto' && !(l[0] === 'azul' && lightDev)).map(([id, name, , accent]) => `<button class="chip ${id === s.look || (id === 'nsound' && (s.look === 'auto' || (s.look === 'azul' && lightDev))) ? 'on' : ''}" data-look="${id}"><i class="dot" style="background:${id === 'nsound' && lightDev ? '#2563eb' : accent}"></i>${esc(name)}</button>`).join('')}</div>
+        <p class="note">Elige el estilo: cambia colores, brillo y animaciones al momento. Todos menos Claro y Clásico pasan solos a su versión clara si tu dispositivo está en modo claro. «Clásico» es el aspecto de siempre; los demás se apagan solos si tu móvil tiene «reducir movimiento».</p><label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}> Efectos que reaccionan a la música</label>
         <p class="note">Pulso suave en la pantalla «Reproduciendo». Con el ecualizador activo sigue el audio real. Se apaga solo con «reducir movimiento», ahorro de datos o batería baja.</p></section>
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Radio automática</label>${feat('radio') ? '' : '<p class="note"><b>En pausa un momento:</b> se está arreglando. Al acabar la lista, la música se para.</p>'}
         <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p></section>
