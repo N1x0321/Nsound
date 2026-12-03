@@ -24,8 +24,8 @@
       "url": "",
       "level": "info"
     },
-    "downloadsPaused": false,
-    "pausedText": "",
+    "downloadsPaused": true,
+    "pausedText": "Renovacion",
     "sections": {
       "proyectos": true,
       "hq": true,
@@ -33,8 +33,8 @@
       "novedades": true
     },
     "maintenance": {
-      "active": false,
-      "text": ""
+      "active": true,
+      "text": "Estamos actualizando y renovando el estilo y las apps"
     }
   }
 }
