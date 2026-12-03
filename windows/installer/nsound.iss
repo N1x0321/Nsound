@@ -80,6 +80,38 @@ spanish.WebView2Installing=Instalando Microsoft Edge WebView2 (lo necesita Nsoun
 english.WebView2Installing=Installing Microsoft Edge WebView2 (required by Nsound)…
 spanish.WebView2Missing=Nsound necesita el componente gratuito «Microsoft Edge WebView2 Runtime» y no se ha podido instalar.%n%nDescárgalo en https://developer.microsoft.com/microsoft-edge/webview2/ (Evergreen Bootstrapper), instálalo y vuelve a abrir Nsound.
 english.WebView2Missing=Nsound needs the free "Microsoft Edge WebView2 Runtime" and it could not be installed.%n%nGet it at https://developer.microsoft.com/microsoft-edge/webview2/ (Evergreen Bootstrapper), install it and open Nsound again.
+spanish.NewsTitle=Novedades de Nsound
+spanish.NewsDesc=Lo más nuevo, antes de instalar
+spanish.News1H=Estilos que se adaptan
+spanish.News1=Colores claros u oscuros según tu equipo, con el nuevo estilo Azul, y el logo que cambia con ellos.
+spanish.News2H=Álbumes y radios con lista
+spanish.News2=Abre un álbum o una radio y elige tú la canción, o ponlo todo en aleatorio.
+spanish.News3H=Cola con fotos y menú
+spanish.News3=Cada canción con su portada y opciones: reproducir ahora, a continuación, subir, bajar o quitar.
+spanish.News4H=Y como siempre
+spanish.News4=Sin cuentas ni suscripciones, con ecualizador, letras sincronizadas y reproducción en segundo plano.
+spanish.Ad1H=Ecualizador a tu gusto
+spanish.Ad1=Ajusta los graves y los agudos o elige uno de los ajustes listos.
+spanish.Ad2H=Letras sincronizadas
+spanish.Ad2=Sigue la letra mientras suena la canción.
+spanish.Ad3H=Tu biblioteca, a salvo
+spanish.Ad3=Al actualizar no se borra nada: tus listas y ajustes siguen donde estaban.
+english.NewsTitle=What's new in Nsound
+english.NewsDesc=The latest, before you install
+english.News1H=Styles that adapt
+english.News1=Light or dark colors to match your device, with the new Blue style and a logo that follows it.
+english.News2H=Albums and radios with a list
+english.News2=Open an album or a radio and pick the song yourself, or shuffle it all.
+english.News3H=Queue with covers and a menu
+english.News3=Every song with its cover and options: play now, play next, move up, move down or remove.
+english.News4H=And as always
+english.News4=No accounts or subscriptions, with equalizer, synced lyrics and background playback.
+english.Ad1H=Equalizer your way
+english.Ad1=Tune the bass and treble or pick a ready-made preset.
+english.Ad2H=Synced lyrics
+english.Ad2=Follow the lyrics while the song plays.
+english.Ad3H=Your library is safe
+english.Ad3=Nothing is deleted when you update: your playlists and settings stay where they were.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
@@ -125,8 +157,127 @@ begin
   Result := HasWebView2Version(HKLM32, 'SOFTWARE\' + WebView2Client) or HasWebView2Version(HKCU, 'Software\' + WebView2Client);
 end;
 
+const
+  NeonFondo = $1C1014;     // #14101C (los colores van en orden BGR)
+  NeonTexto = $F5F0EE;
+  NeonSuave = $D6C4BC;
+  NeonRojo = $4D2AFF;      // #FF2A4D
+  NeonAzul = $F6823B;      // #3B82F6
+
+procedure Pintar(L: TNewStaticText; C: TColor);
+begin
+  L.Font.Color := C;
+end;
+
+procedure TemaNeon;
+begin
+  WizardForm.Color := NeonFondo;
+  WizardForm.MainPanel.Color := NeonFondo;
+  WizardForm.InnerPage.Color := NeonFondo;
+  WizardForm.WelcomePage.Color := NeonFondo;
+  WizardForm.FinishedPage.Color := NeonFondo;
+  WizardForm.SelectDirPage.Color := NeonFondo;
+  WizardForm.SelectTasksPage.Color := NeonFondo;
+  WizardForm.ReadyPage.Color := NeonFondo;
+  WizardForm.InstallingPage.Color := NeonFondo;
+  WizardForm.Bevel.Visible := False;
+  WizardForm.Bevel1.Visible := False;
+  WizardForm.BeveledLabel.Font.Color := NeonSuave;
+  Pintar(WizardForm.WelcomeLabel1, NeonTexto);
+  Pintar(WizardForm.WelcomeLabel2, NeonSuave);
+  Pintar(WizardForm.PageNameLabel, NeonTexto);
+  Pintar(WizardForm.PageDescriptionLabel, NeonSuave);
+  Pintar(WizardForm.SelectDirLabel, NeonSuave);
+  Pintar(WizardForm.SelectDirBrowseLabel, NeonSuave);
+  Pintar(WizardForm.DiskSpaceLabel, NeonSuave);
+  Pintar(WizardForm.SelectTasksLabel, NeonSuave);
+  Pintar(WizardForm.ReadyLabel, NeonSuave);
+  Pintar(WizardForm.StatusLabel, NeonTexto);
+  Pintar(WizardForm.FilenameLabel, NeonSuave);
+  Pintar(WizardForm.FinishedHeadingLabel, NeonTexto);
+  Pintar(WizardForm.FinishedLabel, NeonSuave);
+  WizardForm.WelcomeLabel1.Font.Size := 18;
+  WizardForm.FinishedHeadingLabel.Font.Size := 18;
+  WizardForm.PageNameLabel.Font.Size := 12;
+  WizardForm.DirEdit.Color := $301A22;
+  WizardForm.DirEdit.Font.Color := NeonTexto;
+  WizardForm.TasksList.Color := NeonFondo;
+  WizardForm.TasksList.Font.Color := NeonTexto;
+  WizardForm.RunList.Color := NeonFondo;
+  WizardForm.RunList.Font.Color := NeonTexto;
+  WizardForm.ReadyMemo.Color := $301A22;
+  WizardForm.ReadyMemo.Font.Color := NeonTexto;
+end;
+
+var
+  AdHead, AdBody: TNewStaticText;
+  AdShown: Integer;
+
+procedure Etiqueta(Page: TWizardPage; Top: Integer; const Head, Body: String);
+var
+  H, B: TNewStaticText;
+begin
+  H := TNewStaticText.Create(Page);
+  H.Parent := Page.Surface;
+  H.Left := 0; H.Top := Top; H.Width := Page.SurfaceWidth;
+  H.Caption := Head;
+  H.Font.Style := [fsBold]; H.Font.Size := 11; H.Font.Color := NeonRojo;
+  B := TNewStaticText.Create(Page);
+  B.Parent := Page.Surface;
+  B.Left := 0; B.Top := Top + 22; B.Width := Page.SurfaceWidth;
+  B.AutoSize := False; B.WordWrap := True; B.Height := 34;
+  B.Caption := Body;
+  B.Font.Color := NeonSuave;
+end;
+
+procedure CrearNovedades;
+var
+  Page: TWizardPage;
+begin
+  Page := CreateCustomPage(wpWelcome, CustomMessage('NewsTitle'), CustomMessage('NewsDesc'));
+  Page.Surface.Color := NeonFondo;
+  Etiqueta(Page, 0, CustomMessage('News1H'), CustomMessage('News1'));
+  Etiqueta(Page, 70, CustomMessage('News2H'), CustomMessage('News2'));
+  Etiqueta(Page, 140, CustomMessage('News3H'), CustomMessage('News3'));
+  Etiqueta(Page, 210, CustomMessage('News4H'), CustomMessage('News4'));
+end;
+
+// Anuncios mientras se instala: cambian según avanza la barra
+procedure CrearAnuncios;
+begin
+  AdHead := TNewStaticText.Create(WizardForm);
+  AdHead.Parent := WizardForm.InstallingPage;
+  AdHead.Left := 0; AdHead.Top := WizardForm.ProgressGauge.Top + 70;
+  AdHead.Width := WizardForm.ProgressGauge.Width;
+  AdHead.Font.Style := [fsBold]; AdHead.Font.Size := 12; AdHead.Font.Color := NeonRojo;
+  AdBody := TNewStaticText.Create(WizardForm);
+  AdBody.Parent := WizardForm.InstallingPage;
+  AdBody.Left := 0; AdBody.Top := AdHead.Top + 26;
+  AdBody.Width := WizardForm.ProgressGauge.Width;
+  AdBody.AutoSize := False; AdBody.WordWrap := True; AdBody.Height := 40;
+  AdBody.Font.Color := NeonSuave;
+  AdShown := 0;
+  AdHead.Caption := CustomMessage('Ad1H');
+  AdBody.Caption := CustomMessage('Ad1');
+end;
+
+procedure CurInstallProgressChanged(CurProgress, MaxProgress: Integer);
+var
+  N: Integer;
+begin
+  if MaxProgress <= 0 then Exit;
+  N := (CurProgress * 3) div (MaxProgress + 1) + 1;
+  if (N = AdShown) or (N < 1) or (N > 3) then Exit;
+  AdShown := N;
+  AdHead.Caption := CustomMessage('Ad' + IntToStr(N) + 'H');
+  AdBody.Caption := CustomMessage('Ad' + IntToStr(N));
+end;
+
 procedure InitializeWizard;
 begin
+  TemaNeon;
+  CrearNovedades;
+  CrearAnuncios;
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
 end;
 
