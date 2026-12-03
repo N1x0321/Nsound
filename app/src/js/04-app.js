@@ -204,13 +204,13 @@
   const artOf = (it) => it.cover || it.thumb || '';
 
   // ---------- Navegación ----------
-  const PAGES = ['home', 'music', 'videos', 'library', 'settings', 'artist', 'week'];
+  const PAGES = ['home', 'music', 'videos', 'library', 'settings', 'artist', 'week', 'lista'];
   function route() {
     const parts = (location.hash.replace(/^#\/?/, '') || 'home').split('/');
     S.page = PAGES.includes(parts[0]) ? parts[0] : 'home';
     S.artist = S.page === 'artist' ? LS.artistFromParts(parts) : '';
     S.sub = S.page === 'library' ? (parts[1] === 'downloads' ? 'downloads' : parts[1] === 'pl' && parts[2] ? 'pl:' + parts[2] : 'saved') : 'saved';
-    $$('#nav [data-page]').forEach((b) => b.classList.toggle('on', b.dataset.page === (S.page === 'artist' ? 'music' : S.page)));   // el artista se ve dentro de Música
+    $$('#nav [data-page]').forEach((b) => b.classList.toggle('on', b.dataset.page === (S.page === 'artist' ? 'music' : S.page === 'lista' ? (S.coll && S.coll.kind === 'album' ? 'music' : 'home') : S.page)));   // el artista y sus álbumes se ven dentro de Música; las radios, en Inicio
     $('#topSettings').classList.toggle('on', S.page === 'settings');
     render();
   }
@@ -218,7 +218,7 @@
 
   // El apartado decide qué se muestra: en Música solo música, en Vídeos solo vídeos; en Inicio, el filtro.
   // La página de un artista es parte de Música: sus canciones suenan como música (solo sonido), no como vídeo
-  const scopeNow = () => (S.page === 'music' || S.page === 'artist' ? 'track' : S.page === 'videos' ? 'video' : S.scope);
+  const scopeNow = () => (S.page === 'music' || S.page === 'artist' || S.page === 'lista' ? 'track' : S.page === 'videos' ? 'video' : S.scope);
 
   function render() {
     if (videoMode() === 'full' && S.now && !S.audioOnly) setVideoMode('pip');     // navegar minimiza el vídeo en lugar de taparlo todo
@@ -233,6 +233,7 @@
     if (S.page === 'library') return renderLibrary(v, id);
     if (S.page === 'artist') return renderArtist(v, id);
     if (S.page === 'week') return renderWeek(v);
+    if (S.page === 'lista') return renderColl(v, id);
     return renderSettings(v);
   }
 
@@ -390,7 +391,7 @@
       const items = setList('mix' + i, songs.map(musicItem));
       const arts = [...new Set(items.map((x) => x.thumb).filter(Boolean))].slice(0, 4);
       const artists = [...new Set(songs.map((m) => String(m.channel || '').split(' · ')[0].trim()).filter(Boolean))].slice(0, 3);
-      return `<div class="mixcard"><button class="mixbtn" style="--mh:${hue(mix.artist + mix.kind)}" data-act="play" data-key="${esc(items[0].key)}" data-list="mix${i}" aria-label="${esc(mix.title)}">
+      return `<div class="mixcard"><button class="mixbtn" style="--mh:${hue(mix.artist + mix.kind)}" data-act="mix" data-list="mix${i}" data-title="${esc(mix.title)}" data-blurb="${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}" aria-label="${esc(mix.title)}">
         <div class="mosaic${arts.length < 4 ? ' one' : ''}">${(arts.length < 4 ? arts.slice(0, 1) : arts).map((u) => `<img loading="lazy" alt="" src="${esc(u)}">`).join('')}
         <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : mix.kind === 'genre' ? 'RADIO' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.kind === 'genre' ? mix.genre : mix.seed.title)}</b></div><span class="strip"></span></div></button>
         <div class="t">${esc(mix.title)}</div><div class="s">${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}</div></div>`;
@@ -688,10 +689,10 @@
     await Promise.all([songsP, infoP]);
   }
 
-  // Un álbum de la discografía: se buscan sus canciones en YouTube Music y suena la primera
-  async function playAlbum(artist, title, albumId, art) {
+  // Un álbum de la discografía: se buscan sus canciones en YouTube Music y se abre su página para elegir
+  async function openAlbum(artist, title, albumId, art) {
+    toast('Abriendo «' + title + '»…', 2000);
     try {
-      // 1.º) álbum de YouTube Music con su lista completa de canciones
       let id = albumId, cover = art || '';
       if (!id) {
         const pick = LS.pickAlbum(await ytmAlbumsFor(artist + ' ' + title), title, artist);
@@ -699,12 +700,7 @@
       }
       if (id) {
         const tracks = (await ytmTracksOf(id, { artist, album: title, art: cover })).filter((m) => m.duration === 0 || LS.isSong({ title: m.title, duration: m.duration }));
-        if (tracks.length) {
-          const items = tracks.map(musicItem);
-          setList('album', items); play(items[0].key, 'album');
-          toast('Álbum «' + title + '»: ' + items.length + ' canciones en la cola.', 3500);
-          return;
-        }
+        if (tracks.length) { openColl({ kind: 'album', title, sub: artist, art: cover || tracks[0].art, items: tracks.map(musicItem) }); return; }
       }
     } catch (e) { /* si falla, se usa la búsqueda de siempre */ }
     try {
@@ -713,8 +709,52 @@
       const ofAlbum = res.filter((m) => m.album && LS.normName(m.album).includes(want));
       const items = (ofAlbum.length ? ofAlbum : res).slice(0, 25).map(musicItem);
       if (!items.length) { toast('No se encontraron canciones de «' + title + '».'); return; }
-      setList('album', items); play(items[0].key, 'album');
+      openColl({ kind: 'album', title, sub: artist, art: art || items[0].thumb, items });
     } catch (e) { toast('No se pudo abrir el álbum: ' + e.message); }
+  }
+
+  // ---------- Página de una colección: álbum o radio (se elige la canción, o se reproduce todo) ----------
+  function openColl(c) { S.coll = c; setList('coll', c.items); go('#/lista'); }
+  function collKeys() { return lists.get('coll') || []; }
+  function renderColl(v, id) {
+    const c = S.coll;
+    if (!c) { go('#/home'); return; }
+    const items = collKeys().map((k) => reg.get(k)).filter(Boolean);
+    const total = items.reduce((n, i) => n + (i.duration || 0), 0);
+    const meta = items.length + (items.length === 1 ? ' canción' : ' canciones') + (total ? ' · ' + (total >= 3600 ? Math.floor(total / 3600) + ' h ' + Math.round((total % 3600) / 60) + ' min' : Math.round(total / 60) + ' min') : '');
+    const radio = c.kind === 'radio';
+    v.innerHTML = `<p><button class="chip" data-act="back">← Volver</button></p>
+      <div class="ahero chero" style="--ah:${hue(c.title)}"><div class="in"><small>${radio ? 'RADIO · LO QUE SIGUE' : 'ÁLBUM'}</small><h1>${esc(c.title)}</h1><span>${esc([c.sub, meta].filter(Boolean).join(' · '))}</span>
+        <div class="row-actions"><button class="primary" data-act="collplay">${LS.icon('play')} Reproducir</button><button class="chip" data-act="collshuffle">${LS.icon('shuffle')} Aleatorio</button><button class="chip" data-act="collqueue">${LS.icon('plus')} A la cola</button></div></div>
+        ${c.art ? `<img alt="" class="side" src="${esc(c.art)}" onerror="this.remove()">` : ''}</div>
+      <p class="hint">${radio ? 'Toca una canción para empezar por ella; la radio sigue con las demás.' : 'Toca una canción para empezar por ella.'}</p>
+      <ol class="crows">${items.map((it, n) => `<li class="crow${S.now && S.now.key === it.key ? ' cur' : ''}" data-key="${esc(it.key)}"><button class="cplay" data-act="play" data-key="${esc(it.key)}" data-list="coll">
+        <span class="cn">${n + 1}</span><span class="eqmini" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="cthumb" style="--h:${hue(it.id)}">${it.thumb ? `<img loading="lazy" alt="" src="${esc(it.thumb)}" onerror="this.remove()">` : ''}</span>
+        <span class="ctext"><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span><span class="cdur">${it.duration > 0 ? LS.formatTime(it.duration) : ''}</span></button>
+        <button class="cmore" data-act="rowmenu" data-key="${esc(it.key)}" aria-label="Más opciones de ${esc(it.title)}">⋯</button></li>`).join('')}</ol>`;
+  }
+  function collPlay(shuffle) {
+    const c = S.coll, keys = collKeys();
+    if (!c || !keys.length) return;
+    if (shuffle) {
+      if (!S.shuffle) toggleShuffle();
+      play(keys[Math.floor(Math.random() * keys.length)], 'coll'); return;
+    }
+    if (c.seed && S.now && S.now.key === c.seed.key) {          // la radio de lo que ya suena: no se corta
+      S.queue = keys.map((k) => reg.get(k)).filter(Boolean); S.index = Math.max(0, S.queue.findIndex((i) => i.key === S.now.key)); S.seen = [S.now.key]; S.hist = [];
+      toast('Radio en marcha: ' + (S.queue.length - 1) + ' canciones a continuación.', 3000); renderQueueIfOpen(); return;
+    }
+    play(keys[0], 'coll');
+  }
+  function renderQueueIfOpen() { const qp = $('#qp'); if (qp && !qp.hidden) renderQueue(); }
+  function collQueue() {
+    const keys = collKeys();
+    if (!keys.length) return;
+    if (!S.now || !S.queue.length) { play(keys[0], 'coll'); return; }
+    let r = { queue: S.queue, index: S.index };
+    keys.forEach((k) => { const it = reg.get(k); if (it) r = LS.queueAdd(r.queue, r.index, it, 'end'); });
+    applyQueue(r); buzz(); toast(keys.length + ' canciones añadidas al final de la cola.', 2500); renderQueueIfOpen();
   }
 
   // ---------- Vídeos ----------
@@ -926,9 +966,7 @@
     try {
       const items = LS.pickRadio(await radioFor(it), [it.id], 40).map(musicItem);
       if (!items.length) { toast('YouTube Music no tiene radio para esta canción.', 3500); return; }
-      if (S.now && S.now.key === it.key) { S.queue = [S.now, ...items]; S.index = 0; S.seen = [S.now.key]; S.hist = []; }
-      else { setList('radio', [it, ...items]); play(it.key, 'radio'); }
-      toast('Radio de «' + g.title + '»: ' + items.length + ' canciones a continuación.', 3500);
+      openColl({ kind: 'radio', title: 'Radio de «' + g.title + '»', sub: 'Empieza con esta canción y sigue con otras parecidas', art: it.cover || it.thumb, items: [it, ...items], seed: it });
     } catch (e) { toast('No se pudo crear la radio: ' + e.message, 4000); }
   }
 
@@ -1206,8 +1244,8 @@
     artHue(artOf(it), it.id, (c) => { const st = document.body.style; st.setProperty('--h', c.h); st.setProperty('--sat', c.s + '%'); st.setProperty('--lum', c.l + '%'); });
     recentPush(it);
     mediaSessionSet(it);
-    $$('.card.cur').forEach((c) => c.classList.remove('cur'));
-    $$('.card[data-key]').forEach((c) => { if (c.dataset.key === it.key) c.classList.add('cur'); });
+    $$('.card.cur, .crow.cur').forEach((c) => c.classList.remove('cur'));
+    $$('.card[data-key], .crow[data-key]').forEach((c) => { if (c.dataset.key === it.key) c.classList.add('cur'); });
     updateNp();
     $('#nowTitle').textContent = it.title;
     $('#nowSub').textContent = it.sub + (it.src === 'yt' ? ' · YouTube' : '');
@@ -1552,14 +1590,27 @@
     const o = $('#qp');
     const cur = S.queue[S.index];
     const up = S.queue.map((it, i) => [it, i]).filter(([, i]) => i > S.index);
-    const row = (it, i) => `<li><button class="q-main" data-act="qjump" data-i="${i}"><b>${esc(it.title)}</b><span>${esc(it.sub)}</span></button>
-      <button class="q-b" aria-label="Subir" data-act="qup" data-i="${i}" ${i <= S.index + 1 ? 'disabled' : ''}>${LS.icon('up')}</button>
-      <button class="q-b" aria-label="Bajar" data-act="qdown" data-i="${i}" ${i >= S.queue.length - 1 ? 'disabled' : ''}>${LS.icon('down')}</button>
-      <button class="q-b" aria-label="Quitar" data-act="qdel" data-i="${i}">${LS.icon('close')}</button></li>`;
+    const row = (it, i) => `<li><button class="q-main" data-act="qjump" data-i="${i}"><span class="cthumb" style="--h:${hue(it.id)}">${it.thumb ? `<img loading="lazy" alt="" src="${esc(it.thumb)}" onerror="this.remove()">` : ''}</span><span class="qt"><b>${esc(it.title)}</b><small>${esc(it.sub)}</small></span></button>
+      <button class="q-b" aria-label="Opciones de ${esc(it.title)}" data-act="qopts" data-i="${i}">⋯</button></li>`;
     o.innerHTML = `<div class="imp-box" role="dialog" aria-modal="true" aria-label="Cola de reproducción"><h2>Cola</h2>
-      <p class="imp-sub">${cur ? 'Suena ahora: ' + esc(cur.title) : 'No hay nada sonando.'}</p>
+      ${cur ? `<div class="q-now"><span class="cthumb" style="--h:${hue(cur.id)}">${artOf(cur) ? `<img alt="" src="${esc(artOf(cur))}" onerror="this.remove()">` : ''}</span><span class="qt"><small>SUENA AHORA</small><b>${esc(cur.title)}</b><small>${esc(cur.sub)}</small></span></div>` : '<p class="imp-sub">No hay nada sonando.</p>'}
       ${up.length ? `<ul class="q-list">${up.map(([it, i]) => row(it, i)).join('')}</ul>` : '<p class="imp-note">No hay más canciones en la cola. Mantén pulsada una tarjeta (o clic derecho) para añadirla.</p>'}
       <div class="imp-btns">${up.length ? '<button data-act="qclear">Vaciar</button>' : ''}<button class="primary" data-act="qpclose">Cerrar</button></div></div>`;
+  }
+  // Opciones de una canción de la cola (el «⋯» de su fila)
+  function openQueueOptions(i) {
+    const it = S.queue[i];
+    if (!it || i <= S.index) return;
+    const o = sheet('qo');
+    o.innerHTML = `<div class="imp-box" role="dialog" aria-modal="true" aria-label="Opciones de la canción"><h2>${esc(it.title)}</h2><p class="imp-sub">${esc(it.sub)}</p>
+      <div class="imp-btns" style="flex-direction:column"><button data-act="qonow" data-i="${i}">Reproducir ahora</button>
+      <button data-act="qonext" data-i="${i}" ${i === S.index + 1 ? 'disabled' : ''}>Reproducir a continuación</button>
+      <button data-act="qup" data-i="${i}" ${i <= S.index + 1 ? 'disabled' : ''}>Subir un puesto</button>
+      <button data-act="qdown" data-i="${i}" ${i >= S.queue.length - 1 ? 'disabled' : ''}>Bajar un puesto</button>
+      <button data-act="qoradio" data-i="${i}">Iniciar radio de esta canción</button>
+      <button data-act="qodel" data-i="${i}">Quitar de la cola</button><button data-act="qoclose">Cancelar</button></div></div>`;
+    o.hidden = false;
+    o.onclick = (e) => { if (e.target === o) o.hidden = true; };
   }
   // Mantener pulsada una tarjeta (o clic derecho) abre su menú de cola
   let pressTimer = 0, suppressClick = 0;
@@ -1618,12 +1669,17 @@
       case 'artistradio': {
         const k = lists.get('artist') || [], seed = reg.get(k[0]);
         if (!seed) break;
-        toast('Radio de ' + S.artist, 2500);
-        radioFor(seed).then((radio) => { const items = [seed, ...LS.pickRadio(radio, [seed.id], 40).map(musicItem)]; setList('aradio', items); play(seed.key, 'aradio'); }).catch(() => play(seed.key, 'artist'));
+        toast('Preparando la radio de ' + S.artist + '…', 2500);
+        radioFor(seed).then((radio) => { const items = [seed, ...LS.pickRadio(radio, [seed.id], 40).map(musicItem)]; openColl({ kind: 'radio', title: 'Radio de ' + S.artist, sub: 'Empieza con ' + seed.title, art: seed.thumb, items }); }).catch(() => play(seed.key, 'artist'));
         break;
       }
       case 'bio': t.classList.toggle('open'); break;
-      case 'album': playAlbum(d.artist, d.title, d.id, d.art); break;
+      case 'album': openAlbum(d.artist, d.title, d.id, d.art); break;
+      case 'collplay': collPlay(false); break;
+      case 'collshuffle': collPlay(true); break;
+      case 'collqueue': collQueue(); break;
+      case 'rowmenu': openCardMenu(d.key); break;
+      case 'mix': { const keys = lists.get(d.list) || []; if (keys.length) { const its = keys.map((k) => reg.get(k)).filter(Boolean); openColl({ kind: 'radio', title: d.title, sub: d.blurb, art: its[0] && its[0].thumb, items: its }); } break; }
       case 'playall': { const k = lists.get('lib') || []; if (k.length) play(k[0], 'lib'); break; }
       case 'newlist': newList(false); break;
       case 'qnext': queueIt(d.key, 'next'); $('#qm').hidden = true; break;
@@ -1632,7 +1688,13 @@
       case 'qmclose': $('#qm').hidden = true; break;
       case 'qpclose': $('#qp').hidden = true; break;
       case 'qjump': S.index = Number(d.i); S.skips = 0; start(); renderQueue(); break;
-      case 'qup': case 'qdown': applyQueue(LS.queueMove(S.queue, S.index, Number(d.i), d.act === 'qup' ? -1 : 1)); renderQueue(); break;
+      case 'qopts': openQueueOptions(Number(d.i)); break;
+      case 'qoclose': $('#qo').hidden = true; break;
+      case 'qonow': $('#qo').hidden = true; S.index = Number(d.i); S.skips = 0; start(); renderQueue(); break;
+      case 'qonext': { $('#qo').hidden = true; const i = Number(d.i), it = S.queue[i]; if (!it) break; const r = LS.queueRemove(S.queue, S.index, i); applyQueue(LS.queueAdd(r.queue, r.index, it, 'next')); toast('Sonará a continuación: ' + it.title, 2500); renderQueue(); break; }
+      case 'qoradio': { $('#qo').hidden = true; const it = S.queue[Number(d.i)]; if (it) { $('#qp').hidden = true; startRadio(it); } break; }
+      case 'qodel': $('#qo').hidden = true; applyQueue(LS.queueRemove(S.queue, S.index, Number(d.i))); renderQueue(); break;
+      case 'qup': case 'qdown': $('#qo').hidden = true; applyQueue(LS.queueMove(S.queue, S.index, Number(d.i), d.act === 'qup' ? -1 : 1)); renderQueue(); break;
       case 'qdel': applyQueue(LS.queueRemove(S.queue, S.index, Number(d.i))); renderQueue(); break;
       case 'qclear': applyQueue(LS.queueClearUpcoming(S.queue, S.index)); renderQueue(); break;
       case 'import': openImport(); break;
