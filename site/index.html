@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nsound · reproductor de música y vídeo gratis</title>
 <meta name="description" content="Nsound: reproductor personal de música y vídeo, gratuito y sin ánimo de lucro, para Windows, Android, iPhone y Mac. Sin cuentas ni suscripciones.">
-<meta name="theme-color" content="#0b0c10">
-<link rel="icon" href="logo.png">
-<link rel="apple-touch-icon" href="logo.png">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0b">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f7">
+<link rel="icon" href="logos/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="logos/favicon-32.png">
+<link rel="apple-touch-icon" href="logos/favicon-180.png">
 <style>
 @property --hue { syntax: '<number>'; inherits: true; initial-value: 350; }
 :root {
   --bg: #0b0c10; --card: rgba(255,255,255,.05); --card2: rgba(255,255,255,.085); --line: rgba(255,255,255,.1); --tx: #f4f4f8; --mut: #a2a7b8;
-  --ac: #ff4d62; --ac2: #d6233f; --blue: #3b82f6; --on: #fff; --w: 255,255,255;
+  --ac: #ff4d62; --ac2: #d6233f; --blue: #ff9a5c; --on: #fff; --w: 255,255,255;
   --r: 24px; --bar-h: 60px; --tab-h: 0px;
   --ease: cubic-bezier(.2,.8,.2,1);
   color-scheme: dark;
 }
-:root[data-t="neon"]      { --bg:#07060d; --ac:#ff2bd6; --ac2:#a815d6; --blue:#7c3aed; }
 :root[data-t="oceano"]    { --bg:#05111b; --ac:#2dd4bf; --ac2:#0e9aa7; --blue:#38bdf8; --on:#04202a; }
 :root[data-t="atardecer"] { --bg:#130b0d; --ac:#ff8a3d; --ac2:#e5484d; --blue:#f43f5e; --on:#2a0f08; }
 :root[data-t="amoled"]    { --bg:#000; }
 :root[data-t="claro"]     { --bg:#f4f5f8; --card:rgba(20,22,40,.05); --card2:rgba(20,22,40,.085); --line:rgba(20,22,40,.12); --tx:#14161f; --mut:#566; --mut:#586073; --ac:#e11d48; --ac2:#be123c; --w:20,22,40; color-scheme: light; }
-:root[data-t="clasico"]   { --bg:#121214; --ac:#ff6b6b; --ac2:#e04a4a; --blue:#4a8cff; }
+:root[data-t="clasico"]   { --bg:#121214; --ac:#ff6b6b; --ac2:#e04a4a; --blue:#ffa266; }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h) + 16px); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: hidden; transition: background .5s, color .3s; padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--bar-h) + 16px); -webkit-text-size-adjust: 100%; overflow-x: clip; }
+body { margin: 0; background: var(--bg); color: var(--tx); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow-x: clip; transition: background .5s, color .3s; padding-bottom: calc(var(--tab-h) + env(safe-area-inset-bottom, 0px)); }
 img { max-width: 100%; display: block; }
 a { color: var(--ac); text-decoration: none; } a:hover { text-decoration: underline; }
 button { font: inherit; color: inherit; }
@@ -35,8 +36,8 @@ button { font: inherit; color: inherit; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Fondo: dos brillos suaves (solo transform) */
-.amb { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
-.amb i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .42; will-change: transform; }
+.amb { display: none; position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.amb i { position: absolute; width: 70vmax; height: 70vmax; border-radius: 50%; filter: blur(80px); opacity: .24; will-change: transform; }
 .amb i:nth-child(1) { top: -40vmax; right: -24vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--ac) 50%, transparent), transparent); animation: drift 28s ease-in-out infinite alternate; }
 .amb i:nth-child(2) { bottom: -46vmax; left: -28vmax; background: radial-gradient(closest-side, color-mix(in srgb, var(--blue) 36%, transparent), transparent); animation: drift 34s ease-in-out infinite alternate-reverse; }
 @keyframes drift { to { transform: translate3d(-6vmax, 5vmax, 0) scale(1.12); } }
@@ -46,7 +47,7 @@ main, header.top, footer, nav.tabbar { position: relative; z-index: 1; }
 header.top { position: sticky; top: 0; z-index: 30; backdrop-filter: blur(18px) saturate(1.5); -webkit-backdrop-filter: blur(18px) saturate(1.5); background: color-mix(in srgb, var(--bg) 72%, transparent); border-bottom: 1px solid var(--line); padding-top: env(safe-area-inset-top, 0px); }
 .bar { display: flex; align-items: center; gap: 10px; height: var(--bar-h); }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 19px; color: var(--tx); letter-spacing: .01em; }
-.brand img { width: 30px; height: 30px; border-radius: 9px; }
+.brand img { width: 32px; height: 32px; }
 .brand:hover { text-decoration: none; }
 nav.links { margin-left: 18px; display: flex; gap: 2px; }
 nav.links a { display: flex; align-items: center; gap: 7px; color: var(--mut); padding: 8px 14px; border-radius: 999px; font-size: 14.5px; font-weight: 550; transition: background .2s, color .2s; }
@@ -60,8 +61,8 @@ nav.links a[aria-current=page] { color: var(--tx); background: var(--card2); }
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 22px; min-height: 44px; border-radius: 999px; font-weight: 700; border: 1px solid var(--line); background: var(--card); color: var(--tx); cursor: pointer; transition: transform .18s, box-shadow .25s, background .2s; }
 .btn svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .btn:hover { transform: translateY(-2px); text-decoration: none; background: var(--card2); }
-.btn.main { background: linear-gradient(135deg, var(--ac), var(--ac2)); color: var(--on); border-color: transparent; box-shadow: 0 12px 30px -12px var(--ac); }
-.btn.main:hover { box-shadow: 0 16px 36px -10px var(--ac); background: linear-gradient(135deg, var(--ac), var(--ac2)); }
+.btn.main { background: linear-gradient(135deg, var(--ac), var(--ac2)); color: var(--on); border-color: transparent; }
+.btn.main:hover { background: linear-gradient(135deg, var(--ac), var(--ac2)); }
 .btn.sm { padding: 8px 16px; min-height: 40px; font-size: 14px; }
 
 /* Selector de estilo (popover) */
@@ -102,12 +103,12 @@ h2.sec + .sub { margin-bottom: 18px; }
 .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--mut); font-size: 13.5px; }
 .pill b { width: 8px; height: 8px; border-radius: 50%; background: var(--ac); animation: ping 2s infinite; }
 @keyframes ping { 0% { box-shadow: 0 0 0 0 var(--ac); } 70% { box-shadow: 0 0 0 9px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); line-height: 1.02; letter-spacing: -.035em; margin: 18px 0 14px; font-weight: 850; background: linear-gradient(100deg, var(--tx) 30%, var(--ac)); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+h1 { font-size: clamp(2.3rem, 6vw, 4.1rem); line-height: 1.02; letter-spacing: -.035em; margin: 18px 0 14px; font-weight: 850; color: var(--tx); }
 .lead { color: var(--mut); font-size: 1.12rem; max-width: 33rem; }
 .cta { display: flex; flex-wrap: wrap; gap: 12px; margin: 26px 0 14px; }
 .os-line { color: var(--mut); font-size: .9rem; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .os-line a { font-weight: 600; }
-.stats { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 8px 26px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
+.stats { display: grid; grid-template-columns: repeat(3, auto); justify-content: start; gap: 8px 26px; margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
 .stats div { display: grid; } .stats b { font-size: 1.35rem; letter-spacing: -.02em; } .stats span { color: var(--mut); font-size: .82rem; }
 @media (max-width: 520px) { .stats { grid-template-columns: repeat(2, auto); } }
 
@@ -170,13 +171,13 @@ a.card:hover, .card.hv:hover { transform: translateY(-4px); border-color: color-
 .ic { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; margin-bottom: 14px; background: linear-gradient(135deg, color-mix(in srgb, var(--ac) 26%, transparent), color-mix(in srgb, var(--blue) 20%, transparent)); color: var(--ac); }
 .ic svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .card h3 { margin: 0 0 4px; font-size: 1.04rem; } .card p { margin: 0; color: var(--mut); font-size: .93rem; }
-.tag { display: inline-block; font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ac) 20%, transparent); color: var(--ac); margin-left: 6px; vertical-align: 2px; }
+.tag { display: inline-block; font-size: .78rem; font-weight: 700;  padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--ac) 20%, transparent); color: var(--ac); margin-left: 6px; vertical-align: 2px; }
 
 /* Chips y filtros */
 .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .chip { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; min-height: 40px; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--tx); cursor: pointer; transition: transform .15s, background .2s, box-shadow .25s; font-size: .93rem; }
 .chip:hover { transform: translateY(-2px); } .chip:active { transform: scale(.96); }
-.chip[aria-pressed=true] { background: linear-gradient(135deg, var(--ac), var(--ac2)); color: var(--on); border-color: transparent; font-weight: 700; box-shadow: 0 10px 24px -10px var(--ac); }
+.chip[aria-pressed=true] { background: linear-gradient(135deg, var(--ac), var(--ac2)); color: var(--on); border-color: transparent; font-weight: 700; }
 
 /* Visor de capturas */
 .viewer { display: grid; grid-template-columns: minmax(0, 340px) 1fr; gap: 30px; align-items: center; }
@@ -217,22 +218,13 @@ td small { display: block; color: var(--mut); font-size: .8rem; font-weight: 400
 .dl.me::after { content: 'Para tu dispositivo'; position: absolute; top: 12px; right: 16px; font-size: .72rem; font-weight: 700; color: var(--ac); }
 .dls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 @media (max-width: 480px) { .dl { grid-template-columns: auto 1fr; } .dl .go { grid-column: 1 / -1; } }
-
 /* Instalación: pestañas y pasos con progreso */
 .tabs { margin-top: 26px; }
-.progress { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; color: var(--mut); font-size: .88rem; }
-.progress .tr { flex: 1; height: 6px; border-radius: 99px; background: var(--card2); overflow: hidden; }
-.progress .tr i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--ac), var(--blue)); transition: width .4s var(--ease); }
-.progress button { background: none; border: 0; color: var(--ac); cursor: pointer; font-weight: 600; padding: 6px 4px; }
 .pane { display: none; } .pane.on { display: block; animation: rise .45s var(--ease); }
 .js .pane:not(.on) { display: none; } html:not(.js) .pane { display: block; margin-bottom: 24px; }
 ol.steps { list-style: none; margin: 0; padding: 0; counter-reset: s; display: grid; gap: 10px; }
-ol.steps li { counter-increment: s; position: relative; padding: 14px 16px 14px 64px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); transition: opacity .3s, background .3s, border-color .3s; cursor: default; }
-ol.steps li::before { content: counter(s); position: absolute; left: 16px; top: 50%; translate: 0 -50%; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--on); background: linear-gradient(135deg, var(--ac), var(--ac2)); transition: background .3s; }
-.js ol.steps.chk li { cursor: pointer; user-select: none; }
-.js ol.steps.chk li a, .js ol.steps.chk li code { cursor: auto; }
-ol.steps li.done { opacity: .6; background: color-mix(in srgb, #34d399 8%, var(--card)); border-color: color-mix(in srgb, #34d399 40%, var(--line)); }
-ol.steps li.done::before { content: '✓'; background: #34d399; color: #04130c; }
+ol.steps li { counter-increment: s; position: relative; padding: 14px 16px 14px 52px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); transition: opacity .3s, background .3s, border-color .3s; cursor: default; }
+ol.steps li::before { content: ''; position: absolute; left: 16px; top: 50%; translate: 0 -50%; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: var(--on); background: linear-gradient(135deg, var(--ac), var(--ac2)); transition: background .3s; }
 .hint { color: var(--mut); font-size: .93rem; margin: 12px 0 0; }
 code { background: rgba(var(--w), .08); border: 1px solid var(--line); border-radius: 7px; padding: 1px 7px; font-size: .88em; overflow-wrap: anywhere; }
 
@@ -264,9 +256,216 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
 }
 @media (forced-colors: active) { .seg button[aria-pressed=true], .chip[aria-pressed=true] { outline: 2px solid; } }
 </style>
+<style id="estilo" media="not (prefers-color-scheme: light)">
+/* Estilo editorial sobrio (reglas de hallmark / taste / impeccable) */
+:root{--bg:#0a0a0b;--card:transparent;--card2:rgba(255,255,255,.04);--line:rgba(255,255,255,.12);--mut:#9a9aa3;--ac:#ff5a5f;--ac2:#ff5a5f;--r:10px;
+ --btn:#d92f43;--serif:Georgia,"Times New Roman",serif}
+body{font-feature-settings:"ss01","cv11";letter-spacing:-.005em}
+h1,h2,.sec{font-family:var(--serif);font-weight:600;letter-spacing:-.025em}
+h1{font-size:clamp(2.4rem,5.2vw,4rem)!important;line-height:1.05!important}
+h2.sec{font-size:clamp(1.5rem,2.4vw,2rem);margin-top:72px;padding-top:20px;border-top:1px solid var(--line)}
+.sub{max-width:62ch}
+.btn,.btn.main{border-radius:10px!important;background:var(--btn)!important;color:#fff!important;box-shadow:none!important;font-weight:650}
+.btn:not(.main){background:transparent!important;border:1px solid var(--line)!important;color:var(--tx)!important}
+.btn:hover{filter:brightness(1.08);text-decoration:none}
+.card,.note,ol.steps li,details,.tl{border-radius:var(--r)!important;box-shadow:none!important;backdrop-filter:none!important}
+.grid .card{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:18px 4px 6px!important}
+.grid .card:hover{background:transparent!important;transform:none!important}
+.card .ic{background:none!important;width:auto!important;height:auto!important;margin:0 0 10px!important;border:0!important}
+.card .ic{display:flex!important;justify-content:flex-start!important;place-items:start!important}
+.grid{gap:8px 28px!important}
+.card .ic svg{width:22px;height:22px;color:var(--ac);stroke:var(--ac)}
+.card h3{font-family:var(--serif);font-size:1.15rem;font-weight:600;letter-spacing:-.01em}
+.card p{color:var(--mut)}
+.dl{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:18px 4px!important}
+.dl.me{border-top:2px solid var(--ac)!important}
+.seg,.tabs .seg{border-radius:10px!important;background:transparent!important;border:1px solid var(--line)}
+.seg button[aria-selected=true],.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--btn)!important;color:#fff!important;border-radius:8px!important}
+.chip{border-radius:8px!important}
+ol.steps li{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding-left:48px!important}
+ol.steps li::before{content:counter(s)!important;width:26px!important;height:26px!important;left:6px!important;background:transparent!important;color:var(--ac)!important;border:1px solid var(--ac);font-size:.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+ol.steps li.done::before{content:'✓'!important}
+.btn,.btn.sm,.chip,.seg button{min-height:44px}
+.search input{border-radius:10px!important;background:transparent!important}
+details{background:transparent!important;border:0!important;border-top:1px solid var(--line)!important;border-radius:0!important;padding:0 4px!important;margin:0!important}
+details[open]{background:transparent!important;border-top-color:var(--ac)!important}
+.vtabs button{border-radius:10px!important;background:transparent!important}
+.vtabs button[aria-selected=true]{background:rgba(255,90,95,.08)!important;border-color:var(--ac)!important}
+.vtabs b{border-radius:8px!important;background:none!important}
+.pill{border-radius:6px!important;background:transparent!important}
+.tl{border:0!important}
+.note{background:transparent!important;border:1px solid var(--line)!important}
+.note.warn{border-color:rgba(251,191,36,.45)!important}
+header.top{background:rgba(10,10,11,.85)!important}
+.tag{border-radius:6px}
+table{font-size:.92rem} thead th{background:transparent!important;border-bottom:1px solid var(--line)}
+.hero-pill,.badge{border-radius:6px!important}
+a.card:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--ac)}
+a.card:not(.dl) h3::after{content:" →";color:var(--ac);font-family:system-ui,sans-serif}
+a.card{transition:border-color .2s}a.card:hover{border-top-color:var(--ac)!important}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}}
+</style>
+<style id="neon-suave" media="not (prefers-color-scheme: light)">
+/* Toque neón contenido (solo móviles del inicio y botón principal) */
+.phones{position:relative;isolation:isolate}
+.phones::before{content:"";position:absolute;inset:6% 4%;z-index:-1;border-radius:50%;
+ background:radial-gradient(closest-side,rgba(255,60,90,.34),rgba(255,60,90,.10) 55%,transparent 72%);filter:blur(34px)}
+.phones .dev{filter:drop-shadow(0 0 18px rgba(255,70,100,.22))}
+.btn.main{transition:box-shadow .25s,filter .2s}
+.btn.main:hover,.btn.main:focus-visible{box-shadow:0 0 0 1px rgba(255,90,95,.6),0 0 26px rgba(255,60,90,.45)!important}
+@media (prefers-reduced-motion:reduce){.btn.main{transition:none}}
+</style>
+<style id="claro" media="(prefers-color-scheme: light)">
+/* PRUEBA v2: claro cálido con la paleta del logo (carbón, carmesí, cobalto) */
+:root,:root[data-t]{--bg:#f4f5f7;--surface:#fff;--tx:#14161b;--mut:#5a606b;--line:rgba(20,22,27,.10);--card:#fff;--card2:rgba(20,22,27,.04);
+ --ac:#1f5fbf;--ac2:#1f5fbf;--btn:#1f5fbf;--blue:#14161b;--on:#fff;--w:20,22,27;--r:14px;color-scheme:light;
+ --serif:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg)}
+h1,h2,.sec,.card h3{font-family:var(--serif);font-weight:800;letter-spacing:-.03em}
+h1{letter-spacing:-.04em!important}
+h2.sec{margin-top:64px}
+:focus-visible{outline:3px solid var(--blue)!important;outline-offset:3px}
+header.top{background:rgba(255,255,255,.85)!important;border-bottom:1px solid var(--line)}
+.btn,.btn.main{border-radius:10px!important;background:var(--btn)!important;color:#fff!important;box-shadow:none!important}
+.btn:not(.main){background:#fff!important;border:1px solid rgba(20,22,27,.22)!important;color:var(--tx)!important;box-shadow:none!important}
+.btn.main:hover{filter:brightness(1.08)}
+.card,.dl,.note,ol.steps li,details,.tl{box-shadow:none}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px}
+.grid .card{padding:20px}
+a.card:hover{border-color:rgba(31,95,191,.5);box-shadow:0 10px 24px -16px rgba(20,22,27,.35)}
+.card .ic{background:rgba(31,95,191,.08);border-radius:10px}
+.card .ic svg{color:var(--ac);stroke:var(--ac)}
+.seg,.tabs .seg{background:#fff;border:1px solid var(--line);border-radius:10px}
+.seg button{color:var(--tx)}
+.seg button[aria-selected=true],.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--btn)!important;color:#fff!important}
+.chip{background:#fff;border-color:var(--line);color:var(--tx)}
+.dl.me{background:#fff;border:2px solid var(--ac)}
+ol.steps li{background:#fff;border:1px solid var(--line)}
+ol.steps li::before{background:var(--ac)!important;color:#fff!important;border:0}
+details{background:#fff;border:1px solid var(--line);border-radius:12px;margin:8px 0}
+details[open]{border-color:rgba(31,95,191,.5)}
+.search input{background:#fff;border:1px solid var(--line);color:var(--tx)}
+.vtabs button{background:#fff;border:1px solid var(--line)}
+.vtabs button[aria-selected=true]{background:rgba(31,95,191,.06);border-color:var(--ac)}
+.note{background:#fff;border:1px solid var(--line)}.note.warn{border-color:#a16207;background:#fffbeb}
+.pill{background:#fff;border:1px solid var(--line);color:var(--tx)}
+td.y{color:#0f7a4f}td.p{color:#a16207}
+thead th{background:transparent;color:var(--tx);border-bottom:2px solid var(--tx)}
+.tl::before{background:var(--ac)}
+/* héroe: un panel suave con el círculo del logo detrás de los móviles */
+.phones::before{content:"";position:absolute;inset:4% 2%;z-index:-1;border-radius:50%;border:14px solid rgba(20,22,27,.07);background:radial-gradient(closest-side,rgba(31,95,191,.10),transparent 70%);filter:none}
+.phones{isolation:isolate}
+.phones .dev{filter:drop-shadow(0 22px 28px rgba(20,22,27,.30))!important}
+nav.tabbar{background:rgba(255,255,255,.94)!important;border:1px solid var(--line)!important}
+.amb{display:none!important}
+a{color:var(--ac)}
+code{background:rgba(20,22,27,.07);color:var(--tx)}
+.hint{color:var(--mut)}
+</style>
+<style id="claro-base" media="(prefers-color-scheme: light)">
+/* Claro: azul = acción, rojo = chispa (como el rayo del logo) */
+:root{--red:#b3213a}
+.card .ic{background:rgba(179,33,58,.08)!important}
+.card .ic svg{color:var(--red)!important;stroke:var(--red)!important}
+a.card:not(.dl) h3::after{color:var(--red)!important}
+.pill b,.tl::before{background:var(--red)!important}
+.tl::before{box-shadow:0 0 0 4px rgba(179,33,58,.14)!important}
+details[open]{border-color:var(--red)!important}
+.dl.me{border-color:var(--red)!important;background:rgba(179,33,58,.04)!important}
+.dl.me::after{color:var(--red)!important}
+.vtabs button[aria-selected=true]{border-color:var(--ac)!important;background:rgba(31,95,191,.07)!important}
+.vtabs b{color:var(--red)!important}
+ol.steps li::before{background:var(--tx)!important;color:#fff!important}
+nav.tabbar a[aria-current]{color:var(--red)!important}
+.phones::before{border-color:rgba(31,95,191,.16)!important;background:radial-gradient(closest-side,rgba(179,33,58,.12),rgba(31,95,191,.08) 62%,transparent 74%)!important}
+header.top{border-bottom:1px solid var(--line)!important;box-shadow:inset 0 -2px 0 0 transparent}
+.btn.main{border-bottom:3px solid #8f1a2e!important;border-bottom-color:var(--ac)!important}
+td.y{color:#0f7a4f}
+ol.steps li::before{content:counter(s)!important;width:26px!important;height:26px!important;left:12px!important;font-size:.8rem;font-weight:700;border-radius:50%;display:grid;place-items:center}
+ol.steps li.done::before{content:'✓'!important}
+ol.steps li{padding-left:52px!important}
+.btn,.btn.sm,.chip,.seg button{min-height:44px}
+a.card:not(.dl) h3::after{content:" →";color:var(--ac)}
+a.card:hover h3{text-decoration:underline;text-underline-offset:4px;text-decoration-color:var(--ac)}
+h1{font-size:clamp(2.4rem,5.2vw,4rem)!important;line-height:1.05!important}
+</style>
+<style id="plata" media="not (prefers-color-scheme: light)">
+/* Oscuro: toques plateados como los trazos del logo (plata = estructura, rojo = chispa, azul = foco) */
+:root{--plata:#d3dae8;--plata-2:#8e99ae;--line:rgba(205,214,232,.16);--mut:#a5aebf}
+h2.sec{border-top-color:rgba(205,214,232,.28)!important;border-image:linear-gradient(90deg,rgba(235,240,250,.55),rgba(205,214,232,.12) 70%,transparent) 1}
+.grid .card{border-top-color:rgba(205,214,232,.30)!important}
+a.card:hover{border-top-color:#eef2fa!important}
+.card .ic svg{color:var(--plata)!important;stroke:var(--plata)!important}
+.card:hover .ic svg{color:var(--ac)!important;stroke:var(--ac)!important}
+header.top{border-bottom-color:rgba(205,214,232,.18)!important}
+.btn:not(.main){border-color:rgba(205,214,232,.42)!important}
+.seg,.tabs .seg{border-color:rgba(205,214,232,.28)!important}
+.chip{border-color:rgba(205,214,232,.28)!important}
+ol.steps li{border-top-color:rgba(205,214,232,.22)!important}
+details{border-top-color:rgba(205,214,232,.22)!important}
+.dl{border-top-color:rgba(205,214,232,.30)!important}
+.note{border-color:rgba(205,214,232,.22)!important}
+:focus-visible{outline-color:#6aa8ff!important}
+.tl::before{box-shadow:0 0 0 4px rgba(205,214,232,.14)!important}
+.phones::after{content:"";position:absolute;inset:3% 1%;z-index:-1;border-radius:50%;border:2px solid rgba(205,214,232,.22);
+ -webkit-mask:linear-gradient(180deg,#000 55%,transparent);mask:linear-gradient(180deg,#000 55%,transparent)}
+table th{color:var(--plata)}
+</style>
+<style id="tipo">
+/* Tipografía y estructura comunes (claro y oscuro): sans moderna, escala clara, ritmo constante */
+:root,:root[data-t]{--serif:ui-sans-serif,system-ui,"Segoe UI Variable Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--sp-sec:88px}
+body{font-family:var(--serif);font-optical-sizing:auto;font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+h1,h2,h3,.sec,.vh{font-family:var(--serif)!important}
+h1{font-weight:760!important;letter-spacing:-.045em!important;line-height:1.02!important;font-size:clamp(2.6rem,5.8vw,4.5rem)!important}
+.vh{font-weight:760!important;letter-spacing:-.04em!important;font-size:clamp(2.1rem,4.6vw,3.2rem)!important;line-height:1.05!important;margin-bottom:10px!important}
+h2.sec{font-weight:720!important;letter-spacing:-.03em!important;font-size:clamp(1.55rem,2.6vw,2.1rem)!important;line-height:1.15;margin:var(--sp-sec) 0 8px!important;padding-top:28px}
+h2.sec+.sub{margin-bottom:28px!important}
+.sub{font-size:1.06rem;line-height:1.55;max-width:58ch;margin-bottom:32px}
+.lead{font-size:1.18rem;line-height:1.55;max-width:46ch}
+.card h3{font-family:var(--serif)!important;font-weight:680!important;letter-spacing:-.018em!important;font-size:1.08rem!important;margin:0 0 6px!important}
+.card p{font-size:.95rem;line-height:1.55}
+.grid{gap:20px 24px!important}
+.card .ic{margin-bottom:14px!important}
+.tl h3{font-weight:700;letter-spacing:-.015em}
+summary{font-weight:620}
+.btn{font-weight:640;letter-spacing:-.005em}
+/* ritmo: la primera sección tras un título de vista respira igual en todas las pestañas */
+section[data-view] > .w > .vh{margin-top:40px!important}
+section[data-view] > .w{padding-bottom:var(--sp-sec)}
+@media (max-width:560px){:root,:root[data-t]{--sp-sec:64px}h2.sec{padding-top:22px}}
+</style>
+<style id="shots">
+.shots{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
+.shots figure{margin:0}
+.shots .frame{border-radius:30px;padding:7px;background:linear-gradient(160deg,#3a3d45,#16181d);box-shadow:0 24px 40px -24px rgba(0,0,0,.6)}
+.shots img{width:100%;height:auto;border-radius:24px;display:block;aspect-ratio:750/1624;object-fit:cover}
+.shots figcaption{display:grid;gap:2px;margin-top:14px}
+.shots figcaption b{font-weight:680;letter-spacing:-.015em}
+.shots figcaption span{color:var(--mut);font-size:.93rem;line-height:1.5}
+.shots li:nth-child(2){margin-top:28px}
+@media (prefers-color-scheme:dark){.shots .frame{background:linear-gradient(160deg,#aeb6c6,#4a505c 45%,#252830);box-shadow:0 24px 44px -22px rgba(0,0,0,.9),0 0 0 1px rgba(205,214,232,.22)}}
+@media (max-width:760px){.shots{display:flex;overflow-x:auto;gap:18px;scroll-snap-type:x mandatory;margin-inline:-16px;padding:0 16px 8px;-webkit-overflow-scrolling:touch}
+ .shots li{flex:0 0 68%;scroll-snap-align:center;margin-top:0!important}}
+@media (prefers-reduced-motion:no-preference){.shots .frame{transition:transform .35s cubic-bezier(.2,.8,.2,1)}.shots li:hover .frame{transform:translateY(-6px)}}
+</style>
+<style id="degradado-oscuro" media="not (prefers-color-scheme: light)">
+#h-inicio{background:linear-gradient(100deg,#fff 0%,#ffe3d1 38%,#ffb48a 70%,#ff7a59 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.btn.main,.btn.main:hover{background:linear-gradient(135deg,#ff8a4c 0%,#f2404f 55%,#d92f43 100%)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 8px 26px -6px rgba(255,90,80,.55)!important}
+.btn.main:hover,.btn.main:focus-visible{filter:brightness(1.07);box-shadow:0 10px 32px -4px rgba(255,100,80,.7)!important}
+.hero{position:relative}
+.hero::before{content:"";position:absolute;inset:-60px -4vw -20px;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);background:radial-gradient(60% 70% at 18% 20%,rgba(255,120,80,.16),transparent 70%),radial-gradient(50% 60% at 85% 70%,rgba(217,47,67,.14),transparent 70%)}
+.pill b{background:linear-gradient(135deg,#ff8a4c,#f2404f)!important}
+</style>
+<style id="degradado-claro" media="(prefers-color-scheme: light)">
+#h-inicio{background:linear-gradient(100deg,#14161b 0%,#1b3f86 55%,#1f5fbf 85%,#b3213a 130%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.btn.main,.btn.main:hover{background:linear-gradient(135deg,#3b82e6 0%,#1f5fbf 60%,#17489a 100%)!important;color:#fff!important;border-color:transparent!important;border-bottom:0!important;box-shadow:0 8px 24px -8px rgba(31,95,191,.6)!important}
+.btn.main:hover,.btn.main:focus-visible{filter:brightness(1.06);box-shadow:0 10px 30px -6px rgba(31,95,191,.7)!important}
+.hero{position:relative}
+.hero::before{content:"";position:absolute;inset:-60px -4vw -20px;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);background:radial-gradient(60% 70% at 15% 15%,rgba(31,95,191,.12),transparent 70%),radial-gradient(45% 55% at 88% 75%,rgba(179,33,58,.09),transparent 70%)}
+</style>
 </head>
 <body>
-<script>document.documentElement.classList.add('js');try{var t=localStorage.getItem('nsound-site-theme');if(t)document.documentElement.dataset.t=t}catch(e){}</script>
+<script>document.documentElement.classList.add('js');</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5L20 11v8.5a1 1 0 0 1-1 1h-4.5V15h-5v5.5H5a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.8"/></symbol>
@@ -296,7 +495,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
 <div class="amb" aria-hidden="true"><i></i><i></i></div>
 
 <header class="top"><div class="w bar">
-  <a class="brand" href="#inicio"><img src="logo.png" alt="">Nsound</a>
+  <a class="brand" href="#inicio"><picture><source media="(prefers-color-scheme: dark)" srcset="logos/logo-oscuro-512.png"><img src="logos/logo-claro-512.png" alt="" width="30" height="30"></picture>Nsound</a>
   <nav class="links" aria-label="Secciones">
     <a href="#inicio"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-home"/></svg>Inicio</a>
     <a href="#funciones"><svg fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><use href="#i-grid"/></svg>Funciones</a>
@@ -306,13 +505,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   </nav>
   <span class="sp"></span>
   <a class="btn main sm hide-m" href="#descargar" data-dlbtn>Descargar</a>
-  <button class="ibtn" type="button" id="stylebtn" popovertarget="stylepop" aria-label="Cambiar el estilo de la web" title="Estilo"><svg><use href="#i-style"/></svg></button>
 </div></header>
-
-<div id="stylepop" popover>
-  <h3>Estilo de la web</h3><p>Los mismos colores que la app. Cambian también las capturas.</p>
-  <div class="swatches" id="swatches" role="group" aria-label="Estilos"></div>
-</div>
 
 <nav class="tabbar" aria-label="Secciones">
   <a href="#inicio"><svg><use href="#i-home"/></svg>Inicio</a>
@@ -328,36 +521,31 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
 <section data-view="inicio" id="inicio" class="on" aria-labelledby="h-inicio"><div class="w">
   <div class="hero">
     <div class="rv">
-      <span class="pill"><b></b>Beta 18 · avisos más claros</span>
-      <h1 id="h-inicio" tabindex="-1">Tu música y tus vídeos, sin cuentas ni suscripciones.</h1>
-      <p class="lead">Busca, guarda tus listas, mira la letra sincronizada y sigue escuchando con la pantalla apagada. Un reproductor personal para Windows, Android, iPhone y Mac.</p>
+      <span class="pill"><b></b>Beta 18</span>
+      <h1 id="h-inicio" tabindex="-1">Música y vídeos, sin cuentas ni suscripciones.</h1>
+      <p class="lead">Un reproductor personal para Windows, Android, iPhone y Mac. Sigue sonando con la pantalla apagada.</p>
       <div class="cta">
         <a class="btn main" href="#descargar" id="mainCta"><svg><use href="#i-dl"/></svg><span>Cómo instalarlo</span></a>
         <a class="btn" href="https://nsound-demo.vercel.app/" target="_blank" rel="noopener"><svg><use href="#i-play"/></svg>Probar en el navegador</a>
       </div>
       <div class="os-line" id="osLine"></div>
-      <div class="stats" aria-label="Datos de Nsound">
-        <div><b>4</b><span>sistemas</span></div><div><b>0 €</b><span>sin anuncios</span></div><div><b>8</b><span>estilos</span></div><div><b>0</b><span>cuentas</span></div>
-      </div>
     </div>
     <div class="stage rv" style="--d:.12s" id="heroStage" data-c="natural">
       <div class="phones" aria-hidden="true">
         <div class="dev ios a"><div class="body"><div class="scr"><img data-shot="inicio" src="img/nsound/inicio.jpg" alt=""></div><i class="hw"></i></div><i class="keys l"></i><i class="keys r"></i></div>
-        <div class="dev ios b"><div class="body"><div class="scr"><img data-shot="reproduciendo" src="img/nsound/reproduciendo.jpg" alt=""></div><i class="hw"></i></div><i class="keys l"></i><i class="keys r"></i></div>
+        <div class="dev sam b"><div class="body"><div class="scr"><img data-shot="reproduciendo" src="img/nsound/reproduciendo.jpg" alt=""></div><i class="hw"></i></div><i class="keys l"></i><i class="keys r"></i></div>
       </div>
-      <div class="picker">
-        <div class="seg" role="group" aria-label="Tipo de móvil"><button type="button" data-model="ios" aria-pressed="true">iPhone</button><button type="button" data-model="sam" aria-pressed="false">Samsung</button></div>
-        <div class="dots" id="colors" role="group" aria-label="Color del móvil"></div>
-      </div>
-      <div class="cap" id="devCap">iPhone 17 Pro · titanio natural</div>
     </div>
   </div>
 
-  <div class="notes rv">
-    <div class="note"><b>Proyecto personal y no comercial.</b> Nsound no aloja ni distribuye música ni vídeos: reproduce con el reproductor oficial incrustado de YouTube y es para uso propio.</div>
-    <div class="note warn"><b>Beta.</b> Puede tener fallos y las apps de móvil aún se están probando en dispositivos reales. Desde la 11 la app avisa cuando hay una versión nueva: descárgala en <a href="#descargar">Descargar</a> y cuéntanos qué falla.</div>
-    <div class="note"><b>Extra en Windows: tono y BPM.</b> Muestra la tonalidad y el tempo de lo que suena, calculados en tu PC sin guardar ni enviar audio (mide todo lo que suene en el equipo y puede fallar; usa el modelo S-KEY de Deezer y el proyecto KeyFindTray, ambos MIT; ver avisos de terceros en el repositorio).</div>
-  </div>
+
+  <h2 class="sec">Tres pantallas, todo lo que necesitas</h2>
+  <p class="sub">Entras, buscas y suena. Así de simple.</p>
+  <ul class="shots" aria-label="Pantallas de la app">
+    <li><figure><div class="frame"><img data-shot="inicio" src="img/nsound/inicio.jpg" alt="Pantalla de inicio con las novedades" width="750" height="1624" loading="lazy"></div><figcaption><b>Inicio</b><span>Lo último que sonó y lo nuevo para ti.</span></figcaption></figure></li>
+    <li><figure><div class="frame"><img data-shot="musica" src="img/nsound/musica.jpg" alt="Pantalla de música por géneros" width="750" height="1624" loading="lazy"></div><figcaption><b>Música</b><span>Por géneros: éxitos, pop, rock, lo-fi…</span></figcaption></figure></li>
+    <li><figure><div class="frame"><img data-shot="reproduciendo" src="img/nsound/reproduciendo.jpg" alt="Pantalla Reproduciendo con el color de la carátula" width="750" height="1624" loading="lazy"></div><figcaption><b>Reproduciendo</b><span>Con el color de la carátula y la letra.</span></figcaption></figure></li>
+  </ul>
 
   <h2 class="sec">Lo esencial</h2>
   <p class="sub">Pensado para que se sienta como una app, no como una página. <a href="#funciones">Ver todas las funciones →</a></p>
@@ -365,19 +553,23 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
     <a class="card big" href="#funciones"><div class="ic"><svg><use href="#i-search"/></svg></div><h3>Búsqueda con YouTube</h3><p>Los resultados aparecen dentro de la app y se reproducen con el reproductor oficial. Música muestra solo canciones de estudio, sin intros ni charla; Vídeos, solo vídeos.</p></a>
     <a class="card" href="#funciones"><div class="ic"><svg><use href="#i-lyrics"/></svg></div><h3>Letra sincronizada</h3><p>Con LRCLIB, una base de datos abierta.</p></a>
     <a class="card" href="#funciones"><div class="ic"><svg><use href="#i-lock"/></svg></div><h3>Pantalla de bloqueo</h3><p>Carátula, artista y botones, como un reproductor de música.</p></a>
-    <a class="card" href="#funciones"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Biblioteca y listas</h3><p>Se quedan en tu dispositivo. Importa desde YouTube, Spotify, Deezer…</p></a>
-    <a class="card" href="#funciones"><div class="ic"><svg><use href="#i-style"/></svg></div><h3>8 estilos</h3><p>Con colores que cambian según la carátula.</p></a>
+    <a class="card big" href="#funciones"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Biblioteca y listas</h3><p>Se quedan en tu dispositivo. Importa desde YouTube, Spotify, Deezer…</p></a>
+    <a class="card big" href="#funciones"><div class="ic"><svg><use href="#i-style"/></svg></div><h3>8 estilos</h3><p>Con colores que cambian según la carátula.</p></a>
   </div>
 
   <h2 class="sec">Novedades</h2>
   <div class="timeline" style="margin-top:14px">
-    <div class="tl"><h3>Beta 18 <small>· la última</small></h3><ul><li>Si algo está en pausa mientras se arregla (la radio, las descargas o el ecualizador), la app lo dice claramente en vez de dejar de funcionar sin más.</li></ul></div>
-    <div class="tl"><h3>Beta 17 <small>· avisos en vivo</small></h3><ul><li>Las apps pueden recibir avisos importantes de Nsound sin tener que actualizar.</li><li>Si algo falla, se puede poner en pausa un momento mientras se arregla, sin dejarte sin la app.</li></ul></div>
-    <div class="tl"><h3>Beta 16 <small>· arranque al instante</small></h3><ul><li>La app se abre al instante: en Android ya no se queda unos segundos en el logo.</li><li><b>Hecho para ti</b> crea radios desde la primera canción, sin pedir que escuches más.</li><li>Nueva <b>Radio</b> del género que más abres en Música.</li></ul></div>
-    <div class="tl"><h3>Beta 15 <small>· Nsound para Mac</small></h3><ul><li><b>Nsound para Mac</b> (macOS 11 o superior), por primera vez.</li><li>Guía en 3D paso a paso con un iPhone, un Samsung y un portátil virtuales.</li><li>Pasos de instalación más completos para Android y Windows.</li></ul></div>
-    <div class="tl"><h3>Beta 11 <small>· avisos de actualización</small></h3><ul><li>La app avisa dentro de ella cuando hay una versión nueva. Nunca se instala nada sin que lo aceptes.</li></ul></div>
+    <div class="tl"><h3>Beta 18 <small>(la última)</small></h3><ul><li>Si algo está en pausa mientras se arregla (la radio o el ecualizador), la app lo dice claramente en vez de dejar de funcionar sin más.</li></ul></div>
+    <div class="tl"><h3>Beta 17 <small>avisos en vivo</small></h3><ul><li>Las apps pueden recibir avisos importantes de Nsound sin tener que actualizar.</li><li>Si algo falla, se puede poner en pausa un momento mientras se arregla, sin dejarte sin la app.</li></ul></div>
+    <div class="tl"><h3>Beta 16 <small>arranque al instante</small></h3><ul><li>La app se abre al instante: en Android ya no se queda unos segundos en el logo.</li><li><b>Hecho para ti</b> crea radios desde la primera canción, sin pedir que escuches más.</li><li>Nueva <b>Radio</b> del género que más abres en Música.</li></ul></div>
+    <div class="tl"><h3>Beta 15 <small>Nsound para Mac</small></h3><ul><li><b>Nsound para Mac</b> (macOS 11 o superior), por primera vez.</li><li>Guía en 3D paso a paso con un iPhone, un Samsung y un portátil virtuales.</li><li>Pasos de instalación más completos para Android y Windows.</li></ul></div>
   </div>
-</div></section>
+  <div class="notes rv">
+    <div class="note"><b>Proyecto personal y no comercial.</b> Nsound no aloja ni distribuye música ni vídeos: reproduce con el reproductor oficial incrustado de YouTube y es para uso propio.</div>
+    <div class="note warn"><b>Beta.</b> Puede tener fallos y las apps de móvil aún se están probando en dispositivos reales. Si algo falla, <a href="https://github.com/N1x0321/Nsound/issues">cuéntanoslo</a>.</div>
+    <div class="note"><b>Tono y BPM, solo en Windows.</b> Muestra la tonalidad y el tempo de lo que suena, calculados en tu PC sin enviar audio. Mide todo lo que suene en el equipo y puede fallar. Usa S-KEY de Deezer y KeyFindTray (licencia MIT).</div>
+  </div>
+  </div></section>
 
 <!-- ================= FUNCIONES ================= -->
 <section data-view="funciones" id="funciones" aria-labelledby="h-funciones"><div class="w">
@@ -399,16 +591,14 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
     <div class="card hv" data-c="rep"><div class="ic"><svg><use href="#i-key"/></svg></div><h3>Tono y BPM <span class="tag">Windows</span></h3><p>La tonalidad y el tempo de lo que suena, calculados en tu PC sin enviar audio.</p></div>
     <div class="card hv" data-c="bib"><div class="ic"><svg><use href="#i-clock"/></svg></div><h3>Seguir escuchando</h3><p>Lo último que sonó, en Inicio. Solo se guarda en tu dispositivo.</p></div>
     <div class="card hv" data-c="est"><div class="ic"><svg><use href="#i-style"/></svg></div><h3>8 estilos</h3><p>Con colores que cambian según la carátula y una pantalla Reproduciendo que late con la música.</p></div>
-    <div class="card hv" data-c="bib"><div class="ic"><svg><use href="#i-dl"/></svg></div><h3>Descargas libres</h3><p>Solo del catálogo con licencia libre (Creative Commons). Nada de YouTube.</p></div>
   </div>
 
   <h2 class="sec" id="capturas">Así se ve</h2>
-  <p class="sub">Elige una pantalla, un estilo y el móvil en el que prefieres verla.</p>
-  <div class="chips" id="vstyles" role="group" aria-label="Estilo de las capturas"></div>
+  <p class="sub">Elige una pantalla y el móvil en el que prefieres verla.</p>
   <div class="viewer" id="viewer" data-k="inicio">
     <div class="stage" id="vStage" data-c="natural">
       <div class="dev ios"><div class="body"><div class="scr"><img id="vImg" data-shot="inicio" src="img/nsound/inicio.jpg" alt="Pantalla de inicio con las novedades"></div><i class="hw"></i></div><i class="keys l"></i><i class="keys r"></i></div>
-      <div class="picker"><div class="seg" role="group" aria-label="Tipo de móvil"><button type="button" data-model="ios" aria-pressed="true">iPhone</button><button type="button" data-model="sam" aria-pressed="false">Samsung</button></div><div class="dots" id="vcolors" role="group" aria-label="Color del móvil"></div></div>
+      <div class="picker"><div class="seg" role="group" aria-label="Tipo de móvil"><button type="button" data-model="ios" aria-pressed="true">iPhone</button><button type="button" data-model="sam" aria-pressed="false">Samsung</button></div></div>
     </div>
     <div class="win"><div class="winframe"><div class="wbar"><i></i><i></i><i></i><span>Nsound</span></div><img data-win src="img/windows/nsound.jpg" alt="Nsound en Windows" loading="lazy"></div></div>
     <div class="vtabs" role="tablist" aria-label="Pantallas" id="vtabs">
@@ -447,13 +637,12 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   </div>
 
   <h2 class="sec rv">Paso a paso</h2>
-  <p class="sub rv">Elige tu sistema y ve marcando los pasos que ya hiciste (se guarda en este dispositivo). ¿Prefieres verlo? La <a href="guia/">guía en 3D</a> te lleva por cada pantalla.</p>
+  <p class="sub rv">Elige tu sistema y sigue los pasos. ¿Prefieres verlo? La <a href="guia/">guía en 3D</a> te lleva por cada pantalla.</p>
   <div class="seg rv" role="tablist" id="seg" aria-label="Sistema">
     <button type="button" role="tab" aria-selected="true" data-t="win">Windows</button><button type="button" role="tab" aria-selected="false" data-t="and">Android</button><button type="button" role="tab" aria-selected="false" data-t="ios">iPhone</button><button type="button" role="tab" aria-selected="false" data-t="mac">Mac</button>
   </div>
   <div class="tabs">
-    <div class="progress"><span id="progTxt">0 de 7 pasos</span><div class="tr"><i id="progBar"></i></div><button type="button" id="progReset">Reiniciar</button></div>
-    <div class="pane on" id="win"><ol class="steps chk">
+    <div class="pane on" id="win"><ol class="steps">
       <li>Necesitas Windows 10 (1809) o superior. Mira tu tipo de sistema en <b>Configuración → Sistema → Información</b>: casi todos son x64.</li>
       <li>Descarga el instalador <code>…-windows-x64-setup.exe</code> de la última beta.</li>
       <li>Si Edge o Chrome dicen que el archivo «no se descarga habitualmente», pulsa <b>Conservar</b>.</li>
@@ -461,8 +650,8 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
       <li>Pulsa <b>Instalar</b>. Es para tu usuario y no pide permisos de administrador.</li>
       <li>Al terminar, pulsa <b>Abrir Nsound</b>. Busca una canción o un vídeo: no hace falta cuenta.</li>
       <li>Más adelante, cuando salga una versión nueva, pulsa <b>«Actualizar ahora»</b> en el aviso de la app.</li></ol>
-      <p class="hint">Para actualizar, pulsa <b>«Actualizar ahora»</b> en el aviso de la app: tu biblioteca se conserva. Para desinstalar: Configuración → Aplicaciones. ¿Prefieres no instalar? Descarga el <code>.zip</code>, extrae todo y abre «Abrir Nsound».</p></div>
-    <div class="pane" id="and"><ol class="steps chk">
+      <p class="hint">Tu biblioteca se conserva al actualizar. Para desinstalar: Configuración → Aplicaciones. ¿Prefieres no instalar? Descarga el <code>.zip</code>, extrae todo y abre «Abrir Nsound».</p></div>
+    <div class="pane" id="and"><ol class="steps">
       <li>Necesitas Android 7 o superior. En el móvil, abre la página de descargas y baja el <code>.apk</code>.</li>
       <li>Chrome avisa de que el archivo «puede dañar tu dispositivo»: pulsa <b>Conservar</b>. Lo dice con todos los .apk.</li>
       <li>Abre la descarga terminada (el aviso de «Descarga completada» o <b>Mis archivos → Descargas</b>).</li>
@@ -473,7 +662,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
       <li>Para que no se corte con la pantalla apagada: <b>Ajustes → Aplicaciones → Nsound → Batería → Sin restricciones</b> (los nombres cambian según el fabricante).</li></ol>
       <p class="hint"><b>Actualizaciones:</b> desde la beta 11, Nsound te avisa dentro de la app cuando hay una versión nueva. En Windows (instalador) basta pulsar «Actualizar ahora»; en Android se abre la descarga y se instala encima; en iPhone la ofrece SideStore o AltStore. Nunca se instala nada sin que lo aceptes.</p>
       <p class="hint"><b>¿Tienes la beta 10 o una anterior?</b> La 11 no se instala encima: exporta tu biblioteca (<b>Biblioteca → Exportar</b>), desinstala, instala la nueva e importa el archivo. Es solo esta vez.</p></div>
-    <div class="pane" id="ios"><ol class="steps chk">
+    <div class="pane" id="ios"><ol class="steps">
       <li>El <code>.ipa</code> no está firmado: se firma con tu Apple ID al instalar. Lo más fácil es <a href="https://sideloadly.io">Sideloadly</a> en tu ordenador (en Windows, con iTunes e iCloud descargados de Apple.com).</li>
       <li>Conecta el iPhone por cable y pulsa <b>Confiar</b>.</li>
       <li>Arrastra el <code>.ipa</code> a Sideloadly, escribe tu Apple ID y pulsa <b>Start</b>.</li>
@@ -488,7 +677,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
         <div class="card"><h3>TrollStore</h3><p>Instala sin que caduque nunca, pero solo funciona en iOS 14.0–16.6.1 y 17.0. <a href="https://ios.cfw.guide/installing-trollstore/">Guía</a></p></div>
       </div>
       <p class="hint">No recomendamos las tiendas con certificados «empresariales» (ESign, Scarlet…): Apple los revoca de golpe y la app deja de abrirse. Con un Apple ID gratuito el límite es de 3 apps a la vez.</p></div>
-    <div class="pane" id="mac"><ol class="steps chk">
+    <div class="pane" id="mac"><ol class="steps">
       <li>Necesitas macOS 11 o superior. Menú Apple → <b>Acerca de este Mac</b>: con «Chip Apple» baja el <code>…-macos-arm64.dmg</code>; con «Intel», el <code>…-macos-x64.dmg</code> (está en todas las descargas).</li>
       <li>Abre el <code>.dmg</code> y arrastra <b>Nsound</b> a <b>Aplicaciones</b>.</li>
       <li>Ábrela. macOS dirá que no puede comprobar que esté libre de software malicioso: la app no lleva certificado de Apple de pago.</li>
@@ -505,18 +694,21 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   <p class="sub rv" id="uso">Aprende a usarlo y mira los experimentos hechos alrededor de la app.</p>
   <div class="grid rv" id="proyectos">
     <a class="card big" href="guia/"><div class="ic"><svg><use href="#i-cube"/></svg></div><h3>Guía en 3D, paso a paso</h3><p>Toca cada pantalla en un iPhone, un Samsung, un portátil Windows y un MacBook virtuales (modelos 3D reales) y sigue la instalación como te saldrá en la vida real.</p></a>
-    <a class="card big" href="hq/"><div class="ic"><svg><use href="#i-cube"/></svg></div><h3>Nsound Private HQ 3D</h3><p>Un estudio-garaje en 3D con la app de Nsound funcionando en la pantalla gigante: toca la pantalla para usarla, sal a ver el garaje mientras sigue sonando y haz que las luces sigan la música y el color de la canción (en Chrome o Edge de ordenador). Incluye la guía de instalación paso a paso. Coches y zapatillas son modelos de terceros no oficiales.</p></a>
     <a class="card" href="https://nsound-demo.vercel.app/" target="_blank" rel="noopener"><div class="ic"><svg><use href="#i-play"/></svg></div><h3>Demo en el navegador</h3><p>Sin instalar nada.</p></a>
   </div>
   <h2 class="sec rv">Cómo se usa</h2>
-  <p class="sub rv">Seis cosas que conviene saber.</p>
+  <p class="sub rv">Lo básico para empezar.</p>
   <div class="grid rv">
-    <div class="card hv"><div class="ic"><svg><use href="#i-search"/></svg></div><h3>1 · Buscar</h3><p>Escribe arriba el nombre de una canción, un artista o un vídeo.</p></div>
-    <div class="card hv"><div class="ic"><svg><use href="#i-music"/></svg></div><h3>2 · Música y Vídeos</h3><p>Cada apartado muestra solo lo suyo. En <i>Música</i> salen solo canciones de estudio; en <i>Vídeos</i>, solo vídeos.</p></div>
-    <div class="card hv"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>3 · Guardar</h3><p>Toca el corazón para guardar en tu biblioteca, o «+» para añadir a una lista.</p></div>
-    <div class="card hv"><div class="ic"><svg><use href="#i-queue"/></svg></div><h3>4 · Cola</h3><p>Mantén pulsada una tarjeta (clic derecho en el ordenador) y elige «a continuación» o «al final». Ábrela con «Cola» en Reproduciendo.</p></div>
-    <div class="card hv"><div class="ic"><svg><use href="#i-import"/></svg></div><h3>5 · Importar una lista</h3><p>Biblioteca → Importar. Pega el enlace de una canción, una lista pública o un artista.</p></div>
-    <div class="card hv"><div class="ic"><svg><use href="#i-style"/></svg></div><h3>6 · Estilo</h3><p>Ajustes → Aspecto. «Automático» sigue al modo claro u oscuro de tu móvil.</p></div>
+    <div class="card hv"><div class="ic"><svg><use href="#i-search"/></svg></div><h3>Buscar</h3><p>Escribe arriba el nombre de una canción, un artista o un vídeo.</p></div>
+    <div class="card hv"><div class="ic"><svg><use href="#i-music"/></svg></div><h3>Música y Vídeos</h3><p>Cada apartado muestra solo lo suyo. En <i>Música</i> salen solo canciones de estudio; en <i>Vídeos</i>, solo vídeos.</p></div>
+    <div class="card hv"><div class="ic"><svg><use href="#i-lib"/></svg></div><h3>Guardar</h3><p>Toca el corazón para guardar en tu biblioteca, o «+» para añadir a una lista.</p></div>
+    <div class="card hv"><div class="ic"><svg><use href="#i-queue"/></svg></div><h3>Cola</h3><p>Mantén pulsada una tarjeta (clic derecho en el ordenador) y elige «a continuación» o «al final». Ábrela con «Cola» en Reproduciendo.</p></div>
+    <div class="card hv"><div class="ic"><svg><use href="#i-import"/></svg></div><h3>Importar una lista</h3><p>Biblioteca → Importar. Pega el enlace de una canción, una lista pública o un artista.</p></div>
+    <div class="card hv"><div class="ic"><svg><use href="#i-style"/></svg></div><h3>Estilo</h3><p>Ajustes → Aspecto. «Automático» sigue al modo claro u oscuro de tu móvil.</p></div>
+  </div>
+  <h2 class="sec rv">Extra</h2>
+  <div class="grid rv">
+    <a class="card" href="hq/"><div class="ic"><svg><use href="#i-cube"/></svg></div><h3>Nsound Private HQ 3D</h3><p>Un extra para curiosos: un estudio-garaje en 3D con la app funcionando en la pantalla gigante. Mejor en Chrome o Edge de ordenador. Coches y zapatillas son modelos de terceros no oficiales.</p></a>
   </div>
 </div></section>
 
@@ -548,8 +740,8 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
 </main>
 
 <footer><div class="w">
-  <a class="brand" href="#inicio"><img src="logo.png" alt="">Nsound</a>
-  <div><a href="https://github.com/N1x0321/Nsound">Código en GitHub</a> · Licencia PolyForm Noncommercial 1.0.0</div>
+  <a class="brand" href="#inicio"><picture><source media="(prefers-color-scheme: dark)" srcset="logos/logo-oscuro-512.png"><img src="logos/logo-claro-512.png" alt="" width="30" height="30"></picture>Nsound</a>
+  <div><a href="https://github.com/N1x0321/Nsound">Código en GitHub</a>. Licencia PolyForm Noncommercial 1.0.0</div>
   <div style="margin-top:8px">Proyecto personal sin ánimo de lucro. Nsound no está afiliado, patrocinado ni respaldado por YouTube, Google, Spotify, SoundCloud, Deezer, Apple ni Samsung; sus nombres y marcas pertenecen a sus dueños. Los marcos de iPhone y Samsung son ilustraciones propias hechas con CSS, no imágenes oficiales.</div>
 </div></footer>
 
@@ -574,10 +766,11 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   } else { line.innerHTML = 'Disponible para Windows, Android, iPhone y Mac.'; }
 
   /* ---------- Estilos de la web ---------- */
-  var LOOKS = [['nsound', 'Nsound', '#ff4d62', '#0b0c10'], ['neon', 'Neón', '#ff2bd6', '#07060d'], ['oceano', 'Océano', '#2dd4bf', '#05111b'], ['atardecer', 'Atardecer', '#ff8a3d', '#130b0d'],
+  var LOOKS = [['nsound', 'Nsound', '#ff4d62', '#0b0c10'], ['oceano', 'Océano', '#2dd4bf', '#05111b'], ['atardecer', 'Atardecer', '#ff8a3d', '#130b0d'],
     ['amoled', 'AMOLED', '#ff4d62', '#000'], ['claro', 'Claro', '#e11d48', '#f4f5f8'], ['clasico', 'Clásico', '#ff6b6b', '#121214']];
   var curTheme = 'nsound';
-  function shotSrc(im, id) { return im.hasAttribute('data-win') ? 'img/windows/' + id + '.jpg' : 'img/' + id + '/' + im.dataset.shot + '.jpg'; }
+  var lightMq = window.matchMedia('(prefers-color-scheme: light)');
+  function shotSrc(im, id) { return im.hasAttribute('data-win') ? 'img/windows/' + id + '.jpg' : 'img/' + id + '/' + im.dataset.shot + (lightMq.matches ? '-claro' : '') + '.jpg'; }
   function setTheme(id, save) {
     curTheme = id; root.dataset.t = id;
     var l = LOOKS.filter(function (x) { return x[0] === id; })[0] || LOOKS[0];
@@ -591,11 +784,13 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   }
   LOOKS.forEach(function (l) {
     var b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.dataset.th = l[0]; b.innerHTML = '<i style="background:linear-gradient(135deg,' + l[2] + ' 50%,' + l[3] + ' 50%)"></i>' + l[1];
-    b.onclick = function () { setTheme(l[0]); }; $('#swatches').appendChild(b);
+    b.onclick = function () { setTheme(l[0]); }; 
     var c = document.createElement('button'); c.type = 'button'; c.className = 'chip'; c.dataset.th = l[0]; c.innerHTML = '<span style="width:12px;height:12px;border-radius:50%;background:' + l[2] + '"></span>' + l[1];
-    c.onclick = function () { setTheme(l[0]); }; $('#vstyles').appendChild(c);
+    c.onclick = function () { setTheme(l[0]); }; 
   });
-  setTheme(root.dataset.t || 'nsound', false);
+  setTheme('nsound', false);
+  var onScheme = function () { setTheme(curTheme, false); };
+  if (lightMq.addEventListener) lightMq.addEventListener('change', onScheme);
 
   /* ---------- Móviles: iPhone / Samsung y color ---------- */
   var COLORS = { ios: [['natural', 'Titanio natural', '#a9a396'], ['azul', 'Azul profundo', '#3c4d68'], ['naranja', 'Naranja cósmico', '#d9824a'], ['plata', 'Plata', '#d8dadf']],
@@ -605,6 +800,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
   var col = {}; Object.keys(COLORS).forEach(function (m) { col[m] = store.get('nsound-site-col-' + m) || COLORS[m][0][0]; });
   function applyDevices() {
     $$('.stage').forEach(function (st) {
+      if (st.id === 'heroStage') return;
       st.dataset.c = col[model];
       $$('.dev', st).forEach(function (d) { d.classList.remove('ios', 'sam'); d.classList.add(model); });
       $$('[data-model]', st).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.model === model)); });
@@ -614,7 +810,7 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
         b.onclick = function () { col[model] = c[0]; store.set('nsound-site-col-' + model, c[0]); applyDevices(); }; box.appendChild(b);
       });
     });
-    var cn = COLORS[model].filter(function (c) { return c[0] === col[model]; })[0]; var cap = $('#devCap'); if (cap) cap.textContent = NAME[model] + ' · ' + cn[1].toLowerCase();
+    var cn = COLORS[model].filter(function (c) { return c[0] === col[model]; })[0]; var cap = $('#devCap'); if (cap) cap.textContent = NAME[model] + ', ' + cn[1].toLowerCase();
   }
   $$('[data-model]').forEach(function (b) { b.onclick = function () { model = b.dataset.model; store.set('nsound-site-model', model); applyDevices(); }; });
   applyDevices();
@@ -640,28 +836,16 @@ footer .brand { justify-content: center; margin-bottom: 10px; }
     t.onkeydown = function (e) { var n = e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : 0; if (!n) return; e.preventDefault(); var x = vtabs[(i + n + vtabs.length) % vtabs.length]; x.focus(); showShot(x.dataset.k); };
   }); showShot('inicio');
 
-  /* ---------- Instalación: pestañas y pasos marcables ---------- */
+  /* ---------- Instalación: pestañas ---------- */
   var seg = $('#seg'), tabs = $$('button', seg), cur = os === 'android' ? 'and' : os === 'ios' ? 'ios' : os === 'mac' ? 'mac' : 'win';
-  function stepKey() { return 'nsound-steps-' + cur; }
-  function progress() {
-    var pane = $('#' + cur), lis = $$('ol.steps li', pane), done = lis.filter(function (l) { return l.classList.contains('done'); }).length;
-    $('#progTxt').textContent = done + ' de ' + lis.length + ' pasos'; $('#progBar').style.width = (lis.length ? done / lis.length * 100 : 0) + '%';
-  }
-  function loadSteps() {
-    var saved = []; try { saved = JSON.parse(store.get(stepKey()) || '[]'); } catch (e) {}
-    $$('ol.steps li', $('#' + cur)).forEach(function (l, i) { l.classList.toggle('done', saved.indexOf(i) >= 0); }); progress();
-  }
-  function saveSteps() { var idx = []; $$('ol.steps li', $('#' + cur)).forEach(function (l, i) { if (l.classList.contains('done')) idx.push(i); }); store.set(stepKey(), JSON.stringify(idx)); progress(); }
   function pick(t) {
     cur = t; tabs.forEach(function (x) { var on = x.dataset.t === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; });
-    $$('.pane').forEach(function (p) { p.classList.toggle('on', p.id === t); }); loadSteps();
+    $$('.pane').forEach(function (p) { p.classList.toggle('on', p.id === t); });
   }
   tabs.forEach(function (b, i) {
     b.onclick = function () { pick(b.dataset.t); };
     b.onkeydown = function (e) { var n = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!n) return; e.preventDefault(); var x = tabs[(i + n + tabs.length) % tabs.length]; x.focus(); pick(x.dataset.t); };
   });
-  $$('ol.steps.chk li').forEach(function (l) { l.addEventListener('click', function (e) { if (e.target.closest('a,code')) return; l.classList.toggle('done'); saveSteps(); }); });
-  $('#progReset').onclick = function () { $$('ol.steps li', $('#' + cur)).forEach(function (l) { l.classList.remove('done'); }); saveSteps(); };
   pick(cur);
 
   /* ---------- Ayuda: búsqueda y filtro ---------- */

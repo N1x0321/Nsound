@@ -184,6 +184,26 @@ body.fx[data-theme="claro"] { color-scheme: light; --bg: #f4f5f8; --surface: #ff
   --accent: #e11d48; --accent2: #be123c; --blue: #2563eb; --w: 0, 0, 0; --ar: 225, 29, 72; --br: 37, 99, 235; --sr: 255, 255, 255; --s2r: 233, 235, 241; --bgr: 244, 245, 248; --accent-soft: #9f1239; }
 body.fx[data-theme="claro"] #app::before { opacity: .55; }
 body.fx[data-theme="claro"] .hero, body.fx[data-theme="claro"] .np-art { box-shadow: 0 22px 50px -26px rgba(0, 0, 0, .45); }
+body.fx[data-theme="azul"] { color-scheme: light; --bg: #f4f6fb; --surface: #ffffff; --surface2: #e9ebf1; --line: rgba(0, 0, 0, .10); --text: #15171d; --muted: #5b6070;
+  --accent: #2563eb; --accent2: #1d4ed8; --blue: #3b82f6; --w: 0, 0, 0; --ar: 37, 99, 235; --br: 225, 29, 72; --sr: 255, 255, 255; --s2r: 233, 235, 241; --bgr: 244, 246, 251; --accent-soft: #9bbcff; }
+body.fx[data-theme="azul"] #app::before { opacity: .55; }
+body.fx[data-theme="azul"] .hero, body.fx[data-theme="azul"] .np-art { box-shadow: 0 22px 50px -26px rgba(0, 0, 0, .45); }
+body.fx[data-theme="atardecer-claro"] { color-scheme: light; --bg: #fbf6f2; --surface: #ffffff; --surface2: #f3e9e2; --line: rgba(60, 30, 10, .12); --text: #2a1a14; --muted: #7a6258; --on: #fff;
+  --accent: #d9480f; --accent2: #be185d; --blue: #7c3aed; --w: 0, 0, 0; --ar: 217, 72, 15; --br: 124, 58, 237; --sr: 255, 255, 255; --s2r: 243, 233, 226; --bgr: 251, 246, 242; --accent-soft: #ffd0a8; }
+body.fx[data-theme="oceano-claro"] { color-scheme: light; --bg: #f1f8f9; --surface: #ffffff; --surface2: #e2f0f2; --line: rgba(5, 40, 50, .12); --text: #0b2530; --muted: #4f6b75; --on: #fff;
+  --accent: #0f766e; --accent2: #0e7490; --blue: #0284c7; --w: 0, 0, 0; --ar: 15, 118, 110; --br: 2, 132, 199; --sr: 255, 255, 255; --s2r: 226, 240, 242; --bgr: 241, 248, 249; --accent-soft: #a7f3e6; }
+body.fx[data-theme="atardecer-claro"] #app::before, body.fx[data-theme="oceano-claro"] #app::before { opacity: .55; }
+body.fx[data-theme="atardecer-claro"] .hero, body.fx[data-theme="atardecer-claro"] .np-art, body.fx[data-theme="oceano-claro"] .hero, body.fx[data-theme="oceano-claro"] .np-art { box-shadow: 0 22px 50px -26px rgba(0, 0, 0, .45); }
+body.fx[data-theme="azul-oscuro"] { --bg: #060d1c; --surface: #0d1a33; --surface2: #14264a; --accent: #3b82f6; --accent2: #1d4ed8; --blue: #60a5fa; --muted: #93a8cc; --on: #fff;
+  --ar: 59, 130, 246; --br: 96, 165, 250; --sr: 13, 26, 51; --s2r: 20, 38, 74; --bgr: 6, 13, 28; --accent-soft: #bcd3ff; }
+body.fx[data-theme="neon-claro"] { color-scheme: light; --bg: #faf6fd; --surface: #ffffff; --surface2: #f1e8f8; --line: rgba(40, 10, 60, .12); --text: #1d1028; --muted: #6b5a7a; --on: #fff;
+  --accent: #a21caf; --accent2: #7e22ce; --blue: #0891b2; --w: 0, 0, 0; --ar: 162, 28, 175; --br: 8, 145, 178; --sr: 255, 255, 255; --s2r: 241, 232, 248; --bgr: 250, 246, 253; --accent-soft: #ffb0ef; }
+body.fx[data-theme="amoled-claro"] { color-scheme: light; --bg: #ffffff; --surface: #f6f6f7; --surface2: #ececee; --line: rgba(0, 0, 0, .12); --text: #0b0b0d; --muted: #5c5c63; --on: #fff;
+  --accent: #e11d48; --accent2: #be123c; --blue: #2563eb; --w: 0, 0, 0; --ar: 225, 29, 72; --br: 37, 99, 235; --sr: 246, 246, 247; --s2r: 236, 236, 238; --bgr: 255, 255, 255; --accent-soft: #ffb3bd; }
+body.fx[data-theme="neon-claro"] #app::before, body.fx[data-theme="amoled-claro"] #app::before { opacity: .5; }
+body.fx[data-theme="neon-claro"] .hero, body.fx[data-theme="neon-claro"] .np-art, body.fx[data-theme="amoled-claro"] .hero, body.fx[data-theme="amoled-claro"] .np-art { box-shadow: 0 22px 50px -26px rgba(0, 0, 0, .45); }
+/* En los estilos claros el nombre de la pestaña activa va oscuro (antes salía blanco sobre blanco) */
+body.fx[data-theme="claro"] #nav button.on, body.fx[data-theme="azul"] #nav button.on, body.fx[data-theme="atardecer-claro"] #nav button.on, body.fx[data-theme="oceano-claro"] #nav button.on, body.fx[data-theme="neon-claro"] #nav button.on, body.fx[data-theme="amoled-claro"] #nav button.on { color: var(--accent2); font-weight: 700; }
 
 /* Muestras de color en Ajustes */
 .dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; border: 1px solid rgba(128, 128, 128, .5); }

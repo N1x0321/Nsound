@@ -20,12 +20,18 @@ var LS = globalThis.LS = globalThis.LS || {};
   };
   LS.EQ_CUSTOM = 'Personalizado';
   // Estilos de la interfaz: [id, nombre, fondo, acento]
+  // Los cuatro primeros son los principales. Nsound, Atardecer y Océano se adaptan solos al modo claro/oscuro del dispositivo.
   LS.LOOKS = [
-    ['nsound', 'Nsound', '#0b0c10', '#ff4d62'], ['neon', 'Neón', '#07060d', '#ff2bd6'],
-    ['oceano', 'Océano', '#05111b', '#2dd4bf'], ['atardecer', 'Atardecer', '#130b0d', '#ff8a3d'],
-    ['amoled', 'AMOLED', '#000000', '#ff4d62'], ['claro', 'Claro', '#f4f5f8', '#e11d48'],
-    ['clasico', 'Clásico', '#121214', '#ff6b6b'], ['auto', 'Automático', '#0b0c10', '#8b5cf6'],
+    ['nsound', 'Nsound', '#0b0c10', '#ff4d62'], ['azul', 'Azul', '#f4f6fb', '#2563eb'],
+    ['atardecer', 'Atardecer', '#130b0d', '#ff8a3d'], ['oceano', 'Océano', '#05111b', '#2dd4bf'],
+    ['neon', 'Neón', '#07060d', '#ff2bd6'], ['amoled', 'AMOLED', '#000000', '#ff4d62'],
+    ['claro', 'Claro', '#f4f5f8', '#e11d48'], ['clasico', 'Clásico', '#121214', '#ff6b6b'],
+    ['auto', 'Automático', '#0b0c10', '#8b5cf6'],     // ya no se muestra (Nsound hace lo mismo); se acepta por quien ya lo tenía guardado
   ];
+  // Qué paleta clara usa cada estilo adaptable cuando el dispositivo está en modo claro: [paleta, color de la barra]
+  LS.DARK_OF = { azul: ['azul-oscuro', '#060d1c'] };          // Azul en un dispositivo oscuro: versión azul marino
+  LS.LIGHT_OF = { nsound: ['azul', '#f4f6fb'], auto: ['azul', '#f4f6fb'], atardecer: ['atardecer-claro', '#fbf6f2'], oceano: ['oceano-claro', '#f1f8f9'],
+    neon: ['neon-claro', '#faf6fd'], amoled: ['amoled-claro', '#ffffff'] };
   LS.SHELVES = [
     { title: 'Eventos del año', queries: ['La Velada del Año', 'Kings League resumen'] },
     { title: 'Series y tráilers', queries: ['tráiler oficial serie 2026', 'series estreno tráiler'] },
