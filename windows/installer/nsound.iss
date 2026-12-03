@@ -68,6 +68,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Messages]
 spanish.WelcomeLabel1=Te damos la bienvenida a Nsound
 spanish.WelcomeLabel2=Se instalará [name/ver] en tu equipo.%n%nMúsica y vídeos sin cuentas ni suscripciones, con el ecualizador y la reproducción en segundo plano.%n%nNo hace falta ser administrador y tu biblioteca no se borra al actualizar. Pulsa Siguiente para continuar.
+spanish.ClickNext=Pulsa Siguiente para continuar o Cancelar para salir de la instalación.
+spanish.ClickInstall=Pulsa Instalar para continuar, o Atrás si quieres revisar o cambiar algo.
 spanish.FinishedHeadingLabel=Nsound está listo
 spanish.FinishedLabel=Ya puedes abrir Nsound. Se actualizará solo cuando haya una versión nueva.
 english.WelcomeLabel1=Welcome to Nsound
@@ -198,7 +200,6 @@ begin
   Pintar(WizardForm.FinishedLabel, NeonSuave);
   WizardForm.WelcomeLabel1.Font.Size := 18;
   WizardForm.FinishedHeadingLabel.Font.Size := 18;
-  WizardForm.PageNameLabel.Font.Size := 12;
   WizardForm.DirEdit.Color := $301A22;
   WizardForm.DirEdit.Font.Color := NeonTexto;
   WizardForm.TasksList.Color := NeonFondo;
