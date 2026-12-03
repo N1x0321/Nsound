@@ -21,10 +21,13 @@ if (!/^[0-9A-Za-z.+-]+$/.test(version)) throw new Error('NSOUND_VERSION no váli
 
 if (/<\/script/i.test(js)) throw new Error('El JS contiene "</script": se rompería el HTML incrustado.');
 
-const logo = 'data:image/png;base64,' + readFileSync(join(src, 'logo.png')).toString('base64');
+const logoUri = (n) => 'data:image/png;base64,' + readFileSync(join(src, n)).toString('base64');
+const logo = logoUri('logo-oscuro.png');     // el de arranque; la app cambia al claro si el estilo es claro
+const logos = `<script>window.LS_LOGOS=${JSON.stringify({ oscuro: logo, claro: logoUri('logo-claro.png') })};</script>`;
 
 // Funciones de reemplazo para que "$&" y similares dentro del código no se interpreten
 const html = readFileSync(join(src, 'index.template.html'), 'utf8')
+  .replace('<!--LOGOS-->', () => logos)
   .replace('<!--CSS-->', () => css)
   .replace('<!--JS-->', () => js.replace('__NSOUND_VERSION__', () => version))
   .replaceAll('<!--LOGO-->', () => logo);

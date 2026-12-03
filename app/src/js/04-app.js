@@ -27,6 +27,16 @@
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', bar);
     document.documentElement.style.backgroundColor = bar;
+    applyLogo(theme);
+  }
+  // Logo: «Automático» usa el claro en los estilos claros y el oscuro en los demás; también se puede fijar en Ajustes
+  const LIGHT_THEMES = ['claro', 'azul', 'atardecer-claro', 'oceano-claro', 'neon-claro', 'amoled-claro'];
+  function applyLogo(theme) {
+    const t = theme || document.body.dataset.theme || '', logos = window.LS_LOGOS;
+    if (!logos) return;
+    const pick = store.settings.get().logo, kind = pick === 'claro' || pick === 'oscuro' ? pick : (LIGHT_THEMES.includes(t) ? 'claro' : 'oscuro');
+    document.querySelectorAll('#nav .brand img, #splash img').forEach((i) => { if (i.getAttribute('src') !== logos[kind]) i.src = logos[kind]; });
+    document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach((l) => l.setAttribute('href', logos[kind]));
   }
 
   if (darkMq && darkMq.addEventListener) darkMq.addEventListener('change', () => { if (applyLook.chosen) { applyLook(applyLook.chosen); if (S.page === 'settings') render(); } });
@@ -839,7 +849,8 @@
     v.innerHTML = `<h1>Ajustes</h1>
       <section class="panel"><h2>Aspecto</h2>
         <div class="chips">${LS.LOOKS.filter((l) => l[0] !== 'auto' && !(l[0] === 'azul' && lightDev)).map(([id, name, , accent]) => `<button class="chip ${id === s.look || (id === 'nsound' && (s.look === 'auto' || (s.look === 'azul' && lightDev))) ? 'on' : ''}" data-look="${id}"><i class="dot" style="background:${id === 'nsound' && lightDev ? '#2563eb' : accent}"></i>${esc(name)}</button>`).join('')}</div>
-        <p class="note">Elige el estilo: cambia colores, brillo y animaciones al momento. Todos menos Claro y Clásico pasan solos a su versión clara si tu dispositivo está en modo claro. «Clásico» es el aspecto de siempre; los demás se apagan solos si tu móvil tiene «reducir movimiento».</p><label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}> Efectos que reaccionan a la música</label>
+        <p class="note">Elige el estilo: cambia colores, brillo y animaciones al momento. Todos menos Claro y Clásico pasan solos a su versión clara si tu dispositivo está en modo claro. «Clásico» es el aspecto de siempre; los demás se apagan solos si tu móvil tiene «reducir movimiento».</p><div class="chips" role="group" aria-label="Logo"><span class="note" style="align-self:center;margin:0 4px 0 0">Logo</span>${[['auto', 'Automático'], ['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([id, name]) => `<button class="chip ${s.logo === id ? 'on' : ''}" data-logo="${id}">${name}</button>`).join('')}</div>
+        <label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}> Efectos que reaccionan a la música</label>
         <p class="note">Pulso suave en la pantalla «Reproduciendo». Con el ecualizador activo sigue el audio real. Se apaga solo con «reducir movimiento», ahorro de datos o batería baja.</p></section>
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Radio automática</label>${feat('radio') ? '' : '<p class="note"><b>En pausa un momento:</b> se está arreglando. Al acabar la lista, la música se para.</p>'}
         <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p></section>
@@ -1591,9 +1602,10 @@
 
   // ---------- Eventos ----------
   document.addEventListener('click', (e) => {
-    const t = e.target.closest('[data-hero],[data-act],[data-scope],[data-genre],[data-sub],[data-page],[data-look]');
+    const t = e.target.closest('[data-hero],[data-act],[data-scope],[data-genre],[data-sub],[data-page],[data-look],[data-logo]');
     if (!t) { $('#addMenu').hidden = true; return; }
     const d = t.dataset;
+    if (d.logo) { store.settings.set({ logo: d.logo }); applyLogo(); if (S.page === 'settings') render(); return; }
     if (d.look) { store.settings.set({ look: d.look }); applyLook(d.look); if (S.page === 'settings') render(); return; }
     if (d.hero !== undefined) { heroGo(/^\d+$/.test(d.hero) ? Number(d.hero) : d.hero); return; }
     if (d.page) { go('#/' + d.page); return; }
