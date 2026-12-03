@@ -33,7 +33,7 @@
       "novedades": true
     },
     "maintenance": {
-      "active": true,
+      "active": false,
       "text": "Estamos actualizando y renovando el estilo y las apps"
     }
   }
