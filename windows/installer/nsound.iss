@@ -43,6 +43,10 @@ UninstallDisplayIcon={app}\Nsound.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Imagen lateral y logo de la cabecera (a 100 %, 150 % y 200 % de escala de pantalla), con la bienvenida visible
+WizardImageFile=img\lado-100.bmp,img\lado-150.bmp,img\lado-200.bmp
+WizardSmallImageFile=img\pequena-100.bmp,img\pequena-150.bmp,img\pequena-200.bmp
+DisableWelcomePage=no
 ; Si Nsound sigue abierto al actualizar, se cierra (a la fuerza si no responde)
 CloseApplications=force
 RestartApplications=no
@@ -60,6 +64,16 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Messages]
+spanish.WelcomeLabel1=Te damos la bienvenida a Nsound
+spanish.WelcomeLabel2=Se instalará [name/ver] en tu equipo.%n%nMúsica y vídeos sin cuentas ni suscripciones, con el ecualizador y la reproducción en segundo plano.%n%nNo hace falta ser administrador y tu biblioteca no se borra al actualizar. Pulsa Siguiente para continuar.
+spanish.FinishedHeadingLabel=Nsound está listo
+spanish.FinishedLabel=Ya puedes abrir Nsound. Se actualizará solo cuando haya una versión nueva.
+english.WelcomeLabel1=Welcome to Nsound
+english.WelcomeLabel2=This will install [name/ver] on your computer.%n%nMusic and videos with no accounts or subscriptions, with the equalizer and background playback.%n%nNo administrator rights needed, and your library is kept when you update. Click Next to continue.
+english.FinishedHeadingLabel=Nsound is ready
+english.FinishedLabel=You can open Nsound now. It will update itself when a new version is out.
 
 [CustomMessages]
 spanish.WebView2Installing=Instalando Microsoft Edge WebView2 (lo necesita Nsound)…

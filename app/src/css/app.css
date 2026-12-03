@@ -226,9 +226,13 @@ body:not(.has-track) #bar .prog, body:not(.has-track) #bar .extra { display: non
 /* Cola */
 .q-list { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow: auto; }
 .q-list li { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
-.q-main { flex: 1; min-width: 0; text-align: left; background: transparent; padding: 6px 4px; }
-.q-main b, .q-main span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.q-main span { color: var(--muted); font-size: 12px; }
+.q-main { flex: 1; min-width: 0; text-align: left; background: transparent; padding: 6px 4px; display: flex; align-items: center; gap: 12px; }
+.qt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.qt b, .qt small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qt small { color: var(--muted); font-size: 12px; }
+.q-now { display: flex; align-items: center; gap: 12px; margin: 4px 0 12px; padding: 8px; border-radius: 14px; background: rgba(var(--ar, 255, 255, 255), .12); }
+.q-now .cthumb { width: 52px; height: 52px; }
+.q-now .qt small:first-child { letter-spacing: .12em; font-size: 10px; }
 .q-b { min-width: 38px; min-height: 38px; padding: 0; } .q-b[disabled] { opacity: .3; }
 
 /* Iconos SVG */
