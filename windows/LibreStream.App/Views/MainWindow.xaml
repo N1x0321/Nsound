@@ -130,7 +130,7 @@
         </Grid>
 
         <!-- Navegación + contenido -->
-        <NavigationView x:Name="Nav" Grid.Row="1" PaneDisplayMode="Left" OpenPaneLength="220"
+        <NavigationView x:Name="Nav" Grid.Row="1" PaneDisplayMode="Top"
                         IsBackButtonVisible="Collapsed" IsSettingsVisible="False" IsPaneToggleButtonVisible="False"
                         SelectionChanged="Nav_SelectionChanged" ItemInvoked="Nav_ItemInvoked">
             <NavigationView.AutoSuggestBox>
@@ -138,16 +138,17 @@
                                 GotFocus="Search_GotFocus" Tapped="Search_Tapped" />
             </NavigationView.AutoSuggestBox>
             <NavigationView.MenuItems>
+                <NavigationViewItem x:Name="NowItem" Content="Ahora suena" Tag="now" SelectsOnInvoked="False">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xE8D6;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Inicio" Icon="Home" Tag="all" IsSelected="True" />
                 <NavigationViewItem Content="Música" Icon="Audio" Tag="track" />
                 <NavigationViewItem Content="Vídeos" Icon="Video" Tag="video" />
-                <NavigationViewItemSeparator />
                 <NavigationViewItem Content="Mi biblioteca" Icon="Library" Tag="library" />
                 <NavigationViewItem Content="Descargas" Icon="Download" Tag="downloads" />
                 <NavigationViewItem Content="Tu semana" Tag="week">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItemHeader Content="Tus listas" />
                 <NavigationViewItem x:Name="NewListItem" Content="Nueva lista" Icon="Add" Tag="newlist" SelectsOnInvoked="False" />
             </NavigationView.MenuItems>
             <NavigationView.FooterMenuItems>
@@ -457,6 +458,12 @@
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Aspecto" Style="{StaticResource SubtitleTextBlockStyle}" />
                                 <ComboBox x:Name="LookBox" Header="Estilo" Width="240" SelectionChanged="Look_Changed" />
+                                <ComboBox x:Name="VisualBox" Header="Fondo animado" Width="240" SelectionChanged="Visual_Changed">
+                                    <ComboBoxItem Content="Ecualizador LED" />
+                                    <ComboBoxItem Content="Espectro circular" />
+                                    <ComboBoxItem Content="Ninguno" />
+                                </ComboBox>
+                                <TextBlock Opacity="0.55" FontSize="12" TextWrapping="Wrap" Text="Se mueve con el sonido mientras suena música. «Ninguno» lo quita." />
                                 <StackPanel Orientation="Horizontal" Spacing="12">
                                     <Button x:Name="CustomColorButton" AutomationProperties.Name="Elegir mi color">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -701,17 +708,21 @@
                     </LinearGradientBrush>
                 </Rectangle.Fill>
             </Rectangle>
+            <!-- Fondo animado de la canción: ecualizador LED abajo o espectro circular alrededor de la portada -->
+            <Canvas x:Name="FxLayer" IsHitTestVisible="False" Visibility="Collapsed" SizeChanged="FxLayer_SizeChanged">
+                <Canvas x:Name="FxLed" /><Canvas x:Name="FxRing" />
+            </Canvas>
             <Button HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,48,0,0" Width="44" Height="44" CornerRadius="22" Padding="0"
                     Click="NowSheetClose_Click" AutomationProperties.Name="Cerrar">
                 <FontIcon Glyph="&#xE70D;" />
             </Button>
-            <Grid x:Name="NpLayout" Margin="0,40,0,0">
+            <Grid x:Name="NpLayout" Margin="0,40,0,96">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition x:Name="NpLyricsCol" Width="0" />
                 </Grid.ColumnDefinitions>
-            <StackPanel x:Name="NpMain" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="560" Padding="24">
-                <Grid Width="340" Height="340" HorizontalAlignment="Center">
+            <StackPanel x:Name="NpMain" HorizontalAlignment="Left" VerticalAlignment="Center" Spacing="10" MaxWidth="560" Padding="24" Margin="72,0,0,0">
+                <Grid x:Name="NpCover" Width="340" Height="340" HorizontalAlignment="Left">
                     <Rectangle Margin="-70" IsHitTestVisible="False">
                         <Rectangle.Fill>
                             <RadialGradientBrush>
@@ -725,31 +736,18 @@
                         <Image x:Name="NpImage" Stretch="UniformToFill" />
                     </Border>
                 </Grid>
-                <TextBlock x:Name="NpTitle" FontSize="26" FontWeight="Bold" TextAlignment="Center" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,14,0,0" />
-                <TextBlock x:Name="NpArtist" Opacity="0.7" TextAlignment="Center" />
-                <Slider x:Name="NpProgress" Minimum="0" Maximum="1" IsThumbToolTipEnabled="False" ValueChanged="Progress_ValueChanged" Margin="0,10,0,0" />
-                <Grid>
-                    <TextBlock x:Name="NpElapsed" Text="0:00" FontSize="12" Opacity="0.7" />
-                    <TextBlock x:Name="NpTotal" Text="0:00" FontSize="12" Opacity="0.7" HorizontalAlignment="Right" />
-                </Grid>
-                <StackPanel Orientation="Horizontal" Spacing="18" HorizontalAlignment="Center">
-                    <Button x:Name="NpShuffleBtn" Click="Shuffle_Click" Background="Transparent" BorderThickness="0" Width="48" Height="48" CornerRadius="24" AutomationProperties.Name="Aleatorio: desactivado"><FontIcon Glyph="&#xE8B1;" FontSize="18" /></Button>
-                    <Button Click="Prev_Click" Background="Transparent" BorderThickness="0" Width="56" Height="56" CornerRadius="28" AutomationProperties.Name="Anterior"><FontIcon Glyph="&#xE892;" FontSize="22" /></Button>
-                    <Button Click="Play_Click" Style="{StaticResource AccentButtonStyle}" Width="72" Height="72" CornerRadius="36" Padding="0" AutomationProperties.Name="Reproducir o pausar"><SymbolIcon x:Name="NpPlayIcon" Symbol="Play" /></Button>
-                    <Button Click="Next_Click" Background="Transparent" BorderThickness="0" Width="56" Height="56" CornerRadius="28" AutomationProperties.Name="Siguiente"><FontIcon Glyph="&#xE893;" FontSize="22" /></Button>
-                    <Button x:Name="NpRepeatBtn" Click="Repeat_Click" Background="Transparent" BorderThickness="0" Width="48" Height="48" CornerRadius="24" AutomationProperties.Name="Repetir: desactivado"><FontIcon x:Name="NpRepeatIcon" Glyph="&#xE8EE;" FontSize="18" /></Button>
-                </StackPanel>
-                <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
-                    <Button Click="Save_Click" CornerRadius="14" MinWidth="56" MinHeight="46" AutomationProperties.Name="Guardar"><FontIcon x:Name="NpHeartIcon" Glyph="&#xEB51;" /></Button>
-                    <Button CornerRadius="14" MinWidth="56" MinHeight="46" AutomationProperties.Name="Añadir a lista">
-                        <SymbolIcon Symbol="Add" />
-                        <Button.Flyout><MenuFlyout x:Name="PlaylistMenu2" Opening="PlaylistMenu_Opening" /></Button.Flyout>
-                    </Button>
-                    <Button Click="Queue_Click" Content="Cola" CornerRadius="14" MinWidth="56" MinHeight="46" />
-                    <ToggleButton x:Name="NpLyricsToggle" Click="NowSheetLyrics_Click" Content="Letra" CornerRadius="14" MinWidth="56" MinHeight="46" AutomationProperties.Name="Letra a pantalla completa" />
-                    <Button Click="NowSheetVideo_Click" CornerRadius="14" MinWidth="56" MinHeight="46" AutomationProperties.Name="Mostrar vídeo"><SymbolIcon Symbol="SlideShow" /></Button>
-                </StackPanel>
+                <TextBlock x:Name="NpTitle" FontSize="26" FontWeight="Bold" TextAlignment="Left" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" Margin="0,14,0,0" />
+                <TextBlock x:Name="NpArtist" Opacity="0.7" TextAlignment="Left" />
             </StackPanel>
+
+            <!-- «A continuación»: las siguientes canciones de la cola, a la derecha (se esconde con la letra) -->
+            <Border x:Name="NpQueueCard" Grid.Column="0" Grid.ColumnSpan="2" HorizontalAlignment="Right" VerticalAlignment="Center" Width="330" MaxHeight="520" Margin="0,0,48,24" Padding="14" CornerRadius="18"
+                    Background="{StaticResource NsPanelBrush}" BorderBrush="{StaticResource NsLineBrush}" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Spacing="4">
+                    <TextBlock Text="A continuación" FontWeight="SemiBold" Margin="4,0,0,6" />
+                    <StackPanel x:Name="NpQueueList" Spacing="2" />
+                </StackPanel>
+            </Border>
 
             <!-- Letra a pantalla completa (tipo karaoke): la línea que suena, grande; las demás, apagadas. Pulsar una línea salta a ella -->
             <Grid x:Name="NpLyricsHost" Grid.Column="1" Visibility="Collapsed" Margin="0,0,48,24">
@@ -760,6 +758,46 @@
                 <TextBlock x:Name="NpLyricsInfo" FontSize="20" Opacity="0.7" TextWrapping="Wrap" VerticalAlignment="Center" Margin="8,0,24,0" />
             </Grid>
             </Grid>
+
+            <!-- Barra de reproducción en cápsula (diseño C): controles, progreso y botones en una sola línea -->
+            <Border x:Name="NpBar" VerticalAlignment="Bottom" Margin="24,0,24,18" Padding="14,8" CornerRadius="34"
+                    Background="{StaticResource NsPanelBrush}" BorderBrush="{StaticResource NsLineBrush}" BorderThickness="1">
+                <Grid ColumnSpacing="16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button x:Name="NpShuffleBtn" Click="Shuffle_Click" Background="Transparent" BorderThickness="0" Width="40" Height="40" CornerRadius="20" AutomationProperties.Name="Aleatorio: desactivado"><FontIcon Glyph="&#xE8B1;" FontSize="18" /></Button>
+                    <Button Click="Prev_Click" Background="Transparent" BorderThickness="0" Width="44" Height="44" CornerRadius="22" AutomationProperties.Name="Anterior"><FontIcon Glyph="&#xE892;" FontSize="22" /></Button>
+                    <Button Click="Play_Click" Style="{StaticResource AccentButtonStyle}" Width="52" Height="52" CornerRadius="26" Padding="0" AutomationProperties.Name="Reproducir o pausar"><SymbolIcon x:Name="NpPlayIcon" Symbol="Play" /></Button>
+                    <Button Click="Next_Click" Background="Transparent" BorderThickness="0" Width="44" Height="44" CornerRadius="22" AutomationProperties.Name="Siguiente"><FontIcon Glyph="&#xE893;" FontSize="22" /></Button>
+                    <Button x:Name="NpRepeatBtn" Click="Repeat_Click" Background="Transparent" BorderThickness="0" Width="40" Height="40" CornerRadius="20" AutomationProperties.Name="Repetir: desactivado"><FontIcon x:Name="NpRepeatIcon" Glyph="&#xE8EE;" FontSize="18" /></Button>
+                </StackPanel>
+                    <Grid Grid.Column="1" ColumnSpacing="4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock x:Name="NpElapsed" Grid.Column="0" Text="0:00" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                        <Slider x:Name="NpProgress" Grid.Column="1" VerticalAlignment="Center" Margin="10,0" Minimum="0" Maximum="1" IsThumbToolTipEnabled="False" ValueChanged="Progress_ValueChanged" />
+                        <TextBlock x:Name="NpTotal" Grid.Column="2" Text="0:00" FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
+                    </Grid>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                    <Button Click="Save_Click" CornerRadius="20" MinWidth="40" MinHeight="40" Padding="10,0" AutomationProperties.Name="Guardar"><FontIcon x:Name="NpHeartIcon" Glyph="&#xEB51;" /></Button>
+                    <Button CornerRadius="20" MinWidth="40" MinHeight="40" Padding="10,0" AutomationProperties.Name="Añadir a lista">
+                        <SymbolIcon Symbol="Add" />
+                        <Button.Flyout><MenuFlyout x:Name="PlaylistMenu2" Opening="PlaylistMenu_Opening" /></Button.Flyout>
+                    </Button>
+                    <Button Click="Queue_Click" Content="Cola" CornerRadius="20" MinWidth="40" MinHeight="40" Padding="10,0" />
+                    <ToggleButton x:Name="NpLyricsToggle" Click="NowSheetLyrics_Click" Content="Letra" CornerRadius="20" MinWidth="40" MinHeight="40" Padding="10,0" AutomationProperties.Name="Letra a pantalla completa" />
+                    <Button Click="NowSheetVideo_Click" CornerRadius="20" MinWidth="40" MinHeight="40" Padding="10,0" AutomationProperties.Name="Mostrar vídeo"><SymbolIcon Symbol="SlideShow" /></Button>
+                </StackPanel>
+                </Grid>
+            </Border>
         </Grid>
+
     </Grid>
 </Window>
