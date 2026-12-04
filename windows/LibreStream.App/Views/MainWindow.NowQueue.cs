@@ -7,17 +7,20 @@ namespace LibreStream.App;
 
 /// <summary>
 /// «A continuación» en la pantalla de la canción: las siguientes de la cola en una tarjeta de cristal a la derecha, como en el diseño C.
-/// Pulsar una salta a ella. Se esconde mientras la letra ocupa la pantalla y cuando no queda nada por sonar.
+/// Pulsar una salta a ella. Convive con la letra; se esconde en ventanas estrechas y cuando no queda nada por sonar.
 /// </summary>
 public sealed partial class MainWindow
 {
     private const int NowQueueMax = 8;
+    private const double NowQueueMinWidth = 1180;   // con la letra al lado, la cola solo cabe en ventanas anchas
+
+    private void NpLayout_SizeChanged(object sender, SizeChangedEventArgs e) => BuildNowQueue();
 
     private void BuildNowQueue()
     {
         NpQueueList.Children.Clear();
         var upcoming = _index >= 0 && _index < _queue.Count ? _queue.Count - _index - 1 : 0;
-        NpQueueCard.Visibility = upcoming > 0 && NpLyricsHost.Visibility != Visibility.Visible ? Visibility.Visible : Visibility.Collapsed;
+        NpQueueCard.Visibility = upcoming > 0 && NpLayout.ActualWidth >= NowQueueMinWidth ? Visibility.Visible : Visibility.Collapsed;
         if (upcoming == 0) return;
         for (var i = _index + 1; i < _queue.Count && i <= _index + NowQueueMax; i++)
         {

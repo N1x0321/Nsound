@@ -1776,7 +1776,6 @@ public sealed partial class MainWindow : Window
     {
         NpLyricsToggle.IsChecked = on;
         NpLyricsHost.Visibility = Vis(on);
-        NpLyricsCol.Width = on ? new GridLength(1.25, GridUnitType.Star) : new GridLength(0);
         BuildNowQueue();
         if (!on) return;
         if (_now is null) { BuildKaraoke("Reproduce una canción para ver su letra."); return; }
@@ -2525,6 +2524,7 @@ public sealed partial class MainWindow : Window
     private void ApplySongColor(Windows.UI.Color c)
     {
         _songColor = c;
+        if (_fxInit) FxApplyColors();   // el ecualizador también se tiñe con la canción
         var dark = _palette.Dark;
         Windows.UI.Color A(byte alpha) => Windows.UI.Color.FromArgb(alpha, c.R, c.G, c.B);
         AnimateColor(AmbientStop, A(dark ? (byte)0x5A : (byte)0x38));
@@ -2783,7 +2783,7 @@ public sealed partial class MainWindow : Window
         ShowYouTubeLayer(false);
         VideoLayer.Visibility = Visibility.Collapsed;
         NowSheet.Visibility = Visibility.Visible;
-        SetKaraoke(true);   // la letra al lado de la portada desde el principio; «Letra» la esconde y deja «A continuación»
+        SetKaraoke(_settings.Current.LyricsBeside);   // la letra al lado de la portada si el usuario la tiene puesta; «Letra» la quita o la pone
         FxUpdate();
     }
 
@@ -2796,7 +2796,13 @@ public sealed partial class MainWindow : Window
 
     private void NowSheetClose_Click(object sender, RoutedEventArgs e) => CloseNowSheet();
 
-    private void NowSheetLyrics_Click(object sender, RoutedEventArgs e) => SetKaraoke(NpLyricsToggle.IsChecked == true);
+    private void NowSheetLyrics_Click(object sender, RoutedEventArgs e)
+    {
+        var on = NpLyricsToggle.IsChecked == true;
+        _settings.Current.LyricsBeside = on;   // se recuerda para la próxima vez
+        ScheduleSave();
+        SetKaraoke(on);
+    }
 
     private void NowSheetVideo_Click(object sender, RoutedEventArgs e)
     {

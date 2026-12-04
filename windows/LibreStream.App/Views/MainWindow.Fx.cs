@@ -12,13 +12,14 @@ namespace LibreStream.App;
 /// </summary>
 public sealed partial class MainWindow
 {
-    private const int RingCount = 72, LedCols = 32, LedRows = 8;
+    private const int RingCount = 72, LedCols = 48;
     private readonly DispatcherTimer _fxTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly Line[] _ring = new Line[RingCount];
-    private readonly Rectangle[,] _led = new Rectangle[LedCols, LedRows];
+    private readonly Rectangle[] _led = new Rectangle[LedCols], _cap = new Rectangle[LedCols], _mirror = new Rectangle[LedCols];
+    private readonly LinearGradientBrush _barBrush = new() { StartPoint = new(0, 1), EndPoint = new(0, 0) }, _mirrorBrush = new() { StartPoint = new(0, 0), EndPoint = new(0, 1) };
+    private readonly double[] _capLevel = new double[LedCols];
     private readonly SolidColorBrush _fxA = new(), _fxB = new();
-    private readonly SolidColorBrush[] _ledOn = new SolidColorBrush[LedRows];
-    private readonly SolidColorBrush _ledOff = new();
+    private readonly SolidColorBrush _capBrush = new();
     private readonly double[] _ledLevel = new double[LedCols];
     private double _fxT;
     private bool _fxInit;
@@ -32,13 +33,13 @@ public sealed partial class MainWindow
             _ring[i] = new Line { StrokeThickness = 3, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, Stroke = i % 2 == 0 ? _fxA : _fxB };
             FxRing.Children.Add(_ring[i]);
         }
-        for (var j = 0; j < LedRows; j++) _ledOn[j] = new SolidColorBrush();
         for (var i = 0; i < LedCols; i++)
-            for (var j = 0; j < LedRows; j++)
-            {
-                _led[i, j] = new Rectangle { RadiusX = 2, RadiusY = 2, Fill = _ledOff };
-                FxLed.Children.Add(_led[i, j]);
-            }
+        {
+            _mirror[i] = new Rectangle { RadiusX = 3, RadiusY = 3, Fill = _mirrorBrush };
+            _led[i] = new Rectangle { RadiusX = 3, RadiusY = 3, Fill = _barBrush };
+            _cap[i] = new Rectangle { RadiusX = 2, RadiusY = 2, Fill = _capBrush };
+            FxLed.Children.Add(_mirror[i]); FxLed.Children.Add(_led[i]); FxLed.Children.Add(_cap[i]);
+        }
         _fxTimer.Tick += (_, _) => Safe("Fondo animado", FxTick);
         FxApplyColors();
     }
@@ -47,15 +48,18 @@ public sealed partial class MainWindow
 
     private void FxApplyColors()
     {
-        var accent = Hex(_palette.Accent); var second = Hex(_palette.Blue);
+        var accent = _songColor;   // el color de la canción (de su portada); sin canción, el acento del estilo
+        var second = Windows.UI.Color.FromArgb(255, Lerp(accent.R, 255, 0.5), Lerp(accent.G, 255, 0.5), Lerp(accent.B, 255, 0.5));   // el mismo tono, más claro, para el degradado
         _fxA.Color = Windows.UI.Color.FromArgb(0x66, accent.R, accent.G, accent.B);
         _fxB.Color = Windows.UI.Color.FromArgb(0x5C, second.R, second.G, second.B);
-        for (var j = 0; j < LedRows; j++)
-        {
-            var k = j / (double)(LedRows - 1);   // de abajo (acento) a arriba (segundo color)
-            _ledOn[j].Color = Windows.UI.Color.FromArgb(0x55, Lerp(accent.R, second.R, k), Lerp(accent.G, second.G, k), Lerp(accent.B, second.B, k));
-        }
-        _ledOff.Color = Windows.UI.Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF);
+        // Barras con degradado del segundo color (arriba) al acento (abajo), reflejo suave debajo y puntito que cae despacio
+        _barBrush.GradientStops.Clear();
+        _barBrush.GradientStops.Add(new GradientStop { Offset = 0, Color = Windows.UI.Color.FromArgb(0xD0, accent.R, accent.G, accent.B) });
+        _barBrush.GradientStops.Add(new GradientStop { Offset = 1, Color = Windows.UI.Color.FromArgb(0x38, second.R, second.G, second.B) });
+        _mirrorBrush.GradientStops.Clear();
+        _mirrorBrush.GradientStops.Add(new GradientStop { Offset = 0, Color = Windows.UI.Color.FromArgb(0x40, accent.R, accent.G, accent.B) });
+        _mirrorBrush.GradientStops.Add(new GradientStop { Offset = 1, Color = Windows.UI.Color.FromArgb(0x00, accent.R, accent.G, accent.B) });
+        _capBrush.Color = Windows.UI.Color.FromArgb(0xE6, 0xFF, 0xFF, 0xFF);
     }
 
     /// <summary>Enciende o apaga el fondo según el ajuste y si suena algo.</summary>
@@ -115,23 +119,20 @@ public sealed partial class MainWindow
             }
             return;
         }
-        // Ecualizador LED de fondo: ocupa todo el ancho, pegado abajo y por encima de la barra, detrás de la portada y el texto
-        double gap = w * 0.004, colW = (w * 0.94 - gap * (LedCols - 1)) / LedCols, x0 = w * 0.03;
-        double rowH = h * 0.17 / LedRows, yBottom = h - 92;
+        // Ecualizador de fondo: barras redondeadas a todo el ancho, pegadas por encima de la barra de reproducción, con reflejo y puntito de pico
+        double gap = w * 0.006, colW = (w * 0.94 - gap * (LedCols - 1)) / LedCols, x0 = w * 0.03;
+        double maxH = h - 150, yBottom = h - 130;   // pueden subir hasta arriba del todo si el ritmo lo pide
         for (var i = 0; i < LedCols; i++)
         {
             var band = Math.Min(3, i * 4 / LedCols);
-            var target = Math.Clamp(FxLevel(band) * (0.72 + 0.28 * Math.Sin(i * 1.9 + _fxT * 2.2) * Math.Cos(i * 0.7 - _fxT * 1.3)) * 1.1, 0, 1);
-            _ledLevel[i] += (target - _ledLevel[i]) * (target > _ledLevel[i] ? 0.55 : 0.2);
-            var lit = (int)Math.Round(_ledLevel[i] * LedRows);
-            for (var j = 0; j < LedRows; j++)
-            {
-                var r = _led[i, j];
-                r.Width = colW; r.Height = Math.Max(2, rowH * 0.78);
-                Canvas.SetLeft(r, x0 + i * (colW + gap));
-                Canvas.SetTop(r, yBottom - (j + 1) * rowH);
-                r.Fill = j < lit ? _ledOn[j] : _ledOff;
-            }
+            var lvl = FxLevel(band) * (0.62 + 0.38 * Math.Sin(i * 0.55 + _fxT * 2.1) * Math.Cos(i * 0.21 - _fxT * 1.2)) * 1.1;
+            var target = Math.Clamp(Math.Pow(Math.Clamp(lvl, 0, 1), 1.5) * (1.15 - 0.35 * band / 3.0), 0.03, 1);   // lo flojo se queda abajo, los golpes y los graves llegan arriba
+            _ledLevel[i] += (target - _ledLevel[i]) * (target > _ledLevel[i] ? 0.5 : 0.12);
+            _capLevel[i] = Math.Max(_ledLevel[i], _capLevel[i] - 0.012);
+            double bh = Math.Max(4, _ledLevel[i] * maxH), x = x0 + i * (colW + gap);
+            var r = _led[i]; r.Width = colW; r.Height = bh; Canvas.SetLeft(r, x); Canvas.SetTop(r, yBottom - bh);
+            var m = _mirror[i]; m.Width = colW; m.Height = bh * 0.38; Canvas.SetLeft(m, x); Canvas.SetTop(m, yBottom + 4);
+            var c = _cap[i]; c.Width = colW; c.Height = 3; Canvas.SetLeft(c, x); Canvas.SetTop(c, yBottom - Math.Max(bh, _capLevel[i] * maxH) - 7);
         }
     }
 }

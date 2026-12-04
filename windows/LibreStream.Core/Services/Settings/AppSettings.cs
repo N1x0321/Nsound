@@ -25,6 +25,8 @@ public sealed class AppSettings
     public bool KeepInTray { get; set; } = true;
     /// <summary>Fondo animado que reacciona a la música: «led» (ecualizador LED), «espectro» (espectro circular) o «ninguno».</summary>
     public string Visual { get; set; } = "led";
+    /// <summary>La letra aparece al lado de la portada al abrir la pantalla de la canción; el botón «Letra» la quita o la pone y se recuerda.</summary>
+    public bool LyricsBeside { get; set; } = true;
     /// <summary>Color elegido por el usuario («#RRGGBB») para el estilo «Tu color».</summary>
     public string? CustomAccent { get; set; }
 
