@@ -463,6 +463,29 @@ section[data-view] > .w{padding-bottom:var(--sp-sec)}
 .hero{position:relative}
 .hero::before{content:"";position:absolute;inset:-60px -4vw -20px;z-index:-1;pointer-events:none;-webkit-mask-image:linear-gradient(#000 70%,transparent);mask-image:linear-gradient(#000 70%,transparent);background:radial-gradient(60% 70% at 15% 15%,rgba(31,95,191,.12),transparent 70%),radial-gradient(45% 55% at 88% 75%,rgba(179,33,58,.09),transparent 70%)}
 </style>
+<style id="neon-fondo" media="not all and (prefers-color-scheme: light)">
+/* Fondo con el neón del inicio en toda la página (en oscuro): brillos fijos del acento y del azul en vez de un negro plano */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(60vmax 50vmax at 92% -8%,color-mix(in srgb,var(--ac,#ff5a5f) 38%,transparent),transparent 70%),
+  radial-gradient(55vmax 48vmax at -10% 38%,color-mix(in srgb,var(--blue,#3b82f6) 28%,transparent),transparent 70%),
+  radial-gradient(70vmax 40vmax at 55% 112%,color-mix(in srgb,var(--ac,#ff5a5f) 26%,transparent),transparent 72%)}
+:root[data-t="claro"] body::before{display:none}
+/* Detalle con el logo: mosaico muy tenue de fondo y logo pequeño en cada título */
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.07;
+ background-image:url(logos/logo-oscuro-512.png),url(logos/logo-oscuro-512.png);background-size:56px,56px;background-position:0 0,56px 56px;background-repeat:repeat;
+ -webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
+h2::before{content:"";display:inline-block;width:26px;height:26px;margin-right:10px;vertical-align:-5px;border-radius:7px;
+ background:url(logos/logo-oscuro-512.png) center/cover;box-shadow:0 0 18px rgba(255,90,95,.55)}
+
+</style>
+<style id="logo-detalle-claro" media="(prefers-color-scheme: light)">
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.06;
+ background-image:url(logos/logo-claro-512.png),url(logos/logo-claro-512.png);background-size:56px,56px;background-position:0 0,56px 56px;background-repeat:repeat;
+ -webkit-mask-image:linear-gradient(#000,transparent 85%);mask-image:linear-gradient(#000,transparent 85%)}
+h2::before{content:"";display:inline-block;width:26px;height:26px;margin-right:10px;vertical-align:-5px;border-radius:7px;
+ background:url(logos/logo-claro-512.png) center/cover;box-shadow:0 0 18px rgba(31,95,191,.35)}
+</style>
 </head>
 <body>
 <script>document.documentElement.classList.add('js');</script>
