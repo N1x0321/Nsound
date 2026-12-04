@@ -1776,7 +1776,7 @@ public sealed partial class MainWindow : Window
     {
         NpLyricsToggle.IsChecked = on;
         NpLyricsHost.Visibility = Vis(on);
-        NpLyricsCol.Width = on ? new GridLength(1.25, GridUnitType.Star) : new GridLength(0);
+        BuildNowQueue();
         if (!on) return;
         if (_now is null) { BuildKaraoke("Reproduce una canción para ver su letra."); return; }
         _lyricIndex = -1;
@@ -1892,7 +1892,9 @@ public sealed partial class MainWindow : Window
 
     private void Nav_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs e)
     {
-        if (e.InvokedItemContainer?.Tag as string == "newlist") _ = CreatePlaylistAsync(addCurrent: false);
+        var tag = e.InvokedItemContainer?.Tag as string;
+        if (tag == "newlist") _ = CreatePlaylistAsync(addCurrent: false);
+        else if (tag == "now" && _now is not null) OpenNowSheet();   // «Ahora suena»: la pantalla grande de la canción
     }
 
     private void PlaylistMenu_Opening(object? sender, object e)
@@ -2170,6 +2172,7 @@ public sealed partial class MainWindow : Window
         }
         DownloadFolderText.Text = "Carpeta: " + _settings.DownloadFolder;
         AdBlockToggle.IsOn = s.AdBlock;
+        VisualBox.SelectedIndex = s.Visual switch { "espectro" => 1, "ninguno" => 2, _ => 0 };
         LookBox.SelectedIndex = s.Look == Themes.CustomId ? Themes.All.Length : Math.Max(0, Array.FindIndex(Themes.All, t => t.Id == s.Look));
         ShowCustomSwatch(s.CustomAccent);
         // en pausa desde el panel: se ve, pero no se puede tocar hasta que vuelva
@@ -2521,6 +2524,7 @@ public sealed partial class MainWindow : Window
     private void ApplySongColor(Windows.UI.Color c)
     {
         _songColor = c;
+        if (_fxInit) FxApplyColors();   // el ecualizador también se tiñe con la canción
         var dark = _palette.Dark;
         Windows.UI.Color A(byte alpha) => Windows.UI.Color.FromArgb(alpha, c.R, c.G, c.B);
         AnimateColor(AmbientStop, A(dark ? (byte)0x5A : (byte)0x38));
@@ -2716,7 +2720,7 @@ public sealed partial class MainWindow : Window
         if (show == _barsOn) return;
         _barsOn = show;
         NowGlow.Opacity = show ? 0.55 : 0;
-        if (!show) { _bars?.Stop(); StopViz(); return; }
+        if (!show) { _bars?.Stop(); StopViz(); FxUpdate(); return; }
         if (_bars is null)
         {
             _live = _analyzer.Running;
@@ -2751,6 +2755,7 @@ public sealed partial class MainWindow : Window
         }
         _bars.Begin();
         if (_live) _vizTimer.Start();
+        FxUpdate();
     }
 
     private void SyncSheetAndBars(TimeSpan pos, TimeSpan total)
@@ -2778,17 +2783,26 @@ public sealed partial class MainWindow : Window
         ShowYouTubeLayer(false);
         VideoLayer.Visibility = Visibility.Collapsed;
         NowSheet.Visibility = Visibility.Visible;
+        SetKaraoke(_settings.Current.LyricsBeside);   // la letra al lado de la portada si el usuario la tiene puesta; «Letra» la quita o la pone
+        FxUpdate();
     }
 
     private void CloseNowSheet()
     {
         NowSheet.Visibility = Visibility.Collapsed;
+        FxUpdate();
         if (NpLyricsHost.Visibility == Visibility.Visible) SetKaraoke(false);
     }
 
     private void NowSheetClose_Click(object sender, RoutedEventArgs e) => CloseNowSheet();
 
-    private void NowSheetLyrics_Click(object sender, RoutedEventArgs e) => SetKaraoke(NpLyricsToggle.IsChecked == true);
+    private void NowSheetLyrics_Click(object sender, RoutedEventArgs e)
+    {
+        var on = NpLyricsToggle.IsChecked == true;
+        _settings.Current.LyricsBeside = on;   // se recuerda para la próxima vez
+        ScheduleSave();
+        SetKaraoke(on);
+    }
 
     private void NowSheetVideo_Click(object sender, RoutedEventArgs e)
     {
@@ -2805,6 +2819,7 @@ public sealed partial class MainWindow : Window
         NpImage.Source = CoverImage(card) ?? (card.YouTubeId is { } id ? new BitmapImage(new Uri($"https://i.ytimg.com/vi/{id}/hq720.jpg")) : card.Artwork);
         NpBackdrop.Source = Backdrop(card);
         NpHeartIcon.Glyph = _library.Contains(card.Source, card.Id) ? "\uEB52" : "\uEB51";
+        BuildNowQueue();
     }
 
     private static FrameworkElement? FindNamed(DependencyObject root, string name)

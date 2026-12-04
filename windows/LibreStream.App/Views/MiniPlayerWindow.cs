@@ -35,9 +35,9 @@ public sealed class MiniPlayerWindow : Window
     private const double DesignW = 260, DesignH = 192;   // tamaño de diseño: todo lo demás se escala a partir de él
 
     private readonly Windows.UI.ViewManagement.UISettings _ui = new();
-    private readonly ImageBrush _backdrop = new() { Stretch = Stretch.UniformToFill, Opacity = 0.2 };
+    private readonly ImageBrush _backdrop = new() { Stretch = Stretch.UniformToFill, Opacity = 0.3 };
     private readonly Image _art = new() { Stretch = Stretch.UniformToFill };
-    private readonly Grid _artTile = new() { Width = 76, Height = 76, CornerRadius = new CornerRadius(14), VerticalAlignment = VerticalAlignment.Top, RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5) };
+    private readonly Grid _artTile = new() { Width = 76, Height = 76, CornerRadius = new CornerRadius(18), VerticalAlignment = VerticalAlignment.Top, RenderTransformOrigin = new Windows.Foundation.Point(0.5, 0.5) };
     private readonly ScaleTransform _artScale = new();
     private readonly GradientStop _glowStop = new() { Offset = 0.25 };
     private readonly GradientStop _glowEnd = new() { Offset = 1 };
@@ -141,13 +141,19 @@ public sealed class MiniPlayerWindow : Window
         }
 
         // Capas del fondo (todas con las esquinas de la tarjeta): color de la app, portada desenfocada muy tenue y brillo de la canción
-        var radius = new CornerRadius(20);
+        var radius = new CornerRadius(26);
         _root.Children.Add(new Border { CornerRadius = radius, Background = new SolidColorBrush(bg), IsHitTestVisible = false });
         _root.Children.Add(new Border { CornerRadius = radius, Background = _backdrop, IsHitTestVisible = false });
         _root.Children.Add(new Border
         {
-            Width = 190, Height = 150, CornerRadius = radius, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false,
+            Width = 240, Height = 190, CornerRadius = radius, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false,
             Background = new RadialGradientBrush { Center = new Windows.Foundation.Point(0.3, 0.45), GradientOrigin = new Windows.Foundation.Point(0.3, 0.45), GradientStops = { _glowStop, _glowEnd } },
+        });
+
+        _root.Children.Add(new Border   // cristal: un velo más claro arriba, igual que la barra de la pantalla de la canción
+        {
+            CornerRadius = radius, IsHitTestVisible = false,
+            Background = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(0, 1), GradientStops = { new GradientStop { Color = Windows.UI.Color.FromArgb(0x26, 255, 255, 255), Offset = 0 }, new GradientStop { Color = Windows.UI.Color.FromArgb(0x08, 255, 255, 255), Offset = 1 } } },
         });
 
         var content = new Grid { Margin = new Thickness(12, 12, 12, 8) };
@@ -276,14 +282,14 @@ public sealed class MiniPlayerWindow : Window
 
         // Franja de arriba a la derecha (superpuesta, no mueve nada): volver a Nsound y cerrar; solo se ve con el ratón encima
         _top.Background = new SolidColorBrush(Bg(0xEE));
-        _top.CornerRadius = new CornerRadius(0, 20, 0, 14);
+        _top.CornerRadius = new CornerRadius(0, 26, 0, 16);
         var expandBtn = Icon("\uE73F", expand, "Volver a la ventana grande de Nsound", 13, 28);
         var closeBtn = Icon("\uE711", () => Close(), "Cerrar el mini reproductor", 12, 28);
         var topRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 2, Margin = new Thickness(8, 2, 6, 2), VerticalAlignment = VerticalAlignment.Center };
         topRow.Children.Add(expandBtn); topRow.Children.Add(closeBtn);
         _top.Children.Add(topRow);
         _root.Children.Add(_top);
-        _root.Children.Add(new Border { CornerRadius = radius, BorderBrush = accent, BorderThickness = new Thickness(1), IsHitTestVisible = false });   // borde de acento
+        _root.Children.Add(new Border { CornerRadius = radius, BorderBrush = new LinearGradientBrush { StartPoint = new Windows.Foundation.Point(0, 0), EndPoint = new Windows.Foundation.Point(0, 1), GradientStops = { new GradientStop { Color = Windows.UI.Color.FromArgb(0x66, 255, 255, 255), Offset = 0 }, new GradientStop { Color = Windows.UI.Color.FromArgb(0x14, 255, 255, 255), Offset = 1 } } }, BorderThickness = new Thickness(1), IsHitTestVisible = false });   // borde de cristal
 
         SetSaved(false);
         SetVolume(80);
