@@ -2783,6 +2783,7 @@ public sealed partial class MainWindow : Window
         ShowYouTubeLayer(false);
         VideoLayer.Visibility = Visibility.Collapsed;
         NowSheet.Visibility = Visibility.Visible;
+        SetKaraoke(true);   // la letra al lado de la portada desde el principio; «Letra» la esconde y deja «A continuación»
         FxUpdate();
     }
 

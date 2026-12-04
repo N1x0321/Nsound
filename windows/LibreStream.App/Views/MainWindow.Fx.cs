@@ -12,7 +12,7 @@ namespace LibreStream.App;
 /// </summary>
 public sealed partial class MainWindow
 {
-    private const int RingCount = 72, LedCols = 16, LedRows = 8;
+    private const int RingCount = 72, LedCols = 32, LedRows = 8;
     private readonly DispatcherTimer _fxTimer = new() { Interval = TimeSpan.FromMilliseconds(33) };
     private readonly Line[] _ring = new Line[RingCount];
     private readonly Rectangle[,] _led = new Rectangle[LedCols, LedRows];
@@ -53,9 +53,9 @@ public sealed partial class MainWindow
         for (var j = 0; j < LedRows; j++)
         {
             var k = j / (double)(LedRows - 1);   // de abajo (acento) a arriba (segundo color)
-            _ledOn[j].Color = Windows.UI.Color.FromArgb(0xB4, Lerp(accent.R, second.R, k), Lerp(accent.G, second.G, k), Lerp(accent.B, second.B, k));
+            _ledOn[j].Color = Windows.UI.Color.FromArgb(0x55, Lerp(accent.R, second.R, k), Lerp(accent.G, second.G, k), Lerp(accent.B, second.B, k));
         }
-        _ledOff.Color = Windows.UI.Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF);
+        _ledOff.Color = Windows.UI.Color.FromArgb(0x0A, 0xFF, 0xFF, 0xFF);
     }
 
     /// <summary>Enciende o apaga el fondo según el ajuste y si suena algo.</summary>
@@ -115,9 +115,9 @@ public sealed partial class MainWindow
             }
             return;
         }
-        // Ecualizador LED: columnas que suben rápido y bajan despacio, dentro de la parte baja de la portada
-        double gap = cs * 0.014, colW = (cs * 0.84 - gap * (LedCols - 1)) / LedCols, x0 = cl + cs * 0.08;
-        double rowH = cs * 0.34 / LedRows, yBottom = ct + cs * 0.93;
+        // Ecualizador LED de fondo: ocupa todo el ancho, pegado abajo y por encima de la barra, detrás de la portada y el texto
+        double gap = w * 0.004, colW = (w * 0.94 - gap * (LedCols - 1)) / LedCols, x0 = w * 0.03;
+        double rowH = h * 0.17 / LedRows, yBottom = h - 92;
         for (var i = 0; i < LedCols; i++)
         {
             var band = Math.Min(3, i * 4 / LedCols);
