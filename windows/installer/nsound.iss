@@ -244,6 +244,66 @@ begin
   WizardForm.ReadyMemo.Font.Color := NeonTexto;
 end;
 
+function PostMessage(hWnd: HWND; Msg: UINT; wParam: Longint; lParam: Longint): BOOL;
+  external 'PostMessageW@user32.dll stdcall';
+
+var
+  BtnSiguiente, BtnAtras, BtnCancelar: TPanel;
+
+// Los botones del asistente son del sistema y no se pueden recolorear: se dibujan encima otros propios
+// y, al pulsarlos, se pulsa el botón de verdad (así sigue funcionando todo igual).
+procedure ClicSiguiente(Sender: TObject);
+begin
+  if WizardForm.NextButton.Enabled then PostMessage(WizardForm.NextButton.Handle, $00F5, 0, 0);
+end;
+
+procedure ClicAtras(Sender: TObject);
+begin
+  if WizardForm.BackButton.Enabled then PostMessage(WizardForm.BackButton.Handle, $00F5, 0, 0);
+end;
+
+procedure ClicCancelar(Sender: TObject);
+begin
+  if WizardForm.CancelButton.Enabled then PostMessage(WizardForm.CancelButton.Handle, $00F5, 0, 0);
+end;
+
+function CrearBoton(Origen: TNewButton; Principal: Boolean; Clic: TNotifyEvent): TPanel;
+begin
+  Result := TPanel.Create(WizardForm);
+  Result.Parent := WizardForm;
+  Result.BevelOuter := bvNone;
+  Result.ParentBackground := False;
+  Result.Cursor := crHand;
+  Result.Font.Size := 9;
+  Result.Font.Style := [fsBold];
+  Result.OnClick := Clic;
+  if Principal then Result.Color := NeonRojo else Result.Color := NeonPanel;
+  if Principal then Result.Font.Color := $FFFFFF else Result.Font.Color := NeonTexto;
+  Result.SetBounds(Origen.Left, Origen.Top, Origen.Width, Origen.Height);
+  Result.BringToFront;
+end;
+
+procedure Sincronizar(B: TPanel; Origen: TNewButton);
+var
+  T: String;
+begin
+  T := Origen.Caption;
+  StringChange(T, '&', '');
+  StringChange(T, '<', '');
+  StringChange(T, '>', '');
+  B.Caption := Trim(T);
+  B.Visible := Origen.Visible;
+  B.SetBounds(Origen.Left, Origen.Top, Origen.Width, Origen.Height);
+  if Origen.Enabled then B.Cursor := crHand else B.Cursor := crDefault;
+end;
+
+procedure SincronizarBotones;
+begin
+  Sincronizar(BtnSiguiente, WizardForm.NextButton);
+  Sincronizar(BtnAtras, WizardForm.BackButton);
+  Sincronizar(BtnCancelar, WizardForm.CancelButton);
+end;
+
 // En modo claro se cambian las imágenes por las claras
 procedure ImagenesClaras;
 begin
@@ -347,12 +407,21 @@ begin
   Paleta;
   TemaNeon;
   ImagenesClaras;
+  BtnSiguiente := CrearBoton(WizardForm.NextButton, True, @ClicSiguiente);
+  BtnAtras := CrearBoton(WizardForm.BackButton, False, @ClicAtras);
+  BtnCancelar := CrearBoton(WizardForm.CancelButton, False, @ClicCancelar);
+  SincronizarBotones;
   CrearNovedades;
   CrearAnuncios;
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
 end;
 
 // Si falta WebView2 se descarga al pulsar «Instalar» (en una instalación silenciosa también se pasa por aquí)
+procedure CurPageChanged(CurPageID: Integer);
+begin
+  SincronizarBotones;
+end;
+
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
