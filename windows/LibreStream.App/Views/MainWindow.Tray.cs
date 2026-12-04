@@ -5,7 +5,7 @@ namespace LibreStream.App;
 
 /// <summary>
 /// «Seguir en segundo plano al cerrar»: la X esconde la ventana, la música sigue y Nsound queda como icono junto al reloj.
-/// Para cerrarlo del todo, clic derecho en el icono → «Salir de Nsound». Viene desactivado.
+/// Para cerrarlo del todo, clic derecho en el icono → «Salir». Viene activado; con el ajuste apagado, la X cierra del todo.
 /// </summary>
 public sealed partial class MainWindow
 {
@@ -60,8 +60,16 @@ public sealed partial class MainWindow
     private void ExitApp()
     {
         _exiting = true;
-        Close();
-        Application.Current.Exit();
+        try
+        {
+            Safe("Parar la música", () =>
+            {
+                if (_mode == Mode.YouTube) RunPlayerScript("cmd('pause')");
+                _player.Player.Pause();
+            });
+            Close();
+        }
+        finally { Application.Current.Exit(); }   // pase lo que pase, el proceso termina (no queda oculto y sin salida)
     }
 
     private void Tray_Toggled(object sender, RoutedEventArgs e)
@@ -71,6 +79,6 @@ public sealed partial class MainWindow
         ScheduleSave();
         Safe("Icono junto al reloj", ApplyTraySetting);
         var failed = TrayToggle.IsOn && _tray?.Shown != true;
-        ShowToast("", failed ? "No se pudo poner el icono junto al reloj" : TrayToggle.IsOn ? "Al cerrar, Nsound seguirá junto al reloj" : "Al cerrar, Nsound se apagará");
+        ShowToast("", failed ? "No se pudo poner el icono junto al reloj" : TrayToggle.IsOn ? "Al cerrar, Nsound seguirá en segundo plano" : "Al cerrar, Nsound se apagará");
     }
 }

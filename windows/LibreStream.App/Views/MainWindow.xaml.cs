@@ -1660,6 +1660,8 @@ public sealed partial class MainWindow : Window
             () => Safe("Mini: guardar", () => Save_Click(this, null!)),
             Root.RequestedTheme, _analyzer.Running);
         _mini.Closed += (_, _) => _mini = null;
+        _mini.VolumeChanged += v => Safe("Mini: volumen", () => Volume.Value = v);   // reutiliza el control de volumen de la ventana principal
+        _mini.SetVolume(Volume.Value);
         SyncMini();
         _mini.SetProgress(TimeSpan.FromSeconds(Math.Max(0, Progress.Value)), TimeSpan.FromSeconds(Math.Max(1, Progress.Maximum)));
         _mini.Activate();
@@ -3169,6 +3171,7 @@ public sealed partial class MainWindow : Window
     {
         if (_player is null) return;
         _player.Volume = e.NewValue / 100;
+        _mini?.SetVolume(e.NewValue);
         RunPlayerScript($"cmd('volume', {e.NewValue.ToString("0", CultureInfo.InvariantCulture)})");
         _settings.Current.Volume = e.NewValue;
         ScheduleSave();

@@ -40,17 +40,22 @@ public class SettingsDownloadsTests
     }
 
     [Fact]
-    public void KeepingInTheTrayIsOffUntilAskedAndIsRemembered()
+    public void KeepingInTheTrayIsOnByDefaultAndAnExplicitOffIsRemembered()
     {
         var dir = TempDir();
         try
         {
             var store = new SettingsStore(dir);
-            Assert.False(store.Current.KeepInTray);
+            Assert.True(store.Current.KeepInTray);   // sin archivo: activado
+            store.Current.KeepInTray = false;
+            store.Save();
+            Assert.False(new SettingsStore(dir).Current.KeepInTray);   // quien lo apagó lo conserva
             store.Current.KeepInTray = true;
             store.Save();
             Assert.True(new SettingsStore(dir).Current.KeepInTray);
-            File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "volume": 50 }""");   // ajustes de una versión anterior
+            File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "volume": 50 }""");   // ajustes de una versión anterior sin ese valor
+            Assert.True(new SettingsStore(dir).Current.KeepInTray);
+            File.WriteAllText(Path.Combine(dir, "settings.json"), """{ "volume": 50, "keepInTray": false }""");
             Assert.False(new SettingsStore(dir).Current.KeepInTray);
         }
         finally { Directory.Delete(dir, true); }
