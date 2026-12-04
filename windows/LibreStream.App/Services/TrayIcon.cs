@@ -128,7 +128,7 @@ internal sealed class TrayIcon : IDisposable
             AppendMenu(menu, _hasItem ? Normal : Disabled, CmdPrev, "Anterior");
             AppendMenu(menu, _hasItem ? Normal : Disabled, CmdNext, "Siguiente");
             AppendMenu(menu, Separator, 0, null);
-            AppendMenu(menu, Normal, CmdExit, "Salir de Nsound");
+            AppendMenu(menu, Normal, CmdExit, "Salir");
             SetMenuDefaultItem(menu, CmdOpen, 0);
             SetForegroundWindow(_hwnd);   // sin esto el menú no se cierra al pulsar fuera
             var chosen = TrackPopupMenuEx(menu, 0x0100 /* RETURNCMD */ | 0x0002 /* RIGHTBUTTON */ | 0x0080 /* NONOTIFY */, x, y, _hwnd, IntPtr.Zero);
