@@ -85,13 +85,17 @@ english.WebView2Missing=Nsound needs the free "Microsoft Edge WebView2 Runtime" 
 spanish.NewsTitle=Novedades de Nsound
 spanish.NewsDesc=Lo más nuevo, antes de instalar
 spanish.News1H=Estilos que se adaptan
-spanish.News1=Colores claros u oscuros según tu equipo, con el nuevo estilo Azul, y el logo que cambia con ellos.
+spanish.News1=Colores claros u oscuros según tu equipo, con el nuevo estilo Azul y el logo que cambia con ellos.
 spanish.News2H=Álbumes y radios con lista
 spanish.News2=Abre un álbum o una radio y elige tú la canción, o ponlo todo en aleatorio.
 spanish.News3H=Cola con fotos y menú
-spanish.News3=Cada canción con su portada y opciones: reproducir ahora, a continuación, subir, bajar o quitar.
-spanish.News4H=Y como siempre
-spanish.News4=Sin cuentas ni suscripciones, con ecualizador, letras sincronizadas y reproducción en segundo plano.
+spanish.News3=Cada canción con su portada y opciones: ahora, a continuación, subir, bajar o quitar.
+spanish.News4H=Letras y ecualizador
+spanish.News4=Sigue la letra sincronizada y ajusta los graves y los agudos a tu gusto.
+spanish.News5H=Se actualiza sola
+spanish.News5=Cuando haya una versión nueva se instala encima, sin tocar tu biblioteca.
+spanish.News6H=Sin cuentas ni suscripciones
+spanish.News6=Música y vídeos gratis, con reproducción en segundo plano.
 spanish.Ad1H=Ecualizador a tu gusto
 spanish.Ad1=Ajusta los graves y los agudos o elige uno de los ajustes listos.
 spanish.Ad2H=Letras sincronizadas
@@ -105,9 +109,13 @@ english.News1=Light or dark colors to match your device, with the new Blue style
 english.News2H=Albums and radios with a list
 english.News2=Open an album or a radio and pick the song yourself, or shuffle it all.
 english.News3H=Queue with covers and a menu
-english.News3=Every song with its cover and options: play now, play next, move up, move down or remove.
-english.News4H=And as always
-english.News4=No accounts or subscriptions, with equalizer, synced lyrics and background playback.
+english.News3=Every song with its cover and options: play now, next, move up, move down or remove.
+english.News4H=Lyrics and equalizer
+english.News4=Follow the synced lyrics and tune the bass and treble your way.
+english.News5H=Updates itself
+english.News5=A new version installs over the old one and never touches your library.
+english.News6H=No accounts or subscriptions
+english.News6=Free music and videos, with background playback.
 english.Ad1H=Equalizer your way
 english.Ad1=Tune the bass and treble or pick a ready-made preset.
 english.Ad2H=Synced lyrics
@@ -120,6 +128,8 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "img\lado-claro.bmp"; Flags: dontcopy
+Source: "img\pequena-claro.bmp"; Flags: dontcopy
 
 [Icons]
 Name: "{autoprograms}\Nsound"; Filename: "{app}\Nsound.exe"
@@ -159,12 +169,36 @@ begin
   Result := HasWebView2Version(HKLM32, 'SOFTWARE\' + WebView2Client) or HasWebView2Version(HKCU, 'Software\' + WebView2Client);
 end;
 
-const
-  NeonFondo = $1C1014;     // #14101C (los colores van en orden BGR)
-  NeonTexto = $F5F0EE;
-  NeonSuave = $D6C4BC;
-  NeonRojo = $4D2AFF;      // #FF2A4D
-  NeonAzul = $F6823B;      // #3B82F6
+var
+  NeonFondo, NeonTexto, NeonSuave, NeonRojo, NeonPanel, NeonCampo: TColor;
+  ModoClaro: Boolean;
+  AdHead, AdBody: TNewStaticText;
+  AdShown: Integer;
+
+// El instalador sigue el modo de Windows: claro u oscuro (los colores van en orden BGR)
+procedure Paleta;
+var
+  V: Cardinal;
+begin
+  ModoClaro := RegQueryDWordValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Themes\Personalize', 'AppsUseLightTheme', V) and (V = 1);
+  if ModoClaro then
+  begin
+    NeonFondo := $FAF6F5;   // #F5F6FA
+    NeonTexto := $26180F;   // #0F1826
+    NeonSuave := $64504A;   // #4A5064
+    NeonRojo := $EB6325;    // #2563EB (azul de la app en modo claro)
+    NeonPanel := $F2E8E4;   // #E4E8F2
+    NeonCampo := $FFFFFF;
+  end else
+  begin
+    NeonFondo := $1C1A16;   // #161A1C gris grafito
+    NeonTexto := $F5F0EE;
+    NeonSuave := $D6C4BC;
+    NeonRojo := $4D2AFF;    // #FF2A4D (rojo de la app)
+    NeonPanel := $2E2A26;   // #262A2E
+    NeonCampo := $38322C;
+  end;
+end;
 
 procedure Pintar(L: TNewStaticText; C: TColor);
 begin
@@ -200,33 +234,65 @@ begin
   Pintar(WizardForm.FinishedLabel, NeonSuave);
   WizardForm.WelcomeLabel1.Font.Size := 18;
   WizardForm.FinishedHeadingLabel.Font.Size := 18;
-  WizardForm.DirEdit.Color := $301A22;
+  WizardForm.DirEdit.Color := NeonCampo;
   WizardForm.DirEdit.Font.Color := NeonTexto;
   WizardForm.TasksList.Color := NeonFondo;
   WizardForm.TasksList.Font.Color := NeonTexto;
   WizardForm.RunList.Color := NeonFondo;
   WizardForm.RunList.Font.Color := NeonTexto;
-  WizardForm.ReadyMemo.Color := $301A22;
+  WizardForm.ReadyMemo.Color := NeonCampo;
   WizardForm.ReadyMemo.Font.Color := NeonTexto;
 end;
 
-var
-  AdHead, AdBody: TNewStaticText;
-  AdShown: Integer;
-
-procedure Etiqueta(Page: TWizardPage; Top: Integer; const Head, Body: String);
-var
-  H, B: TNewStaticText;
+// En modo claro se cambian las imágenes por las claras
+procedure ImagenesClaras;
 begin
+  if not ModoClaro then Exit;
+  ExtractTemporaryFile('lado-claro.bmp');
+  ExtractTemporaryFile('pequena-claro.bmp');
+  WizardForm.WizardBitmapImage.Stretch := True;
+  WizardForm.WizardBitmapImage.Bitmap.LoadFromFile(ExpandConstant('{tmp}\lado-claro.bmp'));
+  WizardForm.WizardBitmapImage2.Stretch := True;
+  WizardForm.WizardBitmapImage2.Bitmap.LoadFromFile(ExpandConstant('{tmp}\lado-claro.bmp'));
+  WizardForm.WizardSmallBitmapImage.Stretch := True;
+  WizardForm.WizardSmallBitmapImage.Bitmap.LoadFromFile(ExpandConstant('{tmp}\pequena-claro.bmp'));
+end;
+
+// Tarjeta de novedad: una franja de color, un título y un texto corto
+procedure Tarjeta(Page: TWizardPage; Col, Fila: Integer; const Head, Body: String);
+var
+  P, Barra: TPanel;
+  H, B: TNewStaticText;
+  Ancho, Alto, Hueco, X, Y: Integer;
+begin
+  Hueco := ScaleX(8);
+  Ancho := (Page.SurfaceWidth - Hueco) div 2;
+  Alto := (Page.SurfaceHeight - 2 * Hueco) div 3;
+  X := Col * (Ancho + Hueco);
+  Y := Fila * (Alto + Hueco);
+  P := TPanel.Create(Page);
+  P.Parent := Page.Surface;
+  P.BevelOuter := bvNone;
+  P.ParentBackground := False;
+  P.Color := NeonPanel;
+  P.SetBounds(X, Y, Ancho, Alto);
+  Barra := TPanel.Create(Page);
+  Barra.Parent := P;
+  Barra.BevelOuter := bvNone;
+  Barra.ParentBackground := False;
+  Barra.Color := NeonRojo;
+  Barra.SetBounds(0, 0, ScaleX(4), Alto);
   H := TNewStaticText.Create(Page);
-  H.Parent := Page.Surface;
-  H.Left := 0; H.Top := Top; H.Width := Page.SurfaceWidth;
+  H.Parent := P;
+  H.SetBounds(ScaleX(14), ScaleY(5), Ancho - ScaleX(22), ScaleY(18));
   H.Caption := Head;
-  H.Font.Style := [fsBold]; H.Font.Size := 11; H.Font.Color := NeonRojo;
+  H.Font.Style := [fsBold];
+  H.Font.Color := NeonTexto;
   B := TNewStaticText.Create(Page);
-  B.Parent := Page.Surface;
-  B.Left := 0; B.Top := Top + 22; B.Width := Page.SurfaceWidth;
-  B.AutoSize := False; B.WordWrap := True; B.Height := 34;
+  B.Parent := P;
+  B.AutoSize := False;
+  B.WordWrap := True;
+  B.SetBounds(ScaleX(14), ScaleY(24), Ancho - ScaleX(22), Alto - ScaleY(28));
   B.Caption := Body;
   B.Font.Color := NeonSuave;
 end;
@@ -237,10 +303,12 @@ var
 begin
   Page := CreateCustomPage(wpWelcome, CustomMessage('NewsTitle'), CustomMessage('NewsDesc'));
   Page.Surface.Color := NeonFondo;
-  Etiqueta(Page, 0, CustomMessage('News1H'), CustomMessage('News1'));
-  Etiqueta(Page, 70, CustomMessage('News2H'), CustomMessage('News2'));
-  Etiqueta(Page, 140, CustomMessage('News3H'), CustomMessage('News3'));
-  Etiqueta(Page, 210, CustomMessage('News4H'), CustomMessage('News4'));
+  Tarjeta(Page, 0, 0, CustomMessage('News1H'), CustomMessage('News1'));
+  Tarjeta(Page, 1, 0, CustomMessage('News2H'), CustomMessage('News2'));
+  Tarjeta(Page, 0, 1, CustomMessage('News3H'), CustomMessage('News3'));
+  Tarjeta(Page, 1, 1, CustomMessage('News4H'), CustomMessage('News4'));
+  Tarjeta(Page, 0, 2, CustomMessage('News5H'), CustomMessage('News5'));
+  Tarjeta(Page, 1, 2, CustomMessage('News6H'), CustomMessage('News6'));
 end;
 
 // Anuncios mientras se instala: cambian según avanza la barra
@@ -276,7 +344,9 @@ end;
 
 procedure InitializeWizard;
 begin
+  Paleta;
   TemaNeon;
+  ImagenesClaras;
   CrearNovedades;
   CrearAnuncios;
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
