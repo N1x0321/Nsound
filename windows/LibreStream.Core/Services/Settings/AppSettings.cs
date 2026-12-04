@@ -23,6 +23,10 @@ public sealed class AppSettings
     /// <summary>Windows: al cerrar la ventana, seguir en segundo plano con un icono junto al reloj. Activado por defecto;
     /// quien lo tenga guardado como desactivado lo conserva (si el ajuste no está en el archivo, vale true).</summary>
     public bool KeepInTray { get; set; } = true;
+    /// <summary>Fondo animado que reacciona a la música: «led» (ecualizador LED), «espectro» (espectro circular) o «ninguno».</summary>
+    public string Visual { get; set; } = "led";
+    /// <summary>La letra aparece al lado de la portada al abrir la pantalla de la canción; el botón «Letra» la quita o la pone y se recuerda.</summary>
+    public bool LyricsBeside { get; set; } = true;
     /// <summary>Color elegido por el usuario («#RRGGBB») para el estilo «Tu color».</summary>
     public string? CustomAccent { get; set; }
 
@@ -38,6 +42,8 @@ public sealed class AppSettings
             EqPreset = EqPresets.Custom;
         if (string.IsNullOrWhiteSpace(DownloadFolder)) DownloadFolder = null;
         if (Repeat is not (QueueOps.RepeatOff or QueueOps.RepeatAll or QueueOps.RepeatOne)) Repeat = QueueOps.RepeatOff;
+        if (Visual == "ola") Visual = "led";   // la ola con color se cambió por el ecualizador LED
+        if (Visual is not ("led" or "espectro" or "ninguno")) Visual = "led";
         CustomAccent = Themes.NormalizeHex(CustomAccent);
         if (Look == Themes.CustomId ? CustomAccent is null : Themes.All.All(t => t.Id != Look)) Look = Themes.Default;
     }

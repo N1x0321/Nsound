@@ -24,7 +24,7 @@
       "url": "",
       "level": "info"
     },
-    "downloadsPaused": true,
+    "downloadsPaused": false,
     "pausedText": "Renovacion",
     "sections": {
       "proyectos": true,
