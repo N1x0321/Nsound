@@ -89,6 +89,20 @@ input[type=password], input[type=search] { width: 100%; min-height: 44px; paddin
 .ev .m { font-size: 13px; color: var(--mut); }
 .more { display: flex; justify-content: center; margin-top: 20px; }
 
+/* Capturas */
+.cv { margin-bottom: 16px; }
+.cv .h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-bottom: 8px; }
+.cv h2 { margin: 0; }
+.cv .d { color: var(--mut); font-size: 13px; }
+.cv h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--ac); margin: 14px 0 4px; }
+.cv ul { margin: 0; padding-left: 20px; color: var(--mut); }
+.cv li { margin: 3px 0; }
+.shots { display: flex; flex-wrap: wrap; gap: 12px; margin: 4px 0 8px; }
+.shots figure { margin: 0; flex: 0 0 auto; width: 150px; }
+.shots figure.wide { width: min(100%, 420px); }
+.shots img { width: 100%; height: auto; display: block; border-radius: 12px; border: 1px solid var(--line); background: var(--card2); min-height: 80px; }
+.shots figcaption { color: var(--mut); font-size: 12px; margin-top: 4px; }
+
 /* Versiones */
 .rel { margin-bottom: 16px; }
 .rel .h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; margin-bottom: 8px; }
@@ -138,6 +152,7 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
     <button role="tab" aria-selected="true" data-v="resumen">Resumen</button>
     <button role="tab" aria-selected="false" data-v="historial">Historial</button>
     <button role="tab" aria-selected="false" data-v="versiones">Versiones</button>
+    <button role="tab" aria-selected="false" data-v="capturas">Capturas</button>
     <button role="tab" aria-selected="false" data-v="apps">Apps</button>
     <button role="tab" aria-selected="false" data-v="web">Web</button>
   </nav>
@@ -207,6 +222,13 @@ td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; padding-left
   </section>
 
   <!-- Apps: lo que leen Windows, Android, iPhone, Mac y la demo -->
+  <!-- Capturas por versión (los datos están en un repositorio privado) -->
+  <section id="v-capturas" hidden>
+    <h1>Capturas</h1>
+    <p class="lead">Cómo se veía la app en cada versión y qué cambió, con la imagen junto a su texto.</p>
+    <div id="capBox"><div class="sk"></div><div class="sk"></div><div class="sk" style="width:60%"></div></div>
+  </section>
+
   <section id="v-apps" hidden>
     <h1>Apps</h1>
     <p class="lead">Lo que publiques aquí llega a todas las apps (Windows, Android, iPhone, Mac y la demo) en unos minutos, sin sacar una versión nueva.</p>
@@ -293,7 +315,7 @@ function showApp(me) {
 }
 function showLogin(msg) {
   token = null;
-  for (const id of ['resumen', 'historial', 'versiones', 'apps', 'web']) $('#v-' + id).hidden = true;
+  for (const id of ['resumen', 'historial', 'versiones', 'capturas', 'apps', 'web']) $('#v-' + id).hidden = true;
   $('#tabs').hidden = true; $('#me').hidden = true; $('#v-login').hidden = false;
   $('#lerr').textContent = msg || '';
 }
@@ -313,8 +335,50 @@ $('#loginf').addEventListener('submit', async ev => {
 });
 $('#out').addEventListener('click', () => { store.clear(); for (const k in cache) delete cache[k]; showLogin(); history.replaceState(null, '', location.pathname); });
 
+/* Capturas: los datos viven en un repositorio privado y se leen con el token */
+const PRIV = 'N1x0321/Nsound-privado';
+async function privRaw(path) {
+  const r = await fetch(API + '/repos/' + PRIV + '/contents/' + path, { headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github.raw+json', 'X-GitHub-Api-Version': '2022-11-28' }, cache: 'no-store' });
+  if (!r.ok) throw new ApiError(r.status, '');
+  return r;
+}
+async function loadCapturas() {
+  const box = $('#capBox');
+  if (box.dataset.done) return;
+  let rows;
+  try { rows = await (await privRaw('historial.json')).json(); }
+  catch (e) {
+    if (e instanceof ApiError && e.status === 404) { box.textContent = 'Tu token no llega a N1x0321/Nsound-privado. Añade ese repositorio al token con permiso de lectura de «Contents».'; return; }
+    throw e;
+  }
+  box.textContent = '';
+  const li = (ul, items) => { for (const t of items) { const l = document.createElement('li'); l.textContent = t; ul.append(l); } };
+  for (const v of rows) {
+    const c = document.createElement('div'); c.className = 'card cv';
+    const h = document.createElement('div'); h.className = 'h';
+    const t = document.createElement('h2'); t.textContent = v.name;
+    const d = document.createElement('span'); d.className = 'd'; d.textContent = v.date || '';
+    h.append(t, d); c.append(h);
+    if (v.imgs.length) {
+      const sh = document.createElement('div'); sh.className = 'shots';
+      for (const im of v.imgs) {
+        const f = document.createElement('figure'); if (im.wide) f.className = 'wide';
+        const i = document.createElement('img'); i.alt = im.cap; i.loading = 'lazy';
+        privRaw('img/' + im.f).then(r => r.blob()).then(b => { i.src = URL.createObjectURL(b); }).catch(() => { i.alt = 'No se pudo cargar la imagen'; });
+        const fc = document.createElement('figcaption'); fc.textContent = im.cap;
+        f.append(i, fc); sh.append(f);
+      }
+      c.append(sh);
+    }
+    const a = document.createElement('h3'); a.textContent = 'App'; const ua = document.createElement('ul'); li(ua, v.app.length ? v.app : ['Cambios menores y arreglos.']); c.append(a, ua);
+    if (v.web.length) { const w = document.createElement('h3'); w.textContent = 'Web'; const uw = document.createElement('ul'); li(uw, v.web); c.append(w, uw); }
+    box.append(c);
+  }
+  box.dataset.done = '1';
+}
+
 /* Navegación */
-const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones, apps: loadVivo, web: loadVivo };
+const VIEWS = { resumen: loadResumen, historial: loadHistorial, versiones: loadVersiones, capturas: loadCapturas, apps: loadVivo, web: loadVivo };
 function go(v) {
   if (v === 'vivo') v = 'apps';   // enlaces guardados de antes
   if (!VIEWS[v]) v = 'resumen';
