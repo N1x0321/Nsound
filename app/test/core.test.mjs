@@ -801,3 +801,17 @@ test('segundo plano: el aviso de batería sale una vez y solo si sigue restringi
   await free.panel.hint();
   assert.deepEqual(free.toasts, []);
 });
+
+test('tutorial: solo es primera vez si nunca se guardaron ajustes, y se recuerda que se vio', () => {
+  const st = fakeStorage({});
+  const a = LS.createStores(st);
+  assert.equal(a.firstRun, true);
+  assert.equal(a.settings.get().tour, false);
+  a.settings.set({ tour: true });
+  const b = LS.createStores(st);
+  assert.equal(b.firstRun, false);
+  assert.equal(b.settings.get().tour, true);
+  // quien ya tenía ajustes de antes no es «primera vez»
+  assert.equal(LS.createStores(fakeStorage({ 'ls.settings': '{"volume":50}' })).firstRun, false);
+  assert.equal(LS.normalizeSettings({ tour: 'sí' }).tour, false);
+});

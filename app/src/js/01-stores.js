@@ -28,7 +28,7 @@ var LS = globalThis.LS = globalThis.LS || {};
     if (preset !== LS.EQ_CUSTOM && !(preset in LS.EQ_PRESETS)) preset = LS.EQ_CUSTOM;
     // eqRev 2: ecualizador reparado. Quien lo dejó encendido en la versión antigua (la que calentaba) empieza con él apagado
     return { eqEnabled: s.eqRev === 2 && !!s.eqEnabled, eqRev: 2, eqPreset: preset, eqBands: bands, adBlock: s.adBlock !== false, reactive: s.reactive !== false, volume, look: LS.LOOKS.some((l) => l[0] === s.look) ? s.look : 'nsound',
-      logo: ['auto', 'oscuro', 'claro'].includes(s.logo) ? s.logo : 'auto', repeat: ['off', 'all', 'one'].includes(s.repeat) ? s.repeat : 'off', shuffle: s.shuffle === true, radio: s.radio !== false };
+      logo: ['auto', 'oscuro', 'claro'].includes(s.logo) ? s.logo : 'auto', repeat: ['off', 'all', 'one'].includes(s.repeat) ? s.repeat : 'off', shuffle: s.shuffle === true, radio: s.radio !== false, tour: s.tour === true };
   };
 
   /**
@@ -72,7 +72,9 @@ var LS = globalThis.LS = globalThis.LS || {};
     let playlists = read(storage, 'playlists', []).filter((p) => p && p.id && Array.isArray(p.items));
     let downloads = read(storage, 'downloads', []).filter((d) => d && d.id && d.url);
 
+    const firstRun = read(storage, 'settings', null) === null;   // nunca se guardaron ajustes: es la primera vez
     return {
+      firstRun,
       settings: {
         get: () => settings,
         set(patch) { settings = LS.normalizeSettings(Object.assign({}, settings, patch)); write(storage, 'settings', settings); return settings; },
