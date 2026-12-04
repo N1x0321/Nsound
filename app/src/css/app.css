@@ -223,6 +223,16 @@ body:not(.has-track) #bar .prog, body:not(.has-track) #bar .extra { display: non
 .imp button.primary { background: var(--text); color: var(--bg); font-weight: 600; margin-top: 8px; }
 .imp-btns button[disabled] { opacity: .5; }
 
+/* Tutorial de primera vez */
+.tour-box { text-align: center; }
+.tour-step { margin: 0 0 6px; color: var(--muted); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.tour-box .imp-sub { font-size: 15px; line-height: 1.5; }
+.tour-dots { display: flex; justify-content: center; gap: 6px; margin: 4px 0 18px; }
+.tour-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
+.tour-dots span.on { width: 20px; border-radius: 4px; background: var(--text); }
+.tour .imp-btns button { min-height: 44px; background: var(--surface2); }
+.tour .imp-btns button.primary { background: var(--text); color: var(--bg); font-weight: 600; margin-top: 0; }
+
 /* Cola */
 .q-list { list-style: none; margin: 0 0 12px; padding: 0; max-height: 50vh; overflow: auto; }
 .q-list li { display: flex; gap: 6px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }

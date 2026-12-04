@@ -882,6 +882,50 @@
       <p class="note">Hay una <a href="https://n1x0321.github.io/Nsound/guia/" target="_blank" rel="noopener">guía en 3D</a> que enseña cada pantalla.</p></section>`;
   }
 
+  // ---------- Tutorial de primera vez ----------
+  const TOUR = [
+    ['Bienvenido a Nsound', 'Música y vídeos gratis, sin cuentas ni suscripciones. Te enseño lo básico en medio minuto; puedes saltarlo y volver a verlo desde Ajustes.'],
+    ['Busca lo que quieras', 'Escribe una canción, un artista o un vídeo en la barra de arriba. Con «Todo», «Música» y «Vídeos» eliges qué ver; en «Música» todo suena solo como audio.'],
+    ['Pon algo a sonar', 'Toca una canción y empieza. La barra de abajo la controla; tócala para abrir «Reproduciendo», con letra, cola y radio automática cuando se acaba la lista.'],
+    ['Guarda lo que te gusta', 'Con el botón + guardas canciones en tu biblioteca y creas listas. También puedes importar las de YouTube, Spotify, Deezer, Apple Music o SoundCloud, y exportarlas cuando quieras.'],
+    ['Hazla tuya', 'En Ajustes eliges el estilo y el color, y ahí está el ecualizador. «Hecho para ti» y «Semana» se llenan con lo que escuchas. ¡Disfruta!'],
+  ];
+  function openTour() {
+    if ($('#tour')) return;
+    let i = 0;
+    const prev = document.activeElement;
+    const box = document.createElement('div');
+    box.id = 'tour'; box.className = 'imp tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'tourT');
+    const close = (done) => {
+      document.removeEventListener('keydown', onKey, true);
+      box.remove();
+      if (done) store.settings.set({ tour: true });
+      if (prev && prev.focus) prev.focus();
+    };
+    const paint = () => {
+      const [t, p] = TOUR[i], last = i === TOUR.length - 1;
+      box.innerHTML = `<div class="imp-box tour-box">
+        <p class="tour-step">${i + 1} de ${TOUR.length}</p>
+        <h2 id="tourT">${esc(t)}</h2><p class="imp-sub">${esc(p)}</p>
+        <div class="tour-dots" aria-hidden="true">${TOUR.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>
+        <div class="imp-btns">${last ? '' : '<button data-t="skip">Saltar</button>'}${i > 0 ? '<button data-t="back">Atrás</button>' : ''}<button class="primary" data-t="next">${last ? 'Empezar' : 'Siguiente'}</button></div></div>`;
+      const go = box.querySelector('[data-t="next"]'); if (go) go.focus();
+    };
+    const step = (d) => { if (i + d >= TOUR.length) return close(true); i = Math.max(0, i + d); paint(); };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(true); }
+      else if (e.key === 'ArrowRight') step(1);
+      else if (e.key === 'ArrowLeft') step(-1);
+    };
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-t]');
+      if (b) { if (b.dataset.t === 'skip') close(true); else step(b.dataset.t === 'back' ? -1 : 1); }
+    });
+    document.addEventListener('keydown', onKey, true);
+    document.body.appendChild(box);
+    paint();
+  }
+
   // ---------- Ajustes ----------
   function renderSettings(v) {
     const s = store.settings.get();
@@ -913,6 +957,7 @@
         <div class="row-actions"><button class="chip" data-act="bgcopy" id="bgCopy" style="display:none">Copiar informe</button></div>
         <p class="note">Muchos móviles (Oppo, Xiaomi, Vivo, Huawei, a veces Samsung) cierran las apps en segundo plano aunque suene música. Estos ajustes se lo impiden a Nsound; sin ellos el móvil puede parar la música al apagar la pantalla. Más información: <a href="https://dontkillmyapp.com" target="_blank" rel="noopener">dontkillmyapp.com</a>.</p></section>` : ''}
       ${Native.platform === 'web' ? installGuide() : ''}
+      <section class="panel"><h2>Tutorial</h2><p class="note">Un repaso rápido de lo básico: buscar, reproducir, guardar y personalizar.</p><div class="row-actions"><button class="chip" data-act="tour">Ver el tutorial</button></div></section>
       <!-- Privacidad (bloqueo de anuncios): oculto en la interfaz; el bloqueo sigue activo por defecto -->
       <section class="panel"><h2>Acerca de</h2><p class="note">Nsound es gratuita, sin ánimo de lucro y sin suscripciones; su código es visible para uso no comercial. YouTube se reproduce con su reproductor oficial y no se descarga. Letras: LRCLIB. Plataforma: ${esc(Native.platform)}.${LS.parseVersion(appVersion) ? ` Versión ${esc(appVersion.split('+')[0])}.` : ''}</p></section>`;
     refreshEqStatus();
@@ -1710,6 +1755,7 @@
       case 'qdel': applyQueue(LS.queueRemove(S.queue, S.index, Number(d.i))); renderQueue(); break;
       case 'qclear': applyQueue(LS.queueClearUpcoming(S.queue, S.index)); renderQueue(); break;
       case 'import': openImport(); break;
+      case 'tour': openTour(); break;
       case 'export': exportLibrary(); break;
       case 'importgo': runImport(); break;
       case 'importpick': startFromFile(Number(d.i)); break;
@@ -1883,6 +1929,7 @@
   route();
   requestAnimationFrame(() => requestAnimationFrame(hideSplash));   // tras el primer pintado de la página
   startUpdates();
+  if (store.firstRun && !s0.tour) setTimeout(openTour, 2200);   // solo la primera vez de verdad, no a quien ya usaba la app
   paintBanner();
   refreshRemote();
 })();
