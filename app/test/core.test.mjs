@@ -185,6 +185,14 @@ test('ajustes: se corrigen valores fuera de rango y archivos rotos', () => {
   assert.equal(LS.createStores(fakeStorage({ 'ls.settings': '{ roto' })).settings.get().volume, 80);
 });
 
+test('ajustes: el modo ligero empieza apagado y se guarda', () => {
+  const st = fakeStorage();
+  assert.equal(LS.createStores(st).settings.get().lite, false);
+  LS.createStores(st).settings.set({ lite: true });
+  assert.equal(LS.createStores(st).settings.get().lite, true);
+  assert.equal(LS.createStores(fakeStorage({ 'ls.settings': '{"lite":"si"}' })).settings.get().lite, false);
+});
+
 test('biblioteca, listas y descargas se guardan y se recuperan', () => {
   const st = fakeStorage();
   const item = { src: 'yt', id: 'abcdefghijk', title: 'Canción', sub: 'Canal', duration: 205, thumb: 'x', extra: 'se descarta' };

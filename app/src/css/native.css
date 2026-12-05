@@ -227,3 +227,10 @@ body.fx .np { background:
 .cmore:hover { background: rgba(var(--w, 255, 255, 255), .08); color: inherit; }
 .chero .row-actions { flex-wrap: wrap; }
 .chero .row-actions button { white-space: nowrap; padding-inline: 12px; }
+
+/* Modo ligero (Ajustes > Aspecto): para móviles modestos. Lo mismo que «reducir movimiento» y además sin desenfoque,
+   sin el fondo de color fijo y sin el resplandor de «Reproduciendo», que son lo que más cuesta dibujar. */
+body.lite *, body.lite *::before, body.lite *::after { animation: none !important; transition: none !important; }
+body.lite #bar { -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+body.lite #app::before, body.lite .np-glow { display: none; }
+body.lite #main, body.lite .np.karaoke .np-lyrics { scroll-behavior: auto; }
