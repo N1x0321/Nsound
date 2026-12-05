@@ -934,11 +934,13 @@
       <section class="panel"><h2>Aspecto</h2>
         <div class="chips">${LS.LOOKS.filter((l) => l[0] !== 'auto' && !(l[0] === 'azul' && lightDev)).map(([id, name, , accent]) => `<button class="chip ${id === s.look || (id === 'nsound' && (s.look === 'auto' || (s.look === 'azul' && lightDev))) ? 'on' : ''}" data-look="${id}"><i class="dot" style="background:${id === 'nsound' && lightDev ? '#2563eb' : accent}"></i>${esc(name)}</button>`).join('')}</div>
         <p class="note">Elige el estilo: cambia colores, brillo y animaciones al momento. Todos menos Claro y Clásico pasan solos a su versión clara si tu dispositivo está en modo claro. «Clásico» es el aspecto de siempre; los demás se apagan solos si tu móvil tiene «reducir movimiento».</p><div class="chips" role="group" aria-label="Logo"><span class="note" style="align-self:center;margin:0 4px 0 0">Logo</span>${[['auto', 'Automático'], ['oscuro', 'Oscuro'], ['claro', 'Claro']].map(([id, name]) => `<button class="chip ${s.logo === id ? 'on' : ''}" data-logo="${id}">${name}</button>`).join('')}</div>
-        <label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}> Efectos que reaccionan a la música</label>
+        <label class="switch"><input type="checkbox" id="liteOn" ${s.lite ? 'checked' : ''}> Modo ligero</label>
+        <p class="note">Para móviles modestos o con poca memoria: quita animaciones, transiciones, desenfoques y el fondo de color, y apaga el ecualizador y los efectos. La música suena igual.</p>
+        <label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}${s.lite ? ' disabled' : ''}> Efectos que reaccionan a la música</label>
         <p class="note">Pulso suave en la pantalla «Reproduciendo». Con el ecualizador activo sigue el audio real. Se apaga solo con «reducir movimiento», ahorro de datos o batería baja.</p></section>
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Radio automática</label>${feat('radio') ? '' : '<p class="note"><b>En pausa un momento:</b> se está arreglando. Al acabar la lista, la música se para.</p>'}
         <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p></section>
-      ${!feat('eq') ? '<section class="panel"><h2>Ecualizador</h2><p class="note">En pausa un momento: se está arreglando. Vuelve en otra versión o más tarde.</p></section>' : LS.eqUnavailable() ? '<section class="panel"><h2>Ecualizador</h2><p class="note">No está disponible en el navegador. Sí en las apps de Windows, Android y iPhone.</p></section>' : `<section class="panel"><h2>Ecualizador</h2>
+      ${s.lite ? '<section class="panel"><h2>Ecualizador</h2><p class="note">Apagado en modo ligero. Quita el modo ligero en «Aspecto» para usarlo.</p></section>' : !feat('eq') ? '<section class="panel"><h2>Ecualizador</h2><p class="note">En pausa un momento: se está arreglando. Vuelve en otra versión o más tarde.</p></section>' : LS.eqUnavailable() ? '<section class="panel"><h2>Ecualizador</h2><p class="note">No está disponible en el navegador. Sí en las apps de Windows, Android y iPhone.</p></section>' : `<section class="panel"><h2>Ecualizador</h2>
         <label class="switch"><input type="checkbox" id="eqOn" ${s.eqEnabled ? 'checked' : ''}> Activar ecualizador</label>
         <label class="field">Ajuste <select id="eqPreset">${[...Object.keys(LS.EQ_PRESETS), LS.EQ_CUSTOM].map((n) => `<option ${n === s.eqPreset ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
         <div class="eq" id="eqBands">${s.eqBands.map((b, i) => `<label><span>${LS.EQ_LABELS[i]}</span><input type="range" min="-12" max="12" step="1" value="${b}" data-band="${i}"><output>${fmtGain(b)}</output></label>`).join('')}</div>
@@ -980,7 +982,9 @@
   }
   setInterval(() => { if (!document.hidden && S.page === 'settings') refreshEqStatus(); }, 2500);
 
-  function applyEq() { const s = store.settings.get(); Player.setEq(s.eqBands, s.eqEnabled && feat('eq')); }
+  function applyEq() { const s = store.settings.get(); Player.setEq(s.eqBands, s.eqEnabled && feat('eq') && !s.lite); }
+  // Modo ligero (móviles modestos): sin animaciones, transiciones, desenfoque, fondo de color ni efectos; ecualizador apagado
+  function applyLite() { document.body.classList.toggle('lite', !!store.settings.get().lite); }
 
   // ---------- Reproducción ----------
   function resolveLocal(it) {
@@ -1194,7 +1198,7 @@
   let fxLowBattery = false;
   if (navigator.getBattery) navigator.getBattery().then((b) => { const f = () => { fxLowBattery = !b.charging && b.level < 0.2; }; f(); b.addEventListener('levelchange', f); b.addEventListener('chargingchange', f); }).catch(() => {});
   window.addEventListener('message', (e) => { if (e.data && typeof e.data.lsLevel === 'number') { fxr.level = e.data.lsLevel; fxr.levelAt = Date.now(); } });
-  const reactiveWanted = () => store.settings.get().reactive && document.body.classList.contains('fx') && !fxReduce && !fxSaveData && !fxLowBattery
+  const reactiveWanted = () => store.settings.get().reactive && !store.settings.get().lite && document.body.classList.contains('fx') && !fxReduce && !fxSaveData && !fxLowBattery
     && !document.hidden && S.playing && S.now && $('#np').classList.contains('open');
   function reactiveReset() {
     Player.setEqLevel(false);                          // sin efecto a la vista no se mide el sonido
@@ -1809,6 +1813,7 @@
     const t = e.target;
     if (t.id === 'eqOn') { store.settings.set({ eqEnabled: t.checked }); applyEq(); refreshEqStatus(); }
     if (t.id === 'eqPreset' && LS.EQ_PRESETS[t.value]) { store.settings.set({ eqPreset: t.value, eqBands: LS.EQ_PRESETS[t.value] }); applyEq(); render(); }
+    if (t.id === 'liteOn') { store.settings.set({ lite: t.checked }); applyLite(); applyEq(); if (t.checked) reactiveReset(); else reactiveKick(); render(); }
     if (t.id === 'reactiveOn') { store.settings.set({ reactive: t.checked }); if (t.checked) reactiveKick(); }
     if (t.id === 'radioOn') { store.settings.set({ radio: t.checked }); toast(t.checked ? 'Radio automática activada' : 'Radio automática desactivada', 2200); }
     if (t.id === 'adOn') { store.settings.set({ adBlock: t.checked }); Native.call('setAdBlock', { enabled: t.checked }).catch(() => {}); }
@@ -1921,6 +1926,7 @@
     navigator.serviceWorker.register('sw.js').catch(() => { /* sin soporte: no pasa nada */ });
   }
   applyLook(s0.look);
+  applyLite();
   $('#volume').value = s0.volume;
   Player.setVolume(s0.volume);
   applyEq();
