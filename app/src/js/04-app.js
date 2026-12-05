@@ -1200,6 +1200,17 @@
   window.addEventListener('message', (e) => { if (e.data && typeof e.data.lsLevel === 'number') { fxr.level = e.data.lsLevel; fxr.levelAt = Date.now(); } });
   const reactiveWanted = () => store.settings.get().reactive && !store.settings.get().lite && document.body.classList.contains('fx') && !fxReduce && !fxSaveData && !fxLowBattery
     && !document.hidden && S.playing && S.now && $('#np').classList.contains('open');
+  const eqBars = [];                                   // barras del ecualizador de fondo (se crean la primera vez)
+  function eqPaint(ts) {
+    const box = $('#npEq'); if (!box) return;
+    if (!eqBars.length) for (let i = 0; i < 28; i++) { const b = document.createElement('i'); box.appendChild(b); eqBars.push(b); }
+    const t = ts / 1000, n = eqBars.length;
+    for (let i = 0; i < n; i++) {
+      const wob = 0.3 + 0.7 * Math.abs(Math.sin(t * (1.5 + i * 0.37) + i * 1.3));   // cada barra baila a su ritmo; los graves (izquierda) suben más
+      const v = Math.min(1, fxr.e * wob * (1.25 - 0.45 * i / n));
+      eqBars[i].style.transform = `scaleY(${(0.04 + v * 0.96).toFixed(3)})`;
+    }
+  }
   function reactiveReset() {
     Player.setEqLevel(false);                          // sin efecto a la vista no se mide el sonido
     $('#np').classList.remove('reactive');
@@ -1217,6 +1228,7 @@
       $('#np').classList.add('reactive');
       $('#npArt').style.transform = `scale(${(0.965 + fxr.e * 0.05).toFixed(3)})`;
       const g = $('#npGlow'); g.style.opacity = (0.3 + fxr.e * 0.55).toFixed(2); g.style.transform = `scale(${(0.92 + fxr.e * 0.16).toFixed(3)})`;
+      eqPaint(ts);
     }
     fxr.raf = requestAnimationFrame(reactiveTick);
   }
