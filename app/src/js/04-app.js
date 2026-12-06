@@ -374,13 +374,25 @@
   }
   async function loadMixes(id) {
     const now = Date.now(), hist = historyList();
+    const prog = LS.radioProgress(hist);
+    if (!prog.ready) {      // aún no hay base para radios buenas: se enseña cuánto falta
+      if (id !== S.renderId || !$('#mixGrid')) return;
+      if ($('#mixGrid').tagName !== 'DIV') $('#mixGrid').outerHTML = '<div class="shelf mixes" id="mixGrid"></div>';
+      $('#mixGrid').innerHTML = `<div class="mixprog" role="group" aria-label="Progreso de tus radios"><b>Tus radios están en camino</b>
+        <p>Escucha ${prog.need} canciones (cuenta a partir de 30 segundos cada una) y te preparo radios con lo que más te gusta, más una de descubrimiento.</p>
+        <div class="mixprog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${prog.need}" aria-valuenow="${prog.count}"><i style="width:${Math.round((prog.count / prog.need) * 100)}%"></i></div>
+        <small>${prog.count} de ${prog.need}</small></div>`;
+      $('#mixRow').hidden = false;
+      return;
+    }
     const signals = LS.mixSignals(hist, recentList(), store.library.items(), now, artistOf);
     const genre = LS.favoriteGenre(genreCounts(), LS.GENRES);
     const sig = genre + '|' + signals.length;
     if (now - mixCache.at > 30 * 60 * 1000 || sig !== mixCache.sig) {
       mixCache.at = now; mixCache.sig = sig;
       const built = [];
-      for (const mix of LS.mixesFrom(signals, now, { genre })) {
+      const planned = LS.mixesFrom(signals, now, { genre });
+      for (const mix of planned) {
         try {
           let songs;
           if (mix.kind === 'genre') songs = (await genreRadio(mix.genre)).filter((m) => m.duration > 0 && m.duration <= 900).slice(0, 30);
@@ -393,6 +405,15 @@
           if (songs.length >= 6) built.push({ mix, songs });
         } catch (e) { /* esa mezcla no se pudo hacer */ }
       }
+      // «Descubre algo nuevo»: la radio de tu artista favorito, solo con artistas que aún no has escuchado
+      const fav = planned.find((m) => m.kind === 'artist');
+      if (fav) {
+        try {
+          const heard = new Set(hist.map((e) => LS.fold(e.artist || artistOf(e.item))).filter(Boolean));
+          const songs = LS.discoverPick((await radioFor(fav.seed)).filter((m) => m.duration > 0 && m.duration <= 900), heard, 30);
+          if (songs.length >= 6) { const at = built.findIndex((b) => b.mix.kind === 'genre'); built.splice(at < 0 ? built.length : at, 0, { mix: { kind: 'discover', title: 'Descubre algo nuevo', artist: '', seed: fav.seed }, songs }); }
+        } catch (e) { /* sin descubrimiento esta vez */ }
+      }
       mixCache.data = built;
     }
     if (id !== S.renderId || !$('#mixGrid') || !mixCache.data.length) return;
@@ -403,7 +424,7 @@
       const artists = [...new Set(songs.map((m) => String(m.channel || '').split(' · ')[0].trim()).filter(Boolean))].slice(0, 3);
       return `<div class="mixcard"><button class="mixbtn" style="--mh:${hue(mix.artist + mix.kind)}" data-act="mix" data-list="mix${i}" data-title="${esc(mix.title)}" data-blurb="${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}" aria-label="${esc(mix.title)}">
         <div class="mosaic${arts.length < 4 ? ' one' : ''}">${(arts.length < 4 ? arts.slice(0, 1) : arts).map((u) => `<img loading="lazy" alt="" src="${esc(u)}">`).join('')}
-        <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : mix.kind === 'genre' ? 'RADIO' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.kind === 'genre' ? mix.genre : mix.seed.title)}</b></div><span class="strip"></span></div></button>
+        <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : mix.kind === 'genre' ? 'RADIO' : mix.kind === 'discover' ? 'DESCUBRE' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.kind === 'genre' ? mix.genre : mix.kind === 'discover' ? 'Nuevo para ti' : mix.seed.title)}</b></div><span class="strip"></span></div></button>
         <div class="t">${esc(mix.title)}</div><div class="s">${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}</div></div>`;
     }).join('');
     $('#mixRow').hidden = false;

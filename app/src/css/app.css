@@ -265,3 +265,11 @@ details.inst { border-top: 1px solid var(--line); padding: 8px 0; }
 details.inst summary { cursor: pointer; font-weight: 600; min-height: 40px; display: flex; align-items: center; }
 details.inst ol { margin: 4px 0 8px; padding-left: 22px; line-height: 1.55; }
 details.inst li { margin: 6px 0; }
+
+/* Radios: progreso hasta las 6 canciones */
+.mixprog { width: min(520px, 100%); padding: 16px 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.mixprog b { font-size: 16px; } .mixprog p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.mixprog-bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
+.mixprog-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #7c3aed); transition: width .4s ease; }
+.mixprog small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+body.lite .mixprog-bar i { transition: none; }
