@@ -883,13 +883,33 @@
   }
 
   // ---------- Tutorial de primera vez ----------
+  // Tutorial de la primera vez: una bienvenida con dibujo y, después, un foco sobre el botón real de la app con un globo y un dibujo animado
   const TOUR = [
-    ['Bienvenido a Nsound', 'Música y vídeos gratis, sin cuentas ni suscripciones. Te enseño lo básico en medio minuto; puedes saltarlo y volver a verlo desde Ajustes.'],
-    ['Busca lo que quieras', 'Escribe una canción, un artista o un vídeo en la barra de arriba. Con «Todo», «Música» y «Vídeos» eliges qué ver; en «Música» todo suena solo como audio.'],
-    ['Pon algo a sonar', 'Toca una canción y empieza. La barra de abajo la controla; tócala para abrir «Reproduciendo», con letra, cola y radio automática cuando se acaba la lista.'],
-    ['Guarda lo que te gusta', 'Con el botón + guardas canciones en tu biblioteca y creas listas. También puedes importar las de YouTube, Spotify, Deezer, Apple Music o SoundCloud, y exportarlas cuando quieras.'],
-    ['Hazla tuya', 'En Ajustes eliges el estilo y el color, y ahí está el ecualizador. «Hecho para ti» y «Semana» se llenan con lo que escuchas. ¡Disfruta!'],
+    { t: 'Bienvenido a Nsound', p: 'Música y vídeos gratis, sin cuentas ni suscripciones. Te enseño lo básico en medio minuto; puedes saltarlo y volver a verlo desde Ajustes.', art: 'logo' },
+    { t: 'Busca lo que quieras', p: 'Escribe una canción, un artista o un vídeo en la barra de arriba. Con «Todo», «Música» y «Vídeos» eliges qué ver; en «Música» todo suena solo como audio.', art: 'search', sel: ['#q'] },
+    { t: 'Pon algo a sonar', p: 'Toca una canción y empieza. Esta barra la controla; tócala para abrir «Reproduciendo», con letra, cola y radio automática cuando se acaba la lista.', art: 'play', sel: ['#bar'] },
+    { t: 'Guarda lo que te gusta', p: 'Con el botón + guardas canciones en tu biblioteca y creas listas. También puedes importar las de YouTube, Spotify, Deezer, Apple Music o SoundCloud, y exportarlas cuando quieras.', art: 'save', sel: ['#addList', '#heart'] },
+    { t: 'Hazla tuya', p: 'En Ajustes eliges el estilo y el color, y ahí está el ecualizador. «Hecho para ti» y «Semana» se llenan con lo que escuchas. ¡Disfruta!', art: 'style', sel: ['#nav [data-page="settings"]', '#topSettings'] },
   ];
+  const TOUR_BARS = '<span class="ta-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+  const TOUR_ART = {
+    logo: () => { const im = document.querySelector('#nav .brand img'), src = (im && im.getAttribute('src')) || (window.LS_LOGOS && window.LS_LOGOS.oscuro) || ''; return `<div class="ta ta-logo" aria-hidden="true"><img src="${esc(src)}" alt="" width="72" height="72">${TOUR_BARS}</div>`; },
+    search: '<div class="ta ta-search" aria-hidden="true"><span>⌕</span><em>estopa</em><u></u></div>',
+    play: `<div class="ta ta-play" aria-hidden="true">${TOUR_BARS}</div>`,
+    save: '<div class="ta ta-save" aria-hidden="true"><i></i><i></i><b>+</b></div>',
+    style: '<div class="ta ta-style" aria-hidden="true"><i style="--c:#e5465c"></i><i style="--c:#3b82f6"></i><i style="--c:#f59e0b"></i><i style="--c:#22c55e"></i></div>',
+  };
+  /** El primer elemento de la lista que se ve en pantalla (en un móvil algunos botones no están), o null. */
+  function tourTarget(sels) {
+    for (const q of sels || []) {
+      const el = document.querySelector(q);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight) return el;
+    }
+    return null;
+  }
+
   function openTour() {
     if ($('#tour')) return;
     let i = 0;
@@ -898,18 +918,35 @@
     box.id = 'tour'; box.className = 'imp tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'tourT');
     const close = (done) => {
       document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', place);
       box.remove();
       if (done) store.settings.set({ tour: true });
       if (prev && prev.focus) prev.focus();
     };
+    // Coloca el foco sobre el botón y el globo debajo o encima, sin salirse de la pantalla
+    const place = () => {
+      const hole = box.querySelector('.tour-hole'), tip = box.querySelector('.tour-tip');
+      if (!hole || !tip) return;
+      const el = tourTarget(TOUR[i].sel);
+      if (!el) return;
+      const r = el.getBoundingClientRect(), pad = 6;
+      hole.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+      const tw = Math.min(340, innerWidth - 24), th = tip.offsetHeight;
+      const below = r.bottom + th + 22 < innerHeight;
+      const left = Math.max(12, Math.min(r.left + r.width / 2 - tw / 2, innerWidth - tw - 12));
+      tip.style.cssText = `width:${tw}px;left:${left}px;top:${below ? r.bottom + 14 : Math.max(12, r.top - th - 14)}px;--ax:${Math.max(18, Math.min(r.left + r.width / 2 - left, tw - 18))}px`;
+      tip.classList.toggle('up', below); tip.classList.toggle('dn', !below);
+    };
     const paint = () => {
-      const [t, p] = TOUR[i], last = i === TOUR.length - 1;
-      box.innerHTML = `<div class="imp-box tour-box">
-        <p class="tour-step">${i + 1} de ${TOUR.length}</p>
-        <h2 id="tourT">${esc(t)}</h2><p class="imp-sub">${esc(p)}</p>
-        <div class="tour-dots" aria-hidden="true">${TOUR.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>
-        <div class="imp-btns">${last ? '' : '<button data-t="skip">Saltar</button>'}${i > 0 ? '<button data-t="back">Atrás</button>' : ''}<button class="primary" data-t="next">${last ? 'Empezar' : 'Siguiente'}</button></div></div>`;
-      const go = box.querySelector('[data-t="next"]'); if (go) go.focus();
+      const st = TOUR[i], last = i === TOUR.length - 1, spot = !!tourTarget(st.sel);
+      box.classList.toggle('tour-spot', spot);
+      const btns = `<div class="imp-btns">${last ? '' : '<button data-t="skip">Saltar</button>'}${i > 0 ? '<button data-t="back">Atrás</button>' : ''}<button class="primary" data-t="next">${last ? 'Empezar' : 'Siguiente'}</button></div>`;
+      const dots = `<div class="tour-dots" aria-hidden="true">${TOUR.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>`;
+      box.innerHTML = spot
+        ? `<div class="tour-hole" aria-hidden="true"></div><div class="tour-tip">${typeof TOUR_ART[st.art] === 'function' ? TOUR_ART[st.art]() : TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`
+        : `<div class="imp-box tour-box">${typeof TOUR_ART[st.art] === 'function' ? TOUR_ART[st.art]() : TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`;
+      place();
+      const go = box.querySelector('[data-t="next"]'); if (go) go.focus({ preventScroll: true });
     };
     const step = (d) => { if (i + d >= TOUR.length) return close(true); i = Math.max(0, i + d); paint(); };
     const onKey = (e) => {
@@ -922,6 +959,7 @@
       if (b) { if (b.dataset.t === 'skip') close(true); else step(b.dataset.t === 'back' ? -1 : 1); }
     });
     document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', place);
     document.body.appendChild(box);
     paint();
   }
