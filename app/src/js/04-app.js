@@ -374,13 +374,25 @@
   }
   async function loadMixes(id) {
     const now = Date.now(), hist = historyList();
+    const prog = LS.radioProgress(hist);
+    if (!prog.ready) {      // aún no hay base para radios buenas: se enseña cuánto falta
+      if (id !== S.renderId || !$('#mixGrid')) return;
+      if ($('#mixGrid').tagName !== 'DIV') $('#mixGrid').outerHTML = '<div class="shelf mixes" id="mixGrid"></div>';
+      $('#mixGrid').innerHTML = `<div class="mixprog" role="group" aria-label="Progreso de tus radios"><b>Tus radios están en camino</b>
+        <p>Escucha ${prog.need} canciones (cuenta a partir de 30 segundos cada una) y te preparo radios con lo que más te gusta, más una de descubrimiento.</p>
+        <div class="mixprog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${prog.need}" aria-valuenow="${prog.count}"><i style="width:${Math.round((prog.count / prog.need) * 100)}%"></i></div>
+        <small>${prog.count} de ${prog.need}</small></div>`;
+      $('#mixRow').hidden = false;
+      return;
+    }
     const signals = LS.mixSignals(hist, recentList(), store.library.items(), now, artistOf);
     const genre = LS.favoriteGenre(genreCounts(), LS.GENRES);
     const sig = genre + '|' + signals.length;
     if (now - mixCache.at > 30 * 60 * 1000 || sig !== mixCache.sig) {
       mixCache.at = now; mixCache.sig = sig;
       const built = [];
-      for (const mix of LS.mixesFrom(signals, now, { genre })) {
+      const planned = LS.mixesFrom(signals, now, { genre });
+      for (const mix of planned) {
         try {
           let songs;
           if (mix.kind === 'genre') songs = (await genreRadio(mix.genre)).filter((m) => m.duration > 0 && m.duration <= 900).slice(0, 30);
@@ -393,6 +405,15 @@
           if (songs.length >= 6) built.push({ mix, songs });
         } catch (e) { /* esa mezcla no se pudo hacer */ }
       }
+      // «Descubre algo nuevo»: la radio de tu artista favorito, solo con artistas que aún no has escuchado
+      const fav = planned.find((m) => m.kind === 'artist');
+      if (fav) {
+        try {
+          const heard = new Set(hist.map((e) => LS.fold(e.artist || artistOf(e.item))).filter(Boolean));
+          const songs = LS.discoverPick((await radioFor(fav.seed)).filter((m) => m.duration > 0 && m.duration <= 900), heard, 30);
+          if (songs.length >= 6) { const at = built.findIndex((b) => b.mix.kind === 'genre'); built.splice(at < 0 ? built.length : at, 0, { mix: { kind: 'discover', title: 'Descubre algo nuevo', artist: '', seed: fav.seed }, songs }); }
+        } catch (e) { /* sin descubrimiento esta vez */ }
+      }
       mixCache.data = built;
     }
     if (id !== S.renderId || !$('#mixGrid') || !mixCache.data.length) return;
@@ -403,7 +424,7 @@
       const artists = [...new Set(songs.map((m) => String(m.channel || '').split(' · ')[0].trim()).filter(Boolean))].slice(0, 3);
       return `<div class="mixcard"><button class="mixbtn" style="--mh:${hue(mix.artist + mix.kind)}" data-act="mix" data-list="mix${i}" data-title="${esc(mix.title)}" data-blurb="${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}" aria-label="${esc(mix.title)}">
         <div class="mosaic${arts.length < 4 ? ' one' : ''}">${(arts.length < 4 ? arts.slice(0, 1) : arts).map((u) => `<img loading="lazy" alt="" src="${esc(u)}">`).join('')}
-        <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : mix.kind === 'genre' ? 'RADIO' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.kind === 'genre' ? mix.genre : mix.seed.title)}</b></div><span class="strip"></span></div></button>
+        <div class="lab"><small>${mix.kind === 'artist' ? 'MEZCLA' : mix.kind === 'genre' ? 'RADIO' : mix.kind === 'discover' ? 'DESCUBRE' : 'PORQUE ESCUCHASTE'}</small><b>${esc(mix.kind === 'artist' ? mix.artist : mix.kind === 'genre' ? mix.genre : mix.kind === 'discover' ? 'Nuevo para ti' : mix.seed.title)}</b></div><span class="strip"></span></div></button>
         <div class="t">${esc(mix.title)}</div><div class="s">${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}</div></div>`;
     }).join('');
     $('#mixRow').hidden = false;
@@ -883,13 +904,33 @@
   }
 
   // ---------- Tutorial de primera vez ----------
+  // Tutorial de la primera vez: una bienvenida con dibujo y, después, un foco sobre el botón real de la app con un globo y un dibujo animado
   const TOUR = [
-    ['Bienvenido a Nsound', 'Música y vídeos gratis, sin cuentas ni suscripciones. Te enseño lo básico en medio minuto; puedes saltarlo y volver a verlo desde Ajustes.'],
-    ['Busca lo que quieras', 'Escribe una canción, un artista o un vídeo en la barra de arriba. Con «Todo», «Música» y «Vídeos» eliges qué ver; en «Música» todo suena solo como audio.'],
-    ['Pon algo a sonar', 'Toca una canción y empieza. La barra de abajo la controla; tócala para abrir «Reproduciendo», con letra, cola y radio automática cuando se acaba la lista.'],
-    ['Guarda lo que te gusta', 'Con el botón + guardas canciones en tu biblioteca y creas listas. También puedes importar las de YouTube, Spotify, Deezer, Apple Music o SoundCloud, y exportarlas cuando quieras.'],
-    ['Hazla tuya', 'En Ajustes eliges el estilo y el color, y ahí está el ecualizador. «Hecho para ti» y «Semana» se llenan con lo que escuchas. ¡Disfruta!'],
+    { t: 'Bienvenido a Nsound', p: 'Música y vídeos gratis, sin cuentas ni suscripciones. Te enseño lo básico en medio minuto; puedes saltarlo y volver a verlo desde Ajustes.', art: 'logo' },
+    { t: 'Busca lo que quieras', p: 'Escribe una canción, un artista o un vídeo en la barra de arriba. Con «Todo», «Música» y «Vídeos» eliges qué ver; en «Música» todo suena solo como audio.', art: 'search', sel: ['#q'] },
+    { t: 'Pon algo a sonar', p: 'Toca una canción y empieza. Esta barra la controla; tócala para abrir «Reproduciendo», con letra, cola y radio automática cuando se acaba la lista.', art: 'play', sel: ['#bar'] },
+    { t: 'Guarda lo que te gusta', p: 'Con el botón + guardas canciones en tu biblioteca y creas listas. También puedes importar las de YouTube, Spotify, Deezer, Apple Music o SoundCloud, y exportarlas cuando quieras.', art: 'save', sel: ['#addList', '#heart'] },
+    { t: 'Hazla tuya', p: 'En Ajustes eliges el estilo y el color, y ahí está el ecualizador. «Hecho para ti» y «Semana» se llenan con lo que escuchas. ¡Disfruta!', art: 'style', sel: ['#nav [data-page="settings"]', '#topSettings'] },
   ];
+  const TOUR_BARS = '<span class="ta-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+  const TOUR_ART = {
+    logo: () => { const im = document.querySelector('#nav .brand img'), src = (im && im.getAttribute('src')) || (window.LS_LOGOS && window.LS_LOGOS.oscuro) || ''; return `<div class="ta ta-logo" aria-hidden="true"><img src="${esc(src)}" alt="" width="72" height="72">${TOUR_BARS}</div>`; },
+    search: '<div class="ta ta-search" aria-hidden="true"><span>⌕</span><em>estopa</em><u></u></div>',
+    play: `<div class="ta ta-play" aria-hidden="true">${TOUR_BARS}</div>`,
+    save: '<div class="ta ta-save" aria-hidden="true"><i></i><i></i><b>+</b></div>',
+    style: '<div class="ta ta-style" aria-hidden="true"><i style="--c:#e5465c"></i><i style="--c:#3b82f6"></i><i style="--c:#f59e0b"></i><i style="--c:#22c55e"></i></div>',
+  };
+  /** El primer elemento de la lista que se ve en pantalla (en un móvil algunos botones no están), o null. */
+  function tourTarget(sels) {
+    for (const q of sels || []) {
+      const el = document.querySelector(q);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width > 4 && r.height > 4 && r.bottom > 0 && r.top < innerHeight) return el;
+    }
+    return null;
+  }
+
   function openTour() {
     if ($('#tour')) return;
     let i = 0;
@@ -898,18 +939,35 @@
     box.id = 'tour'; box.className = 'imp tour'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'tourT');
     const close = (done) => {
       document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('resize', place);
       box.remove();
       if (done) store.settings.set({ tour: true });
       if (prev && prev.focus) prev.focus();
     };
+    // Coloca el foco sobre el botón y el globo debajo o encima, sin salirse de la pantalla
+    const place = () => {
+      const hole = box.querySelector('.tour-hole'), tip = box.querySelector('.tour-tip');
+      if (!hole || !tip) return;
+      const el = tourTarget(TOUR[i].sel);
+      if (!el) return;
+      const r = el.getBoundingClientRect(), pad = 6;
+      hole.style.cssText = `left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px`;
+      const tw = Math.min(340, innerWidth - 24), th = tip.offsetHeight;
+      const below = r.bottom + th + 22 < innerHeight;
+      const left = Math.max(12, Math.min(r.left + r.width / 2 - tw / 2, innerWidth - tw - 12));
+      tip.style.cssText = `width:${tw}px;left:${left}px;top:${below ? r.bottom + 14 : Math.max(12, r.top - th - 14)}px;--ax:${Math.max(18, Math.min(r.left + r.width / 2 - left, tw - 18))}px`;
+      tip.classList.toggle('up', below); tip.classList.toggle('dn', !below);
+    };
     const paint = () => {
-      const [t, p] = TOUR[i], last = i === TOUR.length - 1;
-      box.innerHTML = `<div class="imp-box tour-box">
-        <p class="tour-step">${i + 1} de ${TOUR.length}</p>
-        <h2 id="tourT">${esc(t)}</h2><p class="imp-sub">${esc(p)}</p>
-        <div class="tour-dots" aria-hidden="true">${TOUR.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>
-        <div class="imp-btns">${last ? '' : '<button data-t="skip">Saltar</button>'}${i > 0 ? '<button data-t="back">Atrás</button>' : ''}<button class="primary" data-t="next">${last ? 'Empezar' : 'Siguiente'}</button></div></div>`;
-      const go = box.querySelector('[data-t="next"]'); if (go) go.focus();
+      const st = TOUR[i], last = i === TOUR.length - 1, spot = !!tourTarget(st.sel);
+      box.classList.toggle('tour-spot', spot);
+      const btns = `<div class="imp-btns">${last ? '' : '<button data-t="skip">Saltar</button>'}${i > 0 ? '<button data-t="back">Atrás</button>' : ''}<button class="primary" data-t="next">${last ? 'Empezar' : 'Siguiente'}</button></div>`;
+      const dots = `<div class="tour-dots" aria-hidden="true">${TOUR.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>`;
+      box.innerHTML = spot
+        ? `<div class="tour-hole" aria-hidden="true"></div><div class="tour-tip">${typeof TOUR_ART[st.art] === 'function' ? TOUR_ART[st.art]() : TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`
+        : `<div class="imp-box tour-box">${typeof TOUR_ART[st.art] === 'function' ? TOUR_ART[st.art]() : TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`;
+      place();
+      const go = box.querySelector('[data-t="next"]'); if (go) go.focus({ preventScroll: true });
     };
     const step = (d) => { if (i + d >= TOUR.length) return close(true); i = Math.max(0, i + d); paint(); };
     const onKey = (e) => {
@@ -922,6 +980,7 @@
       if (b) { if (b.dataset.t === 'skip') close(true); else step(b.dataset.t === 'back' ? -1 : 1); }
     });
     document.addEventListener('keydown', onKey, true);
+    window.addEventListener('resize', place);
     document.body.appendChild(box);
     paint();
   }
@@ -939,7 +998,15 @@
         <label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}${s.lite ? ' disabled' : ''}> Efectos que reaccionan a la música</label>
         <p class="note">Pulso suave en la pantalla «Reproduciendo». Con el ecualizador activo sigue el audio real. Se apaga solo con «reducir movimiento», ahorro de datos o batería baja.</p></section>
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Radio automática</label>${feat('radio') ? '' : '<p class="note"><b>En pausa un momento:</b> se está arreglando. Al acabar la lista, la música se para.</p>'}
-        <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p></section>
+        <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p>
+        <label class="switch"><input type="checkbox" id="searchMixOn" ${s.searchMix ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Mix al buscar una canción</label>
+        <p class="note">Si buscas una canción y la pones, sigue con un mix de canciones parecidas en vez de con el resto de resultados de la búsqueda. Necesita la radio automática.</p></section>
+      <section class="panel" id="srcPanel"><h2>Fuentes</h2>
+        <p class="note">Comprueba desde este dispositivo si YouTube, la radio, las letras y las fichas de artista responden. Solo lee: no descarga ni guarda música.</p>
+        <div class="row-actions"><button class="chip" data-act="srccheck" id="srcBtn">Comprobar fuentes</button></div>
+        <ul class="src-list" id="srcList" aria-live="polite"></ul>
+        <p class="note" id="nlInfo"></p><ul class="src-list" id="nlList"></ul>
+        <div class="row-actions"><button class="chip" data-act="nlclear" id="nlClear" hidden>Vaciar la lista</button></div></section>
       ${s.lite ? '<section class="panel"><h2>Ecualizador</h2><p class="note">Apagado en modo ligero. Quita el modo ligero en «Aspecto» para usarlo.</p></section>' : !feat('eq') ? '<section class="panel"><h2>Ecualizador</h2><p class="note">En pausa un momento: se está arreglando. Vuelve en otra versión o más tarde.</p></section>' : LS.eqUnavailable() ? '<section class="panel"><h2>Ecualizador</h2><p class="note">No está disponible en el navegador. Sí en las apps de Windows, Android y iPhone.</p></section>' : `<section class="panel"><h2>Ecualizador</h2>
         <label class="switch"><input type="checkbox" id="eqOn" ${s.eqEnabled ? 'checked' : ''}> Activar ecualizador</label>
         <label class="field">Ajuste <select id="eqPreset">${[...Object.keys(LS.EQ_PRESETS), LS.EQ_CUSTOM].map((n) => `<option ${n === s.eqPreset ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
@@ -963,7 +1030,38 @@
       <!-- Privacidad (bloqueo de anuncios): oculto en la interfaz; el bloqueo sigue activo por defecto -->
       <section class="panel"><h2>Acerca de</h2><p class="note">Nsound es gratuita, sin ánimo de lucro y sin suscripciones; su código es visible para uso no comercial. YouTube se reproduce con su reproductor oficial y no se descarga. Letras: LRCLIB. Plataforma: ${esc(Native.platform)}.${LS.parseVersion(appVersion) ? ` Versión ${esc(appVersion.split('+')[0])}.` : ''}</p></section>`;
     refreshEqStatus();
+    drawMissingLyrics();
     if (Native.platform === 'android') bgPanel.refresh();
+  }
+
+  // ---------- Fuentes y canciones sin letra ----------
+  const nlRead = () => { try { return LS.normalizeMissingLyrics(JSON.parse(safeStorage().getItem('ls.nolyrics') || '[]')); } catch (e) { return []; } };
+  const nlWrite = (l) => { try { safeStorage().setItem('ls.nolyrics', JSON.stringify(l)); } catch (e) { /* sin espacio */ } };
+
+  function drawMissingLyrics() {
+    const info = $('#nlInfo'), list = $('#nlList'), clr = $('#nlClear');
+    if (!info || !list) return;
+    const l = nlRead();
+    info.textContent = l.length ? `Canciones que has puesto y no tienen letra (${l.length}). Si LRCLIB la añade, desaparecen solas al volver a ponerlas.` : 'Aquí aparecerán las canciones que pongas y no tengan letra.';
+    list.innerHTML = l.slice(0, 30).map((e) => `<li>${esc(e.artist ? e.artist + ' — ' : '')}${esc(e.title)}</li>`).join('');
+    if (clr) clr.hidden = !l.length;
+  }
+
+  let srcBusy = false;
+  async function checkSources() {
+    if (srcBusy) return;
+    srcBusy = true;
+    const btn = $('#srcBtn'), list = $('#srcList');
+    if (btn) { btn.disabled = true; btn.textContent = 'Comprobando…'; }
+    if (list) list.innerHTML = '';
+    const rows = await LS.runSourceChecks(Native, (r) => {
+      const ul = $('#srcList');
+      if (ul) ul.insertAdjacentHTML('beforeend', `<li class="${r.ok ? 'ok' : 'bad'}"><b>${r.ok ? '✓' : '✗'}</b> ${esc(r.name)} <span>${esc(r.info)}${r.ms ? ' · ' + (r.ms / 1000).toFixed(1) + ' s' : ''}</span></li>`);
+    });
+    srcBusy = false;
+    const b = $('#srcBtn'); if (b) { b.disabled = false; b.textContent = 'Comprobar fuentes'; }
+    const bad = rows.filter((r) => !r.ok).length;
+    toast(bad ? `${bad} fuente${bad > 1 ? 's' : ''} con problemas` : 'Todas las fuentes responden', 3000);
   }
 
   const fmtGain = (n) => (n > 0 ? '+' + n : String(n));
@@ -996,12 +1094,15 @@
   function play(key, listId) {
     const it = reg.get(key);
     if (!it) return;
-    const keys = lists.get(listId) || [key];
+    // Búsqueda de canciones: si se pone una sola, no sigue con el resto de resultados sino con un mix relacionado (la radio de esa canción)
+    const solo = listId === 'music' && it.src === 'yt' && store.settings.get().searchMix && radioWanted();
+    const keys = solo ? [key] : (lists.get(listId) || [key]);
     S.queue = keys.map((k) => reg.get(k)).filter(Boolean);
     S.index = Math.max(0, S.queue.findIndex((i) => i.key === key));
     S.audioOnly = (scopeNow() === 'track' || it.kind === 'track') && it.src === 'yt';   // canciones (de Música, importadas o de una radio): solo sonido, sin vídeo
     S.skips = 0; S.seen = []; S.hist = [];                  // lista nueva: el aleatorio empieza de cero
     start();
+    if (solo) continueWithRadio();                           // el mix aparece ya en «A continuación»
   }
 
   function start() {
@@ -1200,6 +1301,17 @@
   window.addEventListener('message', (e) => { if (e.data && typeof e.data.lsLevel === 'number') { fxr.level = e.data.lsLevel; fxr.levelAt = Date.now(); } });
   const reactiveWanted = () => store.settings.get().reactive && !store.settings.get().lite && document.body.classList.contains('fx') && !fxReduce && !fxSaveData && !fxLowBattery
     && !document.hidden && S.playing && S.now && $('#np').classList.contains('open');
+  const eqBars = [];                                   // barras del ecualizador de fondo (se crean la primera vez)
+  function eqPaint(ts) {
+    const box = $('#npEq'); if (!box) return;
+    if (!eqBars.length) for (let i = 0; i < 28; i++) { const b = document.createElement('i'); box.appendChild(b); eqBars.push(b); }
+    const t = ts / 1000, n = eqBars.length;
+    for (let i = 0; i < n; i++) {
+      const wob = 0.3 + 0.7 * Math.abs(Math.sin(t * (1.5 + i * 0.37) + i * 1.3));   // cada barra baila a su ritmo; los graves (izquierda) suben más
+      const v = Math.min(1, fxr.e * wob * (1.25 - 0.45 * i / n));
+      eqBars[i].style.transform = `scaleY(${(0.04 + v * 0.96).toFixed(3)})`;
+    }
+  }
   function reactiveReset() {
     Player.setEqLevel(false);                          // sin efecto a la vista no se mide el sonido
     $('#np').classList.remove('reactive');
@@ -1217,6 +1329,7 @@
       $('#np').classList.add('reactive');
       $('#npArt').style.transform = `scale(${(0.965 + fxr.e * 0.05).toFixed(3)})`;
       const g = $('#npGlow'); g.style.opacity = (0.3 + fxr.e * 0.55).toFixed(2); g.style.transform = `scale(${(0.92 + fxr.e * 0.16).toFixed(3)})`;
+      eqPaint(ts);
     }
     fxr.raf = requestAnimationFrame(reactiveTick);
   }
@@ -1408,6 +1521,7 @@
       if (!found) found = LS.pickLyrics(await Native.fetchText(base + 'q=' + encodeURIComponent(g.artist + ' ' + g.title)), it.duration);
       if (S.lyricsFor !== it.key) return;
       S.lyrics = found;
+      nlWrite(found ? LS.removeMissingLyric(nlRead(), it.key) : LS.addMissingLyric(nlRead(), { key: it.key, artist: g.artist, title: g.title }));
       info.textContent = !found ? `No hay letra para «${g.title}».` : found.synced ? `${g.artist} — ${g.title}` : `${g.artist} — ${g.title} (sin sincronizar)`;
       list.innerHTML = found ? found.lines.map((l, i) => `<li data-i="${i}">${esc(l.text) || '&nbsp;'}</li>`).join('') : '';
       drawNpLyrics(found ? '' : info.textContent);
@@ -1760,6 +1874,8 @@
       case 'qclear': applyQueue(LS.queueClearUpcoming(S.queue, S.index)); renderQueue(); break;
       case 'import': openImport(); break;
       case 'tour': openTour(); break;
+      case 'srccheck': checkSources(); break;
+      case 'nlclear': nlWrite([]); drawMissingLyrics(); break;
       case 'export': exportLibrary(); break;
       case 'importgo': runImport(); break;
       case 'importpick': startFromFile(Number(d.i)); break;
@@ -1815,6 +1931,7 @@
     if (t.id === 'eqPreset' && LS.EQ_PRESETS[t.value]) { store.settings.set({ eqPreset: t.value, eqBands: LS.EQ_PRESETS[t.value] }); applyEq(); render(); }
     if (t.id === 'liteOn') { store.settings.set({ lite: t.checked }); applyLite(); applyEq(); if (t.checked) reactiveReset(); else reactiveKick(); render(); }
     if (t.id === 'reactiveOn') { store.settings.set({ reactive: t.checked }); if (t.checked) reactiveKick(); }
+    if (t.id === 'searchMixOn') { store.settings.set({ searchMix: t.checked }); toast(t.checked ? 'Mix al buscar una canción activado' : 'Mix al buscar una canción desactivado', 2200); }
     if (t.id === 'radioOn') { store.settings.set({ radio: t.checked }); toast(t.checked ? 'Radio automática activada' : 'Radio automática desactivada', 2200); }
     if (t.id === 'adOn') { store.settings.set({ adBlock: t.checked }); Native.call('setAdBlock', { enabled: t.checked }).catch(() => {}); }
   });

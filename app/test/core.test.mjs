@@ -823,3 +823,20 @@ test('tutorial: solo es primera vez si nunca se guardaron ajustes, y se recuerda
   assert.equal(LS.createStores(fakeStorage({ 'ls.settings': '{"volume":50}' })).firstRun, false);
   assert.equal(LS.normalizeSettings({ tour: 'sí' }).tour, false);
 });
+
+test('radios: hacen falta 6 canciones distintas escuchadas; las repetidas no suman', () => {
+  assert.deepEqual(LS.radioProgress([]), { count: 0, need: 6, ready: false });
+  const five = [P('a', 'X', 0), P('b', 'X', 1), P('c', 'Y', 2), P('d', 'Y', 3), P('a', 'X', 4), P('e', 'Z', 5)];
+  assert.deepEqual(LS.radioProgress(five), { count: 5, need: 6, ready: false });
+  const six = five.concat(P('f', 'W', 6));
+  assert.deepEqual(LS.radioProgress(six), { count: 6, need: 6, ready: true });
+  assert.equal(LS.radioProgress(six.concat(P('g', 'V', 7))).count, 6);
+});
+test('Descubre: solo artistas que no has escuchado, sin repetir y con máximo 2 por artista', () => {
+  const m = (id, ch) => ({ id, title: 't' + id, channel: ch, duration: 200 });
+  const heard = new Set([LS.fold('Bad Bunny')]);
+  const out = LS.discoverPick([m('1', 'Bad Bunny · 100 M'), m('2', 'Feid · 5 M'), m('3', 'Feid - Topic'), m('4', 'FEID'), m('2', 'Feid'), m('5', 'Rels B'), m('6', '')], heard, 10);
+  assert.deepEqual(out.map((x) => x.id), ['2', '3', '5']);
+  assert.equal(LS.discoverPick([m('1', 'A'), m('2', 'B'), m('3', 'C')], new Set(), 2).length, 2);
+  assert.deepEqual(LS.discoverPick(null, null, 5), []);
+});
