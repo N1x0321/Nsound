@@ -66,6 +66,33 @@ var LS = globalThis.LS = globalThis.LS || {};
     return res;
   };
 
+  // ---------- Radios a partir de 6 canciones ----------
+  /** Canciones distintas que hay que escuchar (30 s cada una) para que se preparen las radios. */
+  LS.RADIO_MIN = 6;
+  /** Cuántas canciones distintas se han escuchado de verdad y si ya se pueden preparar las radios. */
+  LS.radioProgress = function (history) {
+    const count = LS.recentDistinct(history, LS.HISTORY_MAX).length;
+    return { count: Math.min(count, LS.RADIO_MIN), need: LS.RADIO_MIN, ready: count >= LS.RADIO_MIN };
+  };
+
+  /**
+   * «Descubre algo nuevo»: de las canciones de una radio, solo las de artistas que aún no has escuchado.
+   * heard = conjunto de nombres de artista ya «plegados» con LS.fold. Sin repetir canciones ni artistas dentro de la lista (máx. 2 por artista).
+   */
+  LS.discoverPick = function (songs, heard, max) {
+    const seen = new Set(), perArtist = new Map(), out = [];
+    for (const m of songs || []) {
+      if (!m || !m.id || seen.has(m.id)) continue;
+      const a = LS.fold(LS.cleanArtistName(String(m.channel || '').split(' · ')[0]));
+      if (!a || (heard && heard.has(a))) continue;
+      const n = perArtist.get(a) || 0;
+      if (n >= 2) continue;
+      perArtist.set(a, n + 1); seen.add(m.id); out.push(m);
+      if (out.length >= (max || 30)) break;
+    }
+    return out;
+  };
+
   /**
    * Señales para «Hecho para ti»: el historial (canciones escuchadas 30 s) y, detrás, lo que aún no cuenta como escuchado:
    * lo último que se puso (recent) y la biblioteca (saved). artistOf(item) da el artista de cada canción.

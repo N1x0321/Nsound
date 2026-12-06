@@ -297,3 +297,11 @@ details.inst li { margin: 6px 0; }
 .src-list li { font-size: 13px; line-height: 1.35; opacity: .95; }
 .src-list li span { opacity: .65; }
 .src-list li.ok b { color: #4ade80; } .src-list li.bad b { color: #f87171; }
+
+/* Radios: progreso hasta las 6 canciones */
+.mixprog { width: min(520px, 100%); padding: 16px 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--line); }
+.mixprog b { font-size: 16px; } .mixprog p { margin: 6px 0 12px; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.mixprog-bar { height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; }
+.mixprog-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(90deg, var(--accent), #7c3aed); transition: width .4s ease; }
+.mixprog small { display: block; margin-top: 8px; color: var(--muted); font-size: 12px; }
+body.lite .mixprog-bar i { transition: none; }
