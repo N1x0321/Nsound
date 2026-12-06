@@ -83,6 +83,32 @@ jobs:
           (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() + "  $exe" | Out-File "$exe.sha256" -Encoding ascii
           "exe=$exe" >> $env:GITHUB_OUTPUT
 
+      - name: Crear instalador propio (.exe, en pruebas)
+        id: propio
+        continue-on-error: true   # es experimental: si falla no debe romper la compilación ni la Release
+        shell: pwsh
+        run: |
+          # Solo se sube como artefacto (no a la Release) y no termina en «-setup.exe», para que la actualización de la app no lo confunda con el instalador oficial.
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME.TrimStart('v') } else { "dev-$($env:GITHUB_SHA.Substring(0,7))" }
+          Compress-Archive -Path out/pkg/app/* -DestinationPath out/payload.zip
+          $payload = (Resolve-Path out/payload.zip).Path
+          # NuGet exige una versión con número delante («dev-abc1234» no vale)
+          $semver = if ($version -match '^\d') { $version } else { "0.0.0-$version" }
+          dotnet publish windows/installer-propio -c Release "-p:Payload=$payload" "-p:AppVersion=$semver" -o out/propio
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $exe = "Nsound-$version-windows-${{ matrix.arch }}-instalador-propio.exe"
+          Move-Item out/propio/NsoundSetup.exe $exe
+          (Get-FileHash $exe -Algorithm SHA256).Hash.ToLower() + "  $exe" | Out-File "$exe.sha256" -Encoding ascii
+          "exe=$exe" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        if: steps.propio.outputs.exe != ''
+        with:
+          name: Nsound-instalador-propio-${{ matrix.arch }}
+          path: |
+            ${{ steps.propio.outputs.exe }}
+            ${{ steps.propio.outputs.exe }}.sha256
+
       - uses: actions/upload-artifact@v4
         with:
           name: LibreStream-windows-${{ matrix.arch }}

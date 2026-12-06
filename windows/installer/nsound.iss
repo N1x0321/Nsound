@@ -67,15 +67,17 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
 spanish.WelcomeLabel1=Te damos la bienvenida a Nsound
-spanish.WelcomeLabel2=Se instalará [name/ver] en tu equipo.%n%nMúsica y vídeos sin cuentas ni suscripciones, con el ecualizador y la reproducción en segundo plano.%n%nNo hace falta ser administrador y tu biblioteca no se borra al actualizar. Pulsa Siguiente para continuar.
+spanish.WelcomeLabel2=Música y vídeos gratis, sin cuentas ni suscripciones.%n%n•  Ecualizador y reproducción en segundo plano%n•  Sin permisos de administrador%n•  Tu biblioteca se conserva al actualizar%n%nVersión [ver]. Pulsa Siguiente para continuar.
 spanish.ClickNext=Pulsa Siguiente para continuar o Cancelar para salir de la instalación.
 spanish.ClickInstall=Pulsa Instalar para continuar, o Atrás si quieres revisar o cambiar algo.
-spanish.FinishedHeadingLabel=Nsound está listo
-spanish.FinishedLabel=Ya puedes abrir Nsound. Se actualizará solo cuando haya una versión nueva.
+spanish.FinishedHeadingLabel=Nsound está instalada
+spanish.FinishedLabel=Ya puedes empezar a escuchar. Se actualizará sola cuando haya una versión nueva.
+spanish.ButtonFinish=Abrir Nsound
 english.WelcomeLabel1=Welcome to Nsound
-english.WelcomeLabel2=This will install [name/ver] on your computer.%n%nMusic and videos with no accounts or subscriptions, with the equalizer and background playback.%n%nNo administrator rights needed, and your library is kept when you update. Click Next to continue.
-english.FinishedHeadingLabel=Nsound is ready
-english.FinishedLabel=You can open Nsound now. It will update itself when a new version is out.
+english.WelcomeLabel2=Free music and videos, no accounts or subscriptions.%n%n•  Equalizer and background playback%n•  No administrator rights needed%n•  Your library is kept when you update%n%nVersion [ver]. Click Next to continue.
+english.FinishedHeadingLabel=Nsound is installed
+english.FinishedLabel=You can start listening now. It will update itself when a new version is out.
+english.ButtonFinish=Open Nsound
 
 [CustomMessages]
 spanish.WebView2Installing=Instalando Microsoft Edge WebView2 (lo necesita Nsound)…
@@ -413,6 +415,7 @@ begin
   SincronizarBotones;
   CrearNovedades;
   CrearAnuncios;
+  WizardForm.RunList.Visible := False;
   DownloadPage := CreateDownloadPage(SetupMessage(msgWizardPreparing), SetupMessage(msgPreparingDesc), nil);
 end;
 
@@ -420,6 +423,11 @@ end;
 procedure CurPageChanged(CurPageID: Integer);
 begin
   SincronizarBotones;
+  if CurPageID = wpFinished then
+  begin
+    BtnSiguiente.Width := Round(Round(WizardForm.NextButton.Width) * 1.5);
+    BtnSiguiente.Left := WizardForm.NextButton.Left + WizardForm.NextButton.Width - BtnSiguiente.Width;
+  end;
 end;
 
 function NextButtonClick(CurPageID: Integer): Boolean;
