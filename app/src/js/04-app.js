@@ -939,7 +939,15 @@
         <label class="switch"><input type="checkbox" id="reactiveOn" ${s.reactive ? 'checked' : ''}${s.lite ? ' disabled' : ''}> Efectos que reaccionan a la música</label>
         <p class="note">Pulso suave en la pantalla «Reproduciendo». Con el ecualizador activo sigue el audio real. Se apaga solo con «reducir movimiento», ahorro de datos o batería baja.</p></section>
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Radio automática</label>${feat('radio') ? '' : '<p class="note"><b>En pausa un momento:</b> se está arreglando. Al acabar la lista, la música se para.</p>'}
-        <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p></section>
+        <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p>
+        <label class="switch"><input type="checkbox" id="searchMixOn" ${s.searchMix ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Mix al buscar una canción</label>
+        <p class="note">Si buscas una canción y la pones, sigue con un mix de canciones parecidas en vez de con el resto de resultados de la búsqueda. Necesita la radio automática.</p></section>
+      <section class="panel" id="srcPanel"><h2>Fuentes</h2>
+        <p class="note">Comprueba desde este dispositivo si YouTube, la radio, las letras y las fichas de artista responden. Solo lee: no descarga ni guarda música.</p>
+        <div class="row-actions"><button class="chip" data-act="srccheck" id="srcBtn">Comprobar fuentes</button></div>
+        <ul class="src-list" id="srcList" aria-live="polite"></ul>
+        <p class="note" id="nlInfo"></p><ul class="src-list" id="nlList"></ul>
+        <div class="row-actions"><button class="chip" data-act="nlclear" id="nlClear" hidden>Vaciar la lista</button></div></section>
       ${s.lite ? '<section class="panel"><h2>Ecualizador</h2><p class="note">Apagado en modo ligero. Quita el modo ligero en «Aspecto» para usarlo.</p></section>' : !feat('eq') ? '<section class="panel"><h2>Ecualizador</h2><p class="note">En pausa un momento: se está arreglando. Vuelve en otra versión o más tarde.</p></section>' : LS.eqUnavailable() ? '<section class="panel"><h2>Ecualizador</h2><p class="note">No está disponible en el navegador. Sí en las apps de Windows, Android y iPhone.</p></section>' : `<section class="panel"><h2>Ecualizador</h2>
         <label class="switch"><input type="checkbox" id="eqOn" ${s.eqEnabled ? 'checked' : ''}> Activar ecualizador</label>
         <label class="field">Ajuste <select id="eqPreset">${[...Object.keys(LS.EQ_PRESETS), LS.EQ_CUSTOM].map((n) => `<option ${n === s.eqPreset ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
@@ -963,7 +971,38 @@
       <!-- Privacidad (bloqueo de anuncios): oculto en la interfaz; el bloqueo sigue activo por defecto -->
       <section class="panel"><h2>Acerca de</h2><p class="note">Nsound es gratuita, sin ánimo de lucro y sin suscripciones; su código es visible para uso no comercial. YouTube se reproduce con su reproductor oficial y no se descarga. Letras: LRCLIB. Plataforma: ${esc(Native.platform)}.${LS.parseVersion(appVersion) ? ` Versión ${esc(appVersion.split('+')[0])}.` : ''}</p></section>`;
     refreshEqStatus();
+    drawMissingLyrics();
     if (Native.platform === 'android') bgPanel.refresh();
+  }
+
+  // ---------- Fuentes y canciones sin letra ----------
+  const nlRead = () => { try { return LS.normalizeMissingLyrics(JSON.parse(safeStorage().getItem('ls.nolyrics') || '[]')); } catch (e) { return []; } };
+  const nlWrite = (l) => { try { safeStorage().setItem('ls.nolyrics', JSON.stringify(l)); } catch (e) { /* sin espacio */ } };
+
+  function drawMissingLyrics() {
+    const info = $('#nlInfo'), list = $('#nlList'), clr = $('#nlClear');
+    if (!info || !list) return;
+    const l = nlRead();
+    info.textContent = l.length ? `Canciones que has puesto y no tienen letra (${l.length}). Si LRCLIB la añade, desaparecen solas al volver a ponerlas.` : 'Aquí aparecerán las canciones que pongas y no tengan letra.';
+    list.innerHTML = l.slice(0, 30).map((e) => `<li>${esc(e.artist ? e.artist + ' — ' : '')}${esc(e.title)}</li>`).join('');
+    if (clr) clr.hidden = !l.length;
+  }
+
+  let srcBusy = false;
+  async function checkSources() {
+    if (srcBusy) return;
+    srcBusy = true;
+    const btn = $('#srcBtn'), list = $('#srcList');
+    if (btn) { btn.disabled = true; btn.textContent = 'Comprobando…'; }
+    if (list) list.innerHTML = '';
+    const rows = await LS.runSourceChecks(Native, (r) => {
+      const ul = $('#srcList');
+      if (ul) ul.insertAdjacentHTML('beforeend', `<li class="${r.ok ? 'ok' : 'bad'}"><b>${r.ok ? '✓' : '✗'}</b> ${esc(r.name)} <span>${esc(r.info)}${r.ms ? ' · ' + (r.ms / 1000).toFixed(1) + ' s' : ''}</span></li>`);
+    });
+    srcBusy = false;
+    const b = $('#srcBtn'); if (b) { b.disabled = false; b.textContent = 'Comprobar fuentes'; }
+    const bad = rows.filter((r) => !r.ok).length;
+    toast(bad ? `${bad} fuente${bad > 1 ? 's' : ''} con problemas` : 'Todas las fuentes responden', 3000);
   }
 
   const fmtGain = (n) => (n > 0 ? '+' + n : String(n));
@@ -996,12 +1035,15 @@
   function play(key, listId) {
     const it = reg.get(key);
     if (!it) return;
-    const keys = lists.get(listId) || [key];
+    // Búsqueda de canciones: si se pone una sola, no sigue con el resto de resultados sino con un mix relacionado (la radio de esa canción)
+    const solo = listId === 'music' && it.src === 'yt' && store.settings.get().searchMix && radioWanted();
+    const keys = solo ? [key] : (lists.get(listId) || [key]);
     S.queue = keys.map((k) => reg.get(k)).filter(Boolean);
     S.index = Math.max(0, S.queue.findIndex((i) => i.key === key));
     S.audioOnly = (scopeNow() === 'track' || it.kind === 'track') && it.src === 'yt';   // canciones (de Música, importadas o de una radio): solo sonido, sin vídeo
     S.skips = 0; S.seen = []; S.hist = [];                  // lista nueva: el aleatorio empieza de cero
     start();
+    if (solo) continueWithRadio();                           // el mix aparece ya en «A continuación»
   }
 
   function start() {
@@ -1420,6 +1462,7 @@
       if (!found) found = LS.pickLyrics(await Native.fetchText(base + 'q=' + encodeURIComponent(g.artist + ' ' + g.title)), it.duration);
       if (S.lyricsFor !== it.key) return;
       S.lyrics = found;
+      nlWrite(found ? LS.removeMissingLyric(nlRead(), it.key) : LS.addMissingLyric(nlRead(), { key: it.key, artist: g.artist, title: g.title }));
       info.textContent = !found ? `No hay letra para «${g.title}».` : found.synced ? `${g.artist} — ${g.title}` : `${g.artist} — ${g.title} (sin sincronizar)`;
       list.innerHTML = found ? found.lines.map((l, i) => `<li data-i="${i}">${esc(l.text) || '&nbsp;'}</li>`).join('') : '';
       drawNpLyrics(found ? '' : info.textContent);
@@ -1772,6 +1815,8 @@
       case 'qclear': applyQueue(LS.queueClearUpcoming(S.queue, S.index)); renderQueue(); break;
       case 'import': openImport(); break;
       case 'tour': openTour(); break;
+      case 'srccheck': checkSources(); break;
+      case 'nlclear': nlWrite([]); drawMissingLyrics(); break;
       case 'export': exportLibrary(); break;
       case 'importgo': runImport(); break;
       case 'importpick': startFromFile(Number(d.i)); break;
@@ -1827,6 +1872,7 @@
     if (t.id === 'eqPreset' && LS.EQ_PRESETS[t.value]) { store.settings.set({ eqPreset: t.value, eqBands: LS.EQ_PRESETS[t.value] }); applyEq(); render(); }
     if (t.id === 'liteOn') { store.settings.set({ lite: t.checked }); applyLite(); applyEq(); if (t.checked) reactiveReset(); else reactiveKick(); render(); }
     if (t.id === 'reactiveOn') { store.settings.set({ reactive: t.checked }); if (t.checked) reactiveKick(); }
+    if (t.id === 'searchMixOn') { store.settings.set({ searchMix: t.checked }); toast(t.checked ? 'Mix al buscar una canción activado' : 'Mix al buscar una canción desactivado', 2200); }
     if (t.id === 'radioOn') { store.settings.set({ radio: t.checked }); toast(t.checked ? 'Radio automática activada' : 'Radio automática desactivada', 2200); }
     if (t.id === 'adOn') { store.settings.set({ adBlock: t.checked }); Native.call('setAdBlock', { enabled: t.checked }).catch(() => {}); }
   });
