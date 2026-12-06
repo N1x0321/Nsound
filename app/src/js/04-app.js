@@ -893,7 +893,7 @@
   ];
   const TOUR_BARS = '<span class="ta-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
   const TOUR_ART = {
-    logo: `<div class="ta ta-logo" aria-hidden="true"><b>N</b>${TOUR_BARS}</div>`,
+    logo: () => { const im = document.querySelector('#nav .brand img'), src = (im && im.getAttribute('src')) || (window.LS_LOGOS && window.LS_LOGOS.oscuro) || ''; return `<div class="ta ta-logo" aria-hidden="true"><img src="${esc(src)}" alt="" width="72" height="72">${TOUR_BARS}</div>`; },
     search: '<div class="ta ta-search" aria-hidden="true"><span>⌕</span><em>estopa</em><u></u></div>',
     play: `<div class="ta ta-play" aria-hidden="true">${TOUR_BARS}</div>`,
     save: '<div class="ta ta-save" aria-hidden="true"><i></i><i></i><b>+</b></div>',
@@ -943,8 +943,8 @@
       const btns = `<div class="imp-btns">${last ? '' : '<button data-t="skip">Saltar</button>'}${i > 0 ? '<button data-t="back">Atrás</button>' : ''}<button class="primary" data-t="next">${last ? 'Empezar' : 'Siguiente'}</button></div>`;
       const dots = `<div class="tour-dots" aria-hidden="true">${TOUR.map((_, k) => `<span class="${k === i ? 'on' : ''}"></span>`).join('')}</div>`;
       box.innerHTML = spot
-        ? `<div class="tour-hole" aria-hidden="true"></div><div class="tour-tip">${TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`
-        : `<div class="imp-box tour-box">${TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`;
+        ? `<div class="tour-hole" aria-hidden="true"></div><div class="tour-tip">${typeof TOUR_ART[st.art] === 'function' ? TOUR_ART[st.art]() : TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`
+        : `<div class="imp-box tour-box">${typeof TOUR_ART[st.art] === 'function' ? TOUR_ART[st.art]() : TOUR_ART[st.art]}<p class="tour-step">${i + 1} de ${TOUR.length}</p><h2 id="tourT">${esc(st.t)}</h2><p class="imp-sub">${esc(st.p)}</p>${dots}${btns}</div>`;
       place();
       const go = box.querySelector('[data-t="next"]'); if (go) go.focus({ preventScroll: true });
     };
