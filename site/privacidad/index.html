@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Nsound · Privacidad y términos / Privacy and terms</title>
+<meta name="description" content="Política de privacidad y términos de uso de Nsound. Privacy policy and terms of use for Nsound.">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0c10">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f6f9">
+<link rel="icon" href="../logos/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" sizes="32x32" href="../logos/favicon-32.png">
+<link rel="apple-touch-icon" href="../logos/favicon-180.png">
+<style>
+:root { --bg:#0b0c10; --surface:#14161d; --surface2:#1b1e27; --line:rgba(255,255,255,.1); --tx:#f4f4f8; --mut:#a6abbb; --ac:#ff4d62; --ac2:#d6233f; --on:#fff; color-scheme:dark; }
+@media (prefers-color-scheme: light) { :root { --bg:#f6f6f9; --surface:#fff; --surface2:#eceef4; --line:rgba(20,22,40,.12); --tx:#14161f; --mut:#565d70; --ac:#e11d48; --ac2:#be123c; color-scheme:light; } }
+* { box-sizing:border-box; }
+html { scroll-behavior:smooth; -webkit-text-size-adjust:100%; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } * { transition:none !important; } }
+body { margin:0; background:var(--bg); color:var(--tx); font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+a { color:var(--ac); } a:hover { text-decoration:underline; }
+:focus-visible { outline:2px solid var(--ac); outline-offset:3px; border-radius:8px; }
+[hidden] { display:none !important; }
+.w { width:min(760px,100% - 32px); margin:0 auto; }
+header { border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top,0px); }
+.bar { display:flex; align-items:center; gap:12px; min-height:64px; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:800; font-size:19px; color:var(--tx); text-decoration:none; }
+.brand img { width:30px; height:30px; }
+.sp { margin-left:auto; }
+.seg { display:inline-flex; padding:4px; gap:4px; border-radius:999px; background:var(--surface); border:1px solid var(--line); }
+.seg button { border:0; background:none; color:var(--mut); font:inherit; font-weight:700; padding:8px 16px; min-height:40px; border-radius:999px; cursor:pointer; }
+.seg button[aria-pressed=true] { background:linear-gradient(135deg,var(--ac),var(--ac2)); color:var(--on); }
+main { padding-block:40px 64px; }
+h1 { font-size:clamp(2rem,6vw,2.8rem); line-height:1.1; letter-spacing:-.03em; margin:0 0 8px; }
+h2 { font-size:1.35rem; letter-spacing:-.02em; margin:40px 0 8px; }
+h3 { font-size:1.05rem; margin:22px 0 4px; }
+p, li { color:var(--mut); } p { margin:0 0 12px; } b, strong { color:var(--tx); }
+ul { padding-left:1.2em; display:grid; gap:6px; margin:0 0 12px; }
+.meta { color:var(--mut); font-size:.92rem; margin-bottom:24px; }
+.sum { padding:18px 20px; border-radius:18px; background:var(--surface); border:1px solid var(--line); margin:0 0 8px; }
+.sum p:last-child { margin:0; }
+nav.toc { display:flex; flex-wrap:wrap; gap:8px 16px; margin:20px 0 0; font-size:.95rem; }
+code { background:var(--surface2); padding:2px 7px; border-radius:8px; font-size:.9em; }
+footer { border-top:1px solid var(--line); padding:28px 0 calc(28px + env(safe-area-inset-bottom,0px)); color:var(--mut); font-size:.88rem; }
+</style>
+</head>
+<body>
+<header><div class="w bar">
+  <a class="brand" href="../"><picture><source media="(prefers-color-scheme: dark)" srcset="../logos/logo-oscuro-512.png"><img src="../logos/logo-claro-512.png" alt="" width="30" height="30"></picture>Nsound</a>
+  <span class="sp"></span>
+  <div class="seg" role="group" aria-label="Idioma / Language">
+    <button type="button" data-l="es" aria-pressed="true">Español</button>
+    <button type="button" data-l="en" aria-pressed="false">English</button>
+  </div>
+</div></header>
+
+<main class="w">
+
+<!-- ====================== ESPAÑOL ====================== -->
+<div lang="es" id="es">
+  <h1>Privacidad y términos</h1>
+  <p class="meta">Última actualización: 7 de diciembre de 2026</p>
+  <div class="sum"><p><b>En corto:</b> Nsound no tiene cuentas, no tiene anuncios y no te pide datos personales. Tu biblioteca se queda en tu dispositivo. Para funcionar usa servicios de terceros (sobre todo YouTube), y ellos ven lo que ven cualquier servicio al que te conectas.</p></div>
+  <nav class="toc" aria-label="Contenido"><a href="#es-priv">Privacidad</a><a href="#es-terc">Terceros</a><a href="#es-term">Términos de uso</a><a href="#es-cont">Contacto</a></nav>
+
+  <h2 id="es-priv">Política de privacidad</h2>
+  <h3>Quién está detrás</h3>
+  <p>Nsound es un proyecto personal y sin ánimo de lucro, mantenido por una sola persona (<a href="https://github.com/N1x0321">N1x0321</a> en GitHub). El código está en <a href="https://github.com/N1x0321/Nsound">github.com/N1x0321/Nsound</a>.</p>
+  <h3>Qué datos recogemos</h3>
+  <p><b>Ninguno propio.</b> Nsound no pide registro, nombre, correo ni teléfono, no incluye publicidad y esta web no usa cookies propias ni analíticas.</p>
+  <h3>Qué se guarda en tu dispositivo</h3>
+  <ul>
+    <li>Tu biblioteca, tus listas, lo último que has escuchado («Seguir escuchando») y tus ajustes (estilo, ecualizador, etc.).</li>
+    <li>Se quedan en el almacenamiento de la app o del navegador. Nosotros no los recibimos. Si desinstalas la app o borras los datos del navegador, se pierden.</li>
+    <li>Si usas «Exportar», se crea un archivo que guardas tú donde quieras; si usas «Importar», la app lo lee en tu dispositivo.</li>
+  </ul>
+  <h3>Tono y BPM (solo Windows)</h3>
+  <p>La tonalidad y el tempo se calculan en tu propio PC. El audio no se envía a ningún sitio.</p>
+  <h3>Avisos y estado del servicio</h3>
+  <p>Las apps y la web pueden consultar un pequeño archivo público alojado en GitHub Pages para mostrar avisos o poner una función en pausa. Esa petición no lleva datos tuyos, pero, como cualquier conexión, GitHub ve tu dirección IP.</p>
+  <h3>Tus derechos</h3>
+  <p>Como no tenemos tus datos personales, no hay nada que acceder, corregir ni borrar en nuestros sistemas. Si crees que hay algún dato tuyo en el proyecto o tienes cualquier duda sobre privacidad (incluidos tus derechos bajo el RGPD), escríbenos por el medio de la sección de contacto.</p>
+  <h3>Menores</h3>
+  <p>Nsound no está dirigido a menores y no recoge datos de nadie, tampoco de menores.</p>
+
+  <h2 id="es-terc">Servicios de terceros</h2>
+  <p>Nsound reproduce y busca contenido a través de otros servicios. Al usarlos, ellos pueden recibir tu dirección IP, tu dispositivo y lo que reproduces, y se rigen por sus propias políticas:</p>
+  <ul>
+    <li><b>YouTube / Google:</b> búsqueda y reproductor oficial incrustado. <a href="https://policies.google.com/privacy">Política de privacidad de Google</a> · <a href="https://www.youtube.com/t/terms">Condiciones de YouTube</a>. Nsound no extrae ni descarga contenido de YouTube.</li>
+    <li><b>LRCLIB:</b> letras sincronizadas. <a href="https://lrclib.net">lrclib.net</a>.</li>
+    <li><b>Spotify, Deezer, Apple Music y SoundCloud:</b> solo cuando importas una lista pegando su enlace; la app consulta esa dirección para leer la lista.</li>
+    <li><b>GitHub:</b> aloja el código, las descargas y esta web. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">Declaración de privacidad de GitHub</a>.</li>
+    <li><b>Vercel:</b> aloja la demo en el navegador. <a href="https://vercel.com/legal/privacy-policy">Política de privacidad de Vercel</a>.</li>
+    <li><b>GitHub Sponsors y Ko-fi:</b> si decides apoyar el proyecto, el pago lo gestionan ellos. Nsound no recibe ni guarda datos de tu tarjeta.</li>
+  </ul>
+  <p>Los enlaces de descarga de GitHub y las apps de terceros para iPhone que menciona la web (Sideloadly, SideStore, AltStore, TrollStore) tienen sus propias condiciones.</p>
+
+  <h2 id="es-term">Términos de uso</h2>
+  <ul>
+    <li><b>Proyecto personal y no comercial.</b> Es para uso propio. El código se puede usar y modificar sin fines comerciales bajo la licencia <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">PolyForm Noncommercial 1.0.0</a>. No se puede vender ni publicar copias comerciales, y el nombre y el logo de Nsound son de la marca.</li>
+    <li><b>Es una beta.</b> Se ofrece «tal cual», sin garantías, y puede tener fallos o cambiar sin aviso. Úsala bajo tu responsabilidad.</li>
+    <li><b>Contenido.</b> Nsound no aloja ni distribuye música ni vídeos. Reproduce con el reproductor oficial de YouTube y es tu responsabilidad usarla respetando las condiciones de ese servicio y los derechos de autor.</li>
+    <li><b>Marcas.</b> Nsound no está afiliado, patrocinado ni respaldado por YouTube, Google, Spotify, SoundCloud, Deezer, Apple ni Samsung. Sus nombres y marcas pertenecen a sus dueños.</li>
+    <li><b>Instalación.</b> Las apps se distribuyen fuera de las tiendas oficiales y no están firmadas con certificados de pago, por eso tu sistema pedirá confirmación al instalarlas.</li>
+  </ul>
+
+  <h2 id="es-cont">Contacto y retirada de contenido</h2>
+  <p>Para dudas de privacidad, fallos, o si eres titular de derechos o de una marca y quieres que se retire o se corrija algo, abre una <a href="https://github.com/N1x0321/Nsound/issues">incidencia en GitHub</a> indicando qué y dónde. Se atiende lo antes posible.</p>
+  <h3>Cambios</h3>
+  <p>Si esta política cambia, se actualizará esta página y la fecha de arriba.</p>
+</div>
+
+<!-- ====================== ENGLISH ====================== -->
+<div lang="en" id="en" hidden>
+  <h1>Privacy and terms</h1>
+  <p class="meta">Last updated: 7 December 2026</p>
+  <div class="sum"><p><b>In short:</b> Nsound has no accounts, no ads and does not ask for personal data. Your library stays on your device. To work it relies on third-party services (mainly YouTube), and they see what any service you connect to sees.</p></div>
+  <nav class="toc" aria-label="Contents"><a href="#en-priv">Privacy</a><a href="#en-terc">Third parties</a><a href="#en-term">Terms of use</a><a href="#en-cont">Contact</a></nav>
+
+  <h2 id="en-priv">Privacy policy</h2>
+  <h3>Who is behind it</h3>
+  <p>Nsound is a personal, non-profit project maintained by one person (<a href="https://github.com/N1x0321">N1x0321</a> on GitHub). The code is at <a href="https://github.com/N1x0321/Nsound">github.com/N1x0321/Nsound</a>.</p>
+  <h3>What data we collect</h3>
+  <p><b>None of our own.</b> Nsound does not ask you to sign up or give a name, email or phone number, contains no advertising, and this website uses no cookies of its own and no analytics.</p>
+  <h3>What is stored on your device</h3>
+  <ul>
+    <li>Your library, your playlists, what you listened to last (“Keep listening”) and your settings (style, equalizer, etc.).</li>
+    <li>It stays in the app’s or the browser’s storage. We do not receive it. If you uninstall the app or clear your browser data, it is lost.</li>
+    <li>If you use “Export”, a file is created that you save wherever you like; if you use “Import”, the app reads it on your device.</li>
+  </ul>
+  <h3>Key and BPM (Windows only)</h3>
+  <p>The musical key and tempo are calculated on your own PC. The audio is not sent anywhere.</p>
+  <h3>Notices and service status</h3>
+  <p>The apps and the website may fetch a small public file hosted on GitHub Pages to show notices or pause a feature. That request carries none of your data, but, like any connection, GitHub sees your IP address.</p>
+  <h3>Your rights</h3>
+  <p>Since we do not hold your personal data, there is nothing to access, correct or delete in our systems. If you think the project holds any data about you, or you have any privacy question (including your rights under the GDPR), contact us using the contact section.</p>
+  <h3>Children</h3>
+  <p>Nsound is not aimed at children and does not collect data from anyone, including children.</p>
+
+  <h2 id="en-terc">Third-party services</h2>
+  <p>Nsound plays and searches content through other services. When you use them, they may receive your IP address, your device and what you play, and they are governed by their own policies:</p>
+  <ul>
+    <li><b>YouTube / Google:</b> search and the official embedded player. <a href="https://policies.google.com/privacy">Google Privacy Policy</a> · <a href="https://www.youtube.com/t/terms">YouTube Terms of Service</a>. Nsound does not extract or download YouTube content.</li>
+    <li><b>LRCLIB:</b> synced lyrics. <a href="https://lrclib.net">lrclib.net</a>.</li>
+    <li><b>Spotify, Deezer, Apple Music and SoundCloud:</b> only when you import a playlist by pasting its link; the app looks up that address to read the list.</li>
+    <li><b>GitHub:</b> hosts the code, the downloads and this website. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub Privacy Statement</a>.</li>
+    <li><b>Vercel:</b> hosts the in-browser demo. <a href="https://vercel.com/legal/privacy-policy">Vercel Privacy Policy</a>.</li>
+    <li><b>GitHub Sponsors and Ko-fi:</b> if you choose to support the project, they handle the payment. Nsound does not receive or store your card details.</li>
+  </ul>
+  <p>The GitHub download links and the third-party iPhone tools mentioned on the website (Sideloadly, SideStore, AltStore, TrollStore) have their own terms.</p>
+
+  <h2 id="en-term">Terms of use</h2>
+  <ul>
+    <li><b>Personal, non-commercial project.</b> It is for personal use. The code may be used and modified for non-commercial purposes under the <a href="https://polyformproject.org/licenses/noncommercial/1.0.0/">PolyForm Noncommercial 1.0.0</a> licence. It may not be sold or published as commercial copies, and the Nsound name and logo belong to the brand.</li>
+    <li><b>It is a beta.</b> It is provided “as is”, without warranties, and may have bugs or change without notice. Use it at your own risk.</li>
+    <li><b>Content.</b> Nsound does not host or distribute music or videos. It plays through YouTube’s official player, and it is your responsibility to use it in line with that service’s terms and copyright law.</li>
+    <li><b>Trademarks.</b> Nsound is not affiliated with, sponsored by or endorsed by YouTube, Google, Spotify, SoundCloud, Deezer, Apple or Samsung. Their names and trademarks belong to their owners.</li>
+    <li><b>Installation.</b> The apps are distributed outside the official stores and are not signed with paid certificates, which is why your system will ask you to confirm when installing them.</li>
+  </ul>
+
+  <h2 id="en-cont">Contact and takedown</h2>
+  <p>For privacy questions, bugs, or if you are a rights or trademark holder and want something removed or corrected, open a <a href="https://github.com/N1x0321/Nsound/issues">GitHub issue</a> saying what and where. It is handled as soon as possible.</p>
+  <h3>Changes</h3>
+  <p>If this policy changes, this page and the date above will be updated.</p>
+</div>
+
+</main>
+
+<footer><div class="w"><a href="../">← Nsound</a> · <a href="https://github.com/N1x0321/Nsound">GitHub</a> · PolyForm Noncommercial 1.0.0</div></footer>
+
+<script>
+(function () {
+  'use strict';
+  var KEY = 'nsound-lang', btns = Array.prototype.slice.call(document.querySelectorAll('.seg button'));
+  function get() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
+  function set(l) { try { localStorage.setItem(KEY, l); } catch (e) {} }
+  function show(l) {
+    document.getElementById('es').hidden = l !== 'es';
+    document.getElementById('en').hidden = l !== 'en';
+    document.documentElement.lang = l;
+    btns.forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.l === l)); });
+  }
+  var q = /[?&]lang=(es|en)/.exec(location.search), start = (q && q[1]) || get() || (/^es/i.test(navigator.language || '') ? 'es' : 'en');
+  show(start);
+  btns.forEach(function (b) { b.addEventListener('click', function () { set(b.dataset.l); show(b.dataset.l); window.scrollTo(0, 0); }); });
+})();
+</script>
+</body>
+</html>
