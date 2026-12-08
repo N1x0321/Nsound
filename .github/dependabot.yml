@@ -1,0 +1,23 @@
+# Actualizaciones semanales y agrupadas: menos ruido, y las de seguridad llegan como PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      acciones: { patterns: ["*"] }
+  - package-ecosystem: npm
+    directory: /macos
+    schedule: { interval: weekly }
+    groups:
+      npm: { patterns: ["*"] }
+  - package-ecosystem: nuget
+    directory: /windows
+    schedule: { interval: weekly }
+    groups:
+      nuget: { patterns: ["*"] }
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    groups:
+      gradle: { patterns: ["*"] }
