@@ -69,3 +69,10 @@ android/local.properties
 macos/node_modules/
 macos/dist/
 macos/ui/
+
+# --- secretos de firma ---
+*.pfx
+*.snk
+*.p8
+password.txt
+secrets.env
