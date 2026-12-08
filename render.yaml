@@ -1,6 +1,6 @@
 # Nsound: servidor de pruebas gratuito en Render (https://render.com).
 # En Render: New → Blueprint → elige este repositorio → Apply. La clave de acceso (LS_TOKEN) la genera Render:
-# míral en el servicio → Environment, y abre una vez desde el móvil  https://TU-SERVICIO.onrender.com/?k=CLAVE
+# míral en el servicio → Environment, abre https://TU-SERVICIO.onrender.com desde el móvil y escríbela una vez en el formulario.
 # El plan gratuito se duerme tras 15 minutos sin usar: al abrir el enlace tarda ~1 min en despertar.
 services:
   - type: web
