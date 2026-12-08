@@ -1438,7 +1438,7 @@ public sealed partial class MainWindow : Window
             _player.Player.Pause();
             VideoLayer.Visibility = Visibility.Collapsed;
             _ytTime = 0; _ytDuration = card.DurationSec; _ytPlaying = true;
-            if (_ytReady) RunPlayerScript($"load('{id}')"); else _ytPending = id;
+            if (_ytReady) RunPlayerScript($"load({System.Text.Json.JsonSerializer.Serialize(id)})"); else _ytPending = id;
             ShowYouTubeLayer(!_audioOnly);
         }
         else
@@ -2095,7 +2095,7 @@ public sealed partial class MainWindow : Window
                 case "ready":
                     _ytReady = true;
                     RunPlayerScript($"cmd('volume', {Volume.Value.ToString("0", CultureInfo.InvariantCulture)})");
-                    if (_ytPending is { } id) { _ytPending = null; RunPlayerScript($"load('{id}')"); }
+                    if (_ytPending is { } id) { _ytPending = null; RunPlayerScript($"load({System.Text.Json.JsonSerializer.Serialize(id)})"); }
                     break;
                 case "state" when _mode == Mode.YouTube:
                     var state = root.GetProperty("state").GetInt32(); // 1 = reproduciendo, 3 = cargando

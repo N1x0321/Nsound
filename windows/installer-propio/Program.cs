@@ -15,6 +15,8 @@ using System.IO.Compression;
 using System.Linq;
 using System.Net;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Security.Cryptography.X509Certificates;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
@@ -70,6 +72,89 @@ namespace NsoundSetup
         public static string FaltaWebView => L(
             "Falta el componente gratuito Microsoft Edge WebView2. Descárgalo en microsoft.com/edge/webview2 y abre Nsound de nuevo.",
             "The free Microsoft Edge WebView2 component is missing. Get it at microsoft.com/edge/webview2 and open Nsound again.");
+        public static string FirmaWebView => L(
+            "El instalador de Microsoft Edge WebView2 descargado no tiene una firma válida de Microsoft y no se ha ejecutado. Descárgalo en microsoft.com/edge/webview2 y abre Nsound de nuevo.",
+            "The downloaded Microsoft Edge WebView2 installer is not validly signed by Microsoft and was not run. Get it at microsoft.com/edge/webview2 and open Nsound again.");
+    }
+
+    // Comprobación Authenticode del instalador de WebView2 descargado: firma válida que encadena a una raíz
+    // de confianza de Windows (con comprobación de revocación) y firmante «Microsoft Corporation».
+    static class Firma
+    {
+        static readonly Guid AccionVerificar = new Guid("00AAC56B-CD44-11d0-8CC2-00C04FC295EE");   // WINTRUST_ACTION_GENERIC_VERIFY_V2
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+        struct WinTrustFileInfo
+        {
+            public uint cbStruct;
+            [MarshalAs(UnmanagedType.LPWStr)] public string pcwszFilePath;
+            public IntPtr hFile;
+            public IntPtr pgKnownSubject;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct WinTrustData
+        {
+            public uint cbStruct;
+            public IntPtr pPolicyCallbackData;
+            public IntPtr pSIPClientData;
+            public uint dwUIChoice;
+            public uint fdwRevocationChecks;
+            public uint dwUnionChoice;
+            public IntPtr pFile;
+            public uint dwStateAction;
+            public IntPtr hWVTStateData;
+            public IntPtr pwszURLReference;
+            public uint dwProvFlags;
+            public uint dwUIContext;
+            public IntPtr pSignatureSettings;
+        }
+
+        [DllImport("wintrust.dll", CharSet = CharSet.Unicode)]
+        static extern int WinVerifyTrust(IntPtr hwnd, [MarshalAs(UnmanagedType.LPStruct)] Guid pgActionID, ref WinTrustData pWVTData);
+
+        const uint WTD_UI_NONE = 2, WTD_REVOKE_WHOLECHAIN = 1, WTD_CHOICE_FILE = 1;
+        const uint WTD_STATEACTION_VERIFY = 1, WTD_STATEACTION_CLOSE = 2, WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT = 0x80;
+
+        static bool FirmaValida(string ruta)
+        {
+            var info = new WinTrustFileInfo { cbStruct = (uint)Marshal.SizeOf(typeof(WinTrustFileInfo)), pcwszFilePath = ruta };
+            var pInfo = Marshal.AllocHGlobal(Marshal.SizeOf(typeof(WinTrustFileInfo)));
+            Marshal.StructureToPtr(info, pInfo, false);
+            try
+            {
+                var datos = new WinTrustData
+                {
+                    cbStruct = (uint)Marshal.SizeOf(typeof(WinTrustData)),
+                    dwUIChoice = WTD_UI_NONE,
+                    fdwRevocationChecks = WTD_REVOKE_WHOLECHAIN,
+                    dwUnionChoice = WTD_CHOICE_FILE,
+                    pFile = pInfo,
+                    dwStateAction = WTD_STATEACTION_VERIFY,
+                    dwProvFlags = WTD_REVOCATION_CHECK_CHAIN_EXCLUDE_ROOT,
+                };
+                int r = WinVerifyTrust(IntPtr.Zero, AccionVerificar, ref datos);
+                datos.dwStateAction = WTD_STATEACTION_CLOSE;
+                WinVerifyTrust(IntPtr.Zero, AccionVerificar, ref datos);
+                return r == 0;
+            }
+            finally
+            {
+                Marshal.DestroyStructure(pInfo, typeof(WinTrustFileInfo));
+                Marshal.FreeHGlobal(pInfo);
+            }
+        }
+
+        public static bool EsDeMicrosoft(string ruta)
+        {
+            try
+            {
+                if (!FirmaValida(ruta)) return false;
+                using (var cert = new X509Certificate2(X509Certificate.CreateFromSignedFile(ruta)))
+                    return cert.Subject.Split(',').Select(x => x.Trim()).Contains("O=Microsoft Corporation");
+            }
+            catch { return false; }
+        }
     }
 
     static class Motor
@@ -140,7 +225,9 @@ namespace NsoundSetup
         static void InstalarWebView2(Action<float, string> avisa)
         {
             avisa(.03f, T.WebView);
-            var archivo = Path.Combine(Path.GetTempPath(), "MicrosoftEdgeWebview2Setup.exe");
+            // Nombre único: nadie puede dejar preparado otro archivo con el mismo nombre en la carpeta temporal
+            var archivo = Path.Combine(Path.GetTempPath(), "MicrosoftEdgeWebview2Setup-" + Guid.NewGuid().ToString("N") + ".exe");
+            bool firmaMala = false;
             try
             {
                 using (var c = new WebClient())
@@ -148,13 +235,22 @@ namespace NsoundSetup
                     c.DownloadProgressChanged += (s, e) => avisa(.03f + .22f * e.ProgressPercentage / 100f, T.WebView);
                     c.DownloadFileTaskAsync(WebView2Url, archivo).GetAwaiter().GetResult();
                 }
-                // Sin permisos de administrador se instala solo para este usuario
-                using (var p = Process.Start(new ProcessStartInfo(archivo, "/silent /install") { UseShellExecute = false, CreateNoWindow = true }))
-                    p.WaitForExit(5 * 60 * 1000);
+                // Bloqueado contra escritura y borrado desde que se comprueba la firma hasta que termina de ejecutarse
+                using (new FileStream(archivo, FileMode.Open, FileAccess.Read, FileShare.Read))
+                {
+                    // Solo se ejecuta si lleva una firma Authenticode válida de Microsoft
+                    if (!Firma.EsDeMicrosoft(archivo)) { firmaMala = true; return; }
+                    // Sin permisos de administrador se instala solo para este usuario
+                    using (var p = Process.Start(new ProcessStartInfo(archivo, "/silent /install") { UseShellExecute = false, CreateNoWindow = true }))
+                        p.WaitForExit(5 * 60 * 1000);
+                }
             }
             catch { }
-            finally { try { File.Delete(archivo); } catch { } }
-            if (!WebView2Instalado()) FaltaWebView = T.FaltaWebView;
+            finally
+            {
+                try { File.Delete(archivo); } catch { }
+                if (!WebView2Instalado()) FaltaWebView = firmaMala ? T.FirmaWebView : T.FaltaWebView;
+            }
         }
 
         public static void Instalar(Action<float, string> avisa, bool simulado)
