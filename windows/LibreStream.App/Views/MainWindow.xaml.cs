@@ -2172,7 +2172,7 @@ public sealed partial class MainWindow : Window
         }
         DownloadFolderText.Text = "Carpeta: " + _settings.DownloadFolder;
         AdBlockToggle.IsOn = s.AdBlock;
-        VisualBox.SelectedIndex = s.Visual switch { "espectro" => 1, "ninguno" => 2, _ => 0 };
+        VisualBox.SelectedIndex = s.Visual switch { "espectro" => 1, "ninguno" => 2, "colombia" => 3, _ => 0 };
         LookBox.SelectedIndex = s.Look == Themes.CustomId ? Themes.All.Length : Math.Max(0, Array.FindIndex(Themes.All, t => t.Id == s.Look));
         ShowCustomSwatch(s.CustomAccent);
         // en pausa desde el panel: se ve, pero no se puede tocar hasta que vuelva

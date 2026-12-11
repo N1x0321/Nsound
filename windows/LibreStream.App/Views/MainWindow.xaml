@@ -462,6 +462,7 @@
                                     <ComboBoxItem Content="Ecualizador LED" />
                                     <ComboBoxItem Content="Espectro circular" />
                                     <ComboBoxItem Content="Ninguno" />
+                                    <ComboBoxItem Content="Colombia" />
                                 </ComboBox>
                                 <TextBlock Opacity="0.55" FontSize="12" TextWrapping="Wrap" Text="Se mueve con el sonido mientras suena música. «Ninguno» lo quita." />
                                 <StackPanel Orientation="Horizontal" Spacing="12">
