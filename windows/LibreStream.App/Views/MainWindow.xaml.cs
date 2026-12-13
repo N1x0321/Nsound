@@ -48,6 +48,8 @@ public sealed partial class MainWindow : Window
     private MediaCard? _featured;
     private int _heroIndex;
     private string _kind = "all";
+    private string? _listArtist, _listType;
+    private static string Fold(string t) => MetadataMatcher.Fold(t);
     private string _musicFilter = "songs";    // filtro de la búsqueda de Música: songs | albums | artists
     private MusicArtist? _artist;               // página de artista abierta (sus canciones y su discografía)
     private List<MusicEntry> _entries = [];
@@ -227,7 +229,9 @@ public sealed partial class MainWindow : Window
         var raw = Search.Text?.Trim() ?? "";
         bool Match(string text) => q.Length == 0 || MetadataMatcher.Fold(text).Contains(q);
         var playlist = _kind.StartsWith("pl:", StringComparison.Ordinal) ? _playlists.Find(_kind[3..]) : null;
-        var library = _kind == "library" || playlist is not null;
+        var fav = _kind == "fav";
+        var isList = playlist is not null || fav;
+        var library = _kind == "library" || isList;
         var special = _kind is "settings" or "downloads" or "week";
         WeekSection.Visibility = Vis(_kind == "week");
         var scope = Scope;
@@ -244,7 +248,10 @@ public sealed partial class MainWindow : Window
         Highlight(MusicChips, _musicFilter);
         ArtistHeader.Visibility = Vis(artistView);
         ArtistPlay.Visibility = Vis(artistView && _youtube.Count > 0);
-        PlaylistActions.Visibility = Vis(playlist is not null);
+        PlaylistActions.Visibility = Vis(isList);
+        DeleteListBtn.Visibility = Vis(playlist is not null);
+        CoverBtn.Visibility = Vis(playlist is not null);
+        CoverClearBtn.Visibility = Vis(playlist?.Cover is not null);
         LibraryActions.Visibility = Vis(_kind == "library");
         ShelvesHost.Visibility = Vis(_kind == "video" && q.Length == 0);
 
@@ -253,7 +260,8 @@ public sealed partial class MainWindow : Window
         {
             "track" => ("Música", q.Length > 0 ? $"Canciones para «{raw}». Solo música, sin vídeo." : "Elige un género o busca un artista. Aquí solo hay música y suena sin vídeo."),
             "video" => ("Vídeos", q.Length > 0 ? $"Vídeos para «{raw}». Solo vídeos." : "Eventos, series, YouTubers y más. Busca para encontrar cualquier vídeo."),
-            "library" => ("Mi biblioteca", q.Length > 0 ? $"Guardados que coinciden con «{raw}»." : "Todo lo que has guardado con el corazón."),
+            "library" => ("Mi biblioteca", q.Length > 0 ? $"Listas que coinciden con «{raw}»." : "Tus listas y tus canciones favoritas."),
+            "fav" => ("Favoritas", ""),
             "downloads" => ("Descargas", "Contenido libre que puedes ver sin conexión."),
             "week" => ("Tu semana", "Lo que has escuchado en los últimos 7 días. Se calcula solo en este PC."),
             "settings" => ("Ajustes", "Ecualizador, descargas y privacidad."),
@@ -264,6 +272,7 @@ public sealed partial class MainWindow : Window
             PageTitle.Text = playlist.Name;
             hint = playlist.Items.Count == 1 ? "Lista · 1 elemento" : $"Lista · {playlist.Items.Count} elementos";
         }
+        if (fav) hint = _library.Items.Count == 1 ? "Lista · 1 elemento" : $"Lista · {_library.Items.Count} elementos";
         if (artistView) { PageTitle.Text = _artist!.Name; hint = ""; }
         else if (entriesMode) hint = _musicFilter == "albums" ? $"Álbumes para «{raw}». Pulsa uno y suena entero." : $"Artistas para «{raw}». Pulsa uno para ver sus canciones y discos.";
         PageHint.Text = hint;
@@ -283,8 +292,17 @@ public sealed partial class MainWindow : Window
             return;
         }
 
-        _saved = !library ? [] : ((IEnumerable<SavedItem>?)playlist?.Items ?? _library.Items)
-            .Where(s => Match($"{s.Title} {s.Subtitle}"))
+        IEnumerable<SavedItem> listItems = playlist?.Items ?? (fav ? _library.Items : []);
+        var listAll = listItems.ToList();
+        var listArtists = isList ? ListArtists.From(listAll.Where(s => KindMatches(s, _listType))) : [];
+        if (_listArtist is not null && !listArtists.Contains(_listArtist, StringComparer.OrdinalIgnoreCase)) _listArtist = null;
+        BuildListTools(isList, listArtists, listAll);
+        ShowListCover(playlist, fav);
+        BuildLibraryLists(_kind == "library" ? q : null, Match);
+        var inList = Fold(ListSearch.Text ?? "");
+        _saved = !isList ? [] : SortList(listItems, newestLast: playlist is not null)
+            .Where(s => Match($"{s.Title} {s.Subtitle}") && (inList.Length == 0 || Fold($"{s.Title} {s.Subtitle}").Contains(inList))
+                && ListArtists.Is(s, _listArtist) && KindMatches(s, _listType))
             .Select(s => new MediaCard(s, _catalog.Items.FirstOrDefault(i => i.Id == s.Id)))
             .Where(c => c.IsPlayable).ToList();
 
@@ -306,17 +324,17 @@ public sealed partial class MainWindow : Window
             _ => scope == "track" ? "Música en YouTube" : scope == "video" ? "Vídeos de YouTube" : "Resultados en YouTube",
         };
         if (artistView) YouTubeTitle.Text = "Canciones";
-        SavedTitle.Text = playlist is not null ? "En esta lista" : library ? (q.Length > 0 ? "Resultados" : "Guardado") : "De tu biblioteca";
+        SavedTitle.Text = isList ? (_listArtist ?? "Canciones") : library ? (q.Length > 0 ? "Resultados" : "Guardado") : "De tu biblioteca";
         var template = (DataTemplate)Root.Resources[scope == "track" ? "TrackCard" : "VideoCard"];
         if (!ReferenceEquals(YouTubeRepeater.ItemTemplate, template)) YouTubeRepeater.ItemTemplate = template;
 
         SavedRepeater.ItemsSource = _saved;
         YouTubeRepeater.ItemsSource = _youtube;
-        SavedSection.Visibility = Vis(library || (home && _saved.Count > 0));
-        SavedEmpty.Text = q.Length > 0 ? "Nada guardado coincide con la búsqueda."
+        SavedSection.Visibility = Vis(isList || (home && _saved.Count > 0));
+        SavedEmpty.Text = q.Length > 0 || _listArtist is not null ? "Nada coincide con la búsqueda."
             : playlist is not null ? "Lista vacía. Reproduce algo y pulsa + en la barra inferior para añadirlo."
-            : "Aún no has guardado nada. Reproduce algo y pulsa el corazón de la barra inferior.";
-        SavedEmpty.Visibility = Vis(library && _saved.Count == 0);
+            : "Aún no tienes favoritas. Reproduce algo y pulsa el corazón de la barra inferior.";
+        SavedEmpty.Visibility = Vis(isList && _saved.Count == 0);
         YouTubeSection.Visibility = Vis(showYouTube);
         ArtistsSection.Visibility = Vis(home);
         if (home) BuildArtistsRow();
@@ -1339,6 +1357,7 @@ public sealed partial class MainWindow : Window
         end.Click += (_, _) => QueueCard(card, false);
         menu.Items.Add(next);
         menu.Items.Add(end);
+        AddRemoveFromListItem(menu, card);
         menu.ShowAt((FrameworkElement)sender, e.GetPosition((FrameworkElement)sender));
         e.Handled = true;
     }
@@ -1361,6 +1380,12 @@ public sealed partial class MainWindow : Window
             Text = _index >= 0 && _index < _queue.Count ? $"Suena ahora: {_queue[_index].Title}" : "No hay nada sonando.",
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis,
         });
+        if (_index >= 0 && _index < _queue.Count)
+        {
+            var dropNow = new Button { Content = "Quitar la que suena de la cola", HorizontalAlignment = HorizontalAlignment.Left };
+            dropNow.Click += (_, _) => { RemoveCurrentFromQueue(); BuildQueueFlyout(); };
+            panel.Children.Add(dropNow);
+        }
         var list = new StackPanel { Spacing = 2 };
         for (var i = _index + 1; i < _queue.Count; i++)
         {
@@ -1941,7 +1966,8 @@ public sealed partial class MainWindow : Window
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         _playlists.Delete(list.Id);
         RebuildPlaylistNav();
-        SelectNav("all");
+        DeleteCoverFile(list.Cover);
+        SelectNav("library");
     }
 
     private void Genre_Click(object sender, RoutedEventArgs e)
@@ -3077,6 +3103,8 @@ public sealed partial class MainWindow : Window
     private void Nav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs e)
     {
         _kind = (e.SelectedItem as NavigationViewItem)?.Tag as string ?? "all";
+        _listArtist = _listType = null;
+        ListSearch.Text = "";
         CloseArtist();
         VideoLayer.Visibility = Visibility.Collapsed;
         ShowYouTubeLayer(false);
@@ -3151,7 +3179,7 @@ public sealed partial class MainWindow : Window
         if (_now is null) return;
         _library.Toggle(_now.ToSaved());
         UpdateNowPlayingBar();
-        if (_kind == "library") ApplyFilter();
+        if (_kind is "library" or "fav") ApplyFilter();
     }
 
     private void Play_Click(object sender, RoutedEventArgs e)

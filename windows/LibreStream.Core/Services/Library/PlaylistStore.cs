@@ -2,7 +2,25 @@ using System.Text.Json;
 
 namespace LibreStream.Core;
 
-public sealed record Playlist(string Id, string Name, List<SavedItem> Items);
+/// <summary>Una lista. <see cref="Cover"/> es el nombre del archivo de la portada (en la carpeta de portadas), o null si no tiene foto.</summary>
+public sealed record Playlist(string Id, string Name, List<SavedItem> Items)
+{
+    public string? Cover { get; set; }
+}
+
+/// <summary>Filtro por artista dentro de una lista (el artista es lo primero del subtítulo: «Artista · Álbum»).</summary>
+public static class ListArtists
+{
+    public static string Of(SavedItem s) => s.Subtitle.Split(" · ")[0].Trim();
+
+    /// <summary>Artistas distintos de la lista, de más a menos canciones.</summary>
+    public static List<string> From(IEnumerable<SavedItem> items) =>
+        items.Select(Of).Where(a => a.Length > 0).GroupBy(a => a, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.OrdinalIgnoreCase).Select(g => g.Key).ToList();
+
+    public static bool Is(SavedItem s, string? artist) =>
+        string.IsNullOrEmpty(artist) || string.Equals(Of(s), artist, StringComparison.OrdinalIgnoreCase);
+}
 
 /// <summary>Listas de reproducción del usuario, persistidas en playlists.json dentro de <c>dir</c>.</summary>
 public sealed class PlaylistStore
@@ -42,6 +60,22 @@ public sealed class PlaylistStore
     public void Delete(string id)
     {
         if (_lists.RemoveAll(p => p.Id == id) > 0) Save();
+    }
+
+    /// <summary>Quita una canción de la lista. Devuelve true si estaba.</summary>
+    public bool Remove(string id, SavedItem item)
+    {
+        if (Find(id) is not { } list) return false;
+        var removed = list.Items.RemoveAll(i => i.Source == item.Source && i.Id == item.Id) > 0;
+        if (removed) Save();
+        return removed;
+    }
+
+    public void SetCover(string id, string? fileName)
+    {
+        if (Find(id) is not { } list) return;
+        list.Cover = fileName;
+        Save();
     }
 
     public bool Contains(string id, SavedItem item) =>

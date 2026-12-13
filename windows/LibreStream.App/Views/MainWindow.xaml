@@ -145,6 +145,9 @@
                 <NavigationViewItem Content="Música" Icon="Audio" Tag="track" />
                 <NavigationViewItem Content="Vídeos" Icon="Video" Tag="video" />
                 <NavigationViewItem Content="Mi biblioteca" Icon="Library" Tag="library" />
+                <NavigationViewItem Content="Favoritas" Tag="fav">
+                    <NavigationViewItem.Icon><FontIcon Glyph="&#xEB51;" /></NavigationViewItem.Icon>
+                </NavigationViewItem>
                 <NavigationViewItem Content="Descargas" Icon="Download" Tag="downloads" />
                 <NavigationViewItem Content="Tu semana" Tag="week">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE81C;" /></NavigationViewItem.Icon>
@@ -230,6 +233,13 @@
                             </Grid>
                         </Border>
 
+                        <Button x:Name="ListCoverBtn" Visibility="Collapsed" Click="ListCover_Click" Padding="0" Margin="8,0,0,0" HorizontalAlignment="Left" CornerRadius="16" BorderThickness="0"
+                                ToolTipService.ToolTip="Cambiar la portada" AutomationProperties.Name="Portada de la lista">
+                            <Grid Width="168" Height="168" CornerRadius="16" x:Name="ListCover">
+                                <TextBlock x:Name="ListCoverText" FontSize="52" FontWeight="Bold" Opacity="0.85" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Image x:Name="ListCoverImage" Stretch="UniformToFill" />
+                            </Grid>
+                        </Button>
                         <TextBlock x:Name="PageTitle" Text="Inicio" FontSize="36" FontWeight="Bold" Margin="8,0,0,0" />
                         <TextBlock x:Name="PageHint" Opacity="0.7" Margin="8,-8,0,0" TextWrapping="Wrap" Visibility="Collapsed" />
 
@@ -240,7 +250,14 @@
                                     <TextBlock Text="Reproducir todo" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Button>
-                            <Button Content="Eliminar lista" Click="DeleteList_Click" />
+                            <Button x:Name="CoverBtn" Click="ListCover_Click" AutomationProperties.Name="Poner una foto de portada">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <FontIcon Glyph="&#xEB9F;" FontSize="14" />
+                                    <TextBlock Text="Portada" />
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="CoverClearBtn" Content="Quitar portada" Click="ListCoverClear_Click" Visibility="Collapsed" />
+                            <Button x:Name="DeleteListBtn" Content="Eliminar lista" Click="DeleteList_Click" />
                         </StackPanel>
                         <StackPanel x:Name="LibraryActions" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" Visibility="Collapsed">
                             <Button Click="ImportLink_Click" AutomationProperties.Name="Importar una lista desde un enlace">
@@ -255,6 +272,28 @@
                                     <TextBlock Text="Exportar" />
                                 </StackPanel>
                             </Button>
+                        </StackPanel>
+                        <StackPanel x:Name="ListTools" Visibility="Collapsed" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0">
+                            <TextBox x:Name="ListSearch" Width="220" PlaceholderText="Buscar en esta lista" TextChanged="ListTool_TextChanged" AutomationProperties.Name="Buscar en esta lista" />
+                            <ComboBox x:Name="ListSort" MinWidth="170" SelectionChanged="ListTool_Changed" AutomationProperties.Name="Ordenar la lista">
+                                <ComboBoxItem Content="Más nuevas primero" IsSelected="True" />
+                                <ComboBoxItem Content="Más antiguas primero" />
+                                <ComboBoxItem Content="Título A-Z" />
+                                <ComboBoxItem Content="Artista A-Z" />
+                            </ComboBox>
+                            <ComboBox x:Name="ListTypeBox" MinWidth="120" SelectionChanged="ListTool_Changed" AutomationProperties.Name="Música o vídeos">
+                                <ComboBoxItem Content="Todo" IsSelected="True" />
+                                <ComboBoxItem Content="Música" />
+                                <ComboBoxItem Content="Vídeos" />
+                            </ComboBox>
+                            <ComboBox x:Name="ListArtistBox" MinWidth="170" SelectionChanged="ListTool_Changed" AutomationProperties.Name="Filtrar por artista" />
+                        </StackPanel>
+                        <StackPanel x:Name="LibraryListsSection" Spacing="6" Visibility="Collapsed">
+                            <ItemsRepeater x:Name="LibraryLists">
+                                <ItemsRepeater.Layout>
+                                    <UniformGridLayout MinColumnSpacing="12" MinRowSpacing="16" />
+                                </ItemsRepeater.Layout>
+                            </ItemsRepeater>
                         </StackPanel>
                         <StackPanel x:Name="ScopeChips" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" Visibility="Collapsed" />
                         <StackPanel x:Name="Genres" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" Visibility="Collapsed" />
@@ -658,6 +697,9 @@
                 <Button Click="Save_Click" Style="{StaticResource BarIcon}" ToolTipService.ToolTip="Guardar en Mi biblioteca" AutomationProperties.Name="Guardar">
                     <FontIcon x:Name="SaveIcon" Glyph="&#xEB51;" FontSize="16" />
                 </Button>
+                <Button Click="Radio_Click" Style="{StaticResource BarIcon}" ToolTipService.ToolTip="Radio: canciones parecidas a esta" AutomationProperties.Name="Radio de esta canción">
+                    <FontIcon Glyph="&#xE93E;" FontSize="16" />
+                </Button>
                 <Button Click="Download_Click" Style="{StaticResource BarIcon}" ToolTipService.ToolTip="Descargar (contenido libre)" AutomationProperties.Name="Descargar">
                     <FontIcon Glyph="&#xE896;" FontSize="16" />
                 </Button>
@@ -804,6 +846,7 @@
                         <SymbolIcon Symbol="Add" />
                         <Button.Flyout><MenuFlyout x:Name="PlaylistMenu2" Opening="PlaylistMenu_Opening" /></Button.Flyout>
                     </Button>
+                    <Button Click="Radio_Click" CornerRadius="14" MinWidth="46" MinHeight="46" Padding="12,0" ToolTipService.ToolTip="Radio: canciones parecidas a esta" AutomationProperties.Name="Radio de esta canción"><FontIcon Glyph="&#xE93E;" FontSize="16" /></Button>
                     <Button Click="Queue_Click" Content="Cola" CornerRadius="14" MinWidth="46" MinHeight="46" Padding="12,0" />
                     <ToggleButton x:Name="NpLyricsToggle" Click="NowSheetLyrics_Click" Content="Letra" CornerRadius="14" MinWidth="46" MinHeight="46" Padding="12,0" AutomationProperties.Name="Letra a pantalla completa" />
                     <Button Click="Mini_Click" CornerRadius="14" MinWidth="46" MinHeight="46" Padding="12,0" ToolTipService.ToolTip="Mini reproductor (siempre visible)" AutomationProperties.Name="Mini reproductor"><FontIcon Glyph="&#xE8A7;" FontSize="16" /></Button>
