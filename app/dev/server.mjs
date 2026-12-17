@@ -49,9 +49,10 @@ const LOGIN = `<!doctype html><meta charset="utf-8"><meta name="viewport" conten
 <b>Acceso privado</b><input name="k" type="password" autocomplete="current-password" placeholder="Clave" style="padding:10px;border-radius:8px;border:1px solid #444;background:#1c1c20;color:#fff"><button style="padding:10px;border-radius:8px;border:0;background:#fff;color:#000;font-weight:700">Entrar</button></form>`;
 
 createServer(async (req, res) => {
-  if (checkHost && !HOSTS.has(req.headers.host || '')) { res.writeHead(403).end('host no permitido'); return; }
   const url = new URL(req.url, 'http://localhost');
+  // /healthz va antes de la comprobación de Host: el chequeo de salud de Render puede llegar con otro nombre de host
   if (url.pathname === '/healthz') { res.writeHead(200, { 'Content-Type': 'text/plain' }).end('ok'); return; }
+  if (checkHost && !HOSTS.has(req.headers.host || '')) { res.writeHead(403).end('host no permitido'); return; }
 
   // Clave de acceso: en la nube nadie usa el puente sin ella
   if (TOKEN) {
