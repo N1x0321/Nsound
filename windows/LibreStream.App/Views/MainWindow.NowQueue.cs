@@ -1,3 +1,4 @@
+using LibreStream.Core;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -45,7 +46,20 @@ public sealed partial class MainWindow
             };
             AutomationProperties.SetName(jump, $"Reproducir {card.Title}");
             jump.Click += (_, _) => Safe("A continuación: saltar", () => { _index = pos; StartCurrent(); });
-            NpQueueList.Children.Add(jump);
+            var del = new Button
+            {
+                Content = new FontIcon { Glyph = "\uE711", FontSize = 12 }, Width = 32, Height = 32, Padding = new Thickness(0), VerticalAlignment = VerticalAlignment.Center,
+                Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0),
+            };
+            AutomationProperties.SetName(del, $"Quitar {card.Title} de la cola");
+            ToolTipService.SetToolTip(del, "Quitar de la cola");
+            del.Click += (_, _) => Safe("A continuación: quitar", () => { QueueOps.Remove(_queue, ref _index, pos); BuildNowQueue(); });
+            var line = new Grid();
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(del, 1);
+            line.Children.Add(jump); line.Children.Add(del);
+            NpQueueList.Children.Add(line);
         }
     }
 }
