@@ -21,3 +21,9 @@ updates:
     schedule: { interval: weekly }
     groups:
       gradle: { patterns: ["*"] }
+    # Los saltos mayores de AGP y Kotlin se hacen a mano y por pasos (Gradle, luego AGP, luego Kotlin), con prueba en móvil.
+    ignore:
+      - dependency-name: "com.android.application"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "org.jetbrains.kotlin.android"
+        update-types: ["version-update:semver-major"]
