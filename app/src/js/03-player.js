@@ -186,20 +186,21 @@ var LS = globalThis.LS = globalThis.LS || {};
 
     async load(item, opts) {
       const audioOnly = !!(opts && opts.audioOnly);
+      const at = opts && opts.startAt > 0 ? Math.floor(opts.startAt) : 0;   // seguir donde se dejó
       lastAudioOnly = audioOnly;
-      st.time = 0; st.duration = item.duration || 0; st.playing = true;
+      st.time = at; st.duration = item.duration || 0; st.playing = true;
       if (item.src === 'yt') {
         const m = media(); m.pause(); m.removeAttribute('src');
         mode = 'yt';
         ytId = item.id;
         setState({});
-        if (canSwap(item, audioOnly)) { swapIn(); return; }              // la canción ya estaba cargada: cambio sin esperar
+        if (!at && canSwap(item, audioOnly)) { swapIn(); return; }              // la canción ya estaba cargada: cambio sin esperar
         if (standby) cancelStandby();
         try { await ensureYT(); } catch (e) { emit('error', { code: 'api', message: e.message }); return; }
         // En solo audio se pide la imagen más pequeña (menos decodificación = menos calor y batería)
         // Vídeo: 720p (antes sin indicar, y tras escuchar música podía quedarse en la calidad mínima); solo audio: la más pequeña
         const quality = audioOnly ? 'tiny' : 'hd720';
-        if (ytReady) yt.loadVideoById({ videoId: item.id, suggestedQuality: quality }); else { pendingId = item.id; pendingAt = 0; pendingPlay = true; }
+        if (ytReady) yt.loadVideoById({ videoId: item.id, startSeconds: at, suggestedQuality: quality }); else { pendingId = item.id; pendingAt = at; pendingPlay = true; }
         if (ytReady && typeof yt.setPlaybackQuality === 'function') yt.setPlaybackQuality(quality);
         postEq();
       } else {
@@ -208,6 +209,7 @@ var LS = globalThis.LS = globalThis.LS || {};
         mode = 'html5';
         const m = media();
         m.src = item.url; m.volume = volume / 100;
+        if (at) m.addEventListener('loadedmetadata', () => { try { m.currentTime = at; } catch (e) { /* sin posición */ } }, { once: true });
         setState({});
         m.play().catch((e) => emit('error', { code: 'media', message: e.message }));
       }

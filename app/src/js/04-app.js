@@ -174,6 +174,34 @@
     try { recentStore.setItem('ls.history', JSON.stringify(list)); } catch (e) { /* sin espacio: se queda sin guardar */ }
   }
 
+  // Prueba «Audio sin freno»: cuánto se oyó de cada canción (para el gusto) y dónde se dejó (para seguir al volver)
+  const experimentOn = () => !!store.settings.get().gapless;
+  function listenDone(it, time, duration) {
+    if (!experimentOn() || !it || !(duration > 0)) return;
+    const list = historyList(), i = list.findIndex((e) => e.item.src === it.src && e.item.id === it.id && Date.now() - e.at < 30 * 60e3);
+    if (i < 0) return;       // no llegó a contar como escuchada (menos de 30 s): no cuenta ni a favor ni en contra
+    list[i].frac = Math.max(0, Math.min(1, time / duration));
+    try { recentStore.setItem('ls.history', JSON.stringify(list)); } catch (e) { /* sin espacio */ }
+  }
+  function resumeLoad() { try { return JSON.parse(recentStore.getItem('ls.resume') || 'null'); } catch (e) { return null; } }
+  function resumeSave(force) {
+    if (!experimentOn() || !S.now) return;
+    if (!force && Math.abs(S.time - (S.resumeSavedAt || 0)) < 5) return;   // como mucho cada ~5 s de canción
+    const rec = LS.resumeRecord({ src: S.now.src, id: S.now.id, title: S.now.title, artist: S.now.artist, sub: S.now.sub, duration: S.now.duration, thumb: S.now.cover || S.now.thumb, kind: S.now.kind, url: S.now.src === 'yt' ? undefined : S.now.url }, S.time, S.duration, Date.now());
+    try { if (rec) { recentStore.setItem('ls.resume', JSON.stringify(rec)); S.resumeSavedAt = S.time; } } catch (e) { /* sin espacio */ }
+  }
+  // Al abrir: si había una canción a medias, queda en la barra en pausa; al dar a play sigue desde ese segundo
+  function resumeRestore() {
+    if (!experimentOn() || S.now) return;
+    const rec = resumeLoad();
+    if (!LS.resumeUsable(rec, Date.now())) return;
+    const it = savedItem(rec.item);
+    S.queue = [it]; S.index = 0; S.now = it; S.time = rec.time; S.duration = rec.duration || it.duration || 0;
+    S.audioOnly = it.src === 'yt'; S.userPause = true; S.wantPlay = false; S.resumeAt = rec.time;
+    updateBar();
+    $('#elapsed').textContent = LS.formatTime(S.time); $('#total').textContent = LS.formatTime(S.duration);
+  }
+
   // Color de la carátula (si el navegador deja leerla); si no, un tono estable según la canción
   function artHue(url, id, apply) {
     apply({ h: hue(id), s: 62, l: 36 });
@@ -374,12 +402,13 @@
   }
   async function loadMixes(id) {
     const now = Date.now(), hist = historyList();
-    const prog = LS.radioProgress(hist);
-    if (!prog.ready) {      // aún no hay base para radios buenas: se enseña cuánto falta
+    const gate = experimentOn() ? LS.radioGate(hist, now) : null;   // prueba: además de las canciones, pasan 2 días de calendario
+    const prog = gate ? gate.prog : LS.radioProgress(hist);
+    if (gate ? !gate.ready : !prog.ready) {      // aún no hay base para radios buenas: se enseña cuánto falta
       if (id !== S.renderId || !$('#mixGrid')) return;
       if ($('#mixGrid').tagName !== 'DIV') $('#mixGrid').outerHTML = '<div class="shelf mixes" id="mixGrid"></div>';
       $('#mixGrid').innerHTML = `<div class="mixprog" role="group" aria-label="Progreso de tus radios"><b>Tus radios están en camino</b>
-        <p>Escucha ${prog.need} canciones (cuenta a partir de 30 segundos cada una) y te preparo radios con lo que más te gusta, más una de descubrimiento.</p>
+        <p>${gate && prog.ready && gate.readyOn ? 'Ya tengo tus canciones. Para acertar mejor, tus radios y recomendaciones se abren el ' + new Date(gate.readyOn).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : 'Escucha ' + prog.need + ' canciones (cuenta a partir de 30 segundos cada una)' + (gate ? ' y deja pasar ' + LS.RADIO_DAYS + ' días' : '') + ' y te preparo radios con lo que más te gusta, más una de descubrimiento.'}</p>
         <div class="mixprog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${prog.need}" aria-valuenow="${prog.count}"><i style="width:${Math.round((prog.count / prog.need) * 100)}%"></i></div>
         <small>${prog.count} de ${prog.need}</small></div>`;
       $('#mixRow').hidden = false;
@@ -1107,13 +1136,16 @@
     if (solo) continueWithRadio();                           // el mix aparece ya en «A continuación»
   }
 
-  function start() {
+  function start(opts) {
     const it = S.queue[S.index];
     if (!it) return;
+    const startAt = opts && opts.startAt > 0 ? opts.startAt : 0;
+    if (S.now && S.now !== it) listenDone(S.now, S.time, S.duration);   // lo que se oyó de la anterior
+    S.resumeAt = null;
     S.userPause = false; S.resumeTries = 0;
     keepAlive.on();
-    S.now = it; S.time = 0; S.duration = it.duration || 0; S.lyrics = null; S.lyricsFor = ''; S.lyricIndex = -1; S.counted = null;
-    Player.load(resolveLocal(it), { audioOnly: S.audioOnly });
+    S.now = it; S.time = startAt; S.duration = it.duration || 0; S.lyrics = null; S.lyricsFor = ''; S.lyricIndex = -1; S.counted = null;
+    Player.load(resolveLocal(it), { audioOnly: S.audioOnly, startAt });
     if (Player.gaplessOn()) setTimeout(() => { if (S.now === it) preloadNext(); }, 3500);
     if (S.audioOnly) showVideo(false); else setVideoMode(videoMode() === 'pip' ? 'pip' : 'full');
     updateBar();
@@ -1182,7 +1214,7 @@
     }
     if (S.index <= 0) Player.seek(0); else { S.index--; start(); }
   }
-  function onEnded() { if (S.repeat === 'one' && S.now) { S.skips = 0; start(); return; } next(); }   // repetir la canción: vuelve a empezar la misma
+  function onEnded() { if (S.now) { listenDone(S.now, S.duration, S.duration); try { recentStore.removeItem('ls.resume'); } catch (e) { /* nada */ } } if (S.repeat === 'one' && S.now) { S.skips = 0; start(); return; } next(); }   // repetir la canción: vuelve a empezar la misma
   function paintModes() {
     const rep = S.repeat, label = rep === 'all' ? 'Repetir: la lista' : rep === 'one' ? 'Repetir: la canción' : 'Repetir: desactivado';
     for (const id of ['#npRepeat', '#repeatBtn']) { const b = $(id); if (!b) continue; LS.setIcon(b, rep === 'one' ? 'repeat1' : 'repeat'); b.classList.toggle('on', rep !== 'off'); b.setAttribute('aria-pressed', String(rep !== 'off')); b.setAttribute('aria-label', label); b.title = label; }
@@ -1380,7 +1412,10 @@
   // Si el sistema pausa la música al bloquear el móvil (sin que el usuario haya pausado), se reanuda sola (hasta 3 veces por canción)
   const rawPause = Player.pause.bind(Player), rawPlay = Player.play.bind(Player);
   Player.pause = () => { S.userPause = true; S.wantPlay = false; keepAlive.off(); rawPause(); };
-  Player.play = () => { S.userPause = false; S.wantPlay = true; keepAlive.on(); rawPlay(); };
+  Player.play = () => {
+    if (S.resumeAt != null && S.now && !S.playing) { start({ startAt: S.resumeAt }); S.wantPlay = true; return; }   // canción guardada: empieza en su segundo
+    S.userPause = false; S.wantPlay = true; keepAlive.on(); rawPlay();
+  };
   document.addEventListener('visibilitychange', () => { if (document.hidden) S.hiddenAt = Date.now(); });
   function autoResume(st) {
     if (st.playing) { if (st.time > 6) S.resumeTries = 0; return; }
@@ -1403,6 +1438,7 @@
     }
     S.playing = st.playing; S.time = st.time; if (st.duration > 0) S.duration = st.duration;
     if (S.now && S.counted !== S.now.key && S.time >= LS.countsAfter(S.duration)) { S.counted = S.now.key; historyAdd(S.now); }
+    if (S.resumeAt == null) resumeSave(!st.playing);       // sonando cada ~5 s; en pausa se guarda al momento
     mediaSessionTick(st);
     autoResume(st);
     reactiveKick();
@@ -2065,6 +2101,7 @@
   Player.setVolume(s0.volume);
   applyEq();
   Player.setGapless(s0.gapless);
+  resumeRestore();
   Native.call('setAdBlock', { enabled: s0.adBlock }).catch(() => {});
   loadCatalog();
   route();
