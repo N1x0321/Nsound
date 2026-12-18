@@ -123,7 +123,8 @@ progress { width: 100%; accent-color: var(--accent); }
 #videoLayer { position: fixed; left: var(--navw); top: 0; right: var(--lyricsw); bottom: var(--barh); background: #000; z-index: 7; display: flex; flex-direction: column; }
 #videoLayer.mini { left: auto; right: 0; top: auto; bottom: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; overflow: hidden; }
 #closeVideo { align-self: flex-start; margin: 10px; }
-#yt, #html5 { flex: 1; width: 100%; min-height: 0; border: 0; background: #000; }
+#yt, #yt2, #html5 { flex: 1; width: 100%; min-height: 0; border: 0; background: #000; }
+#videoLayer iframe.sb { position: absolute; flex: none; width: 2px; height: 2px; opacity: 0; pointer-events: none; }   /* reserva (audio sin freno) */
 #html5:not([src]) { display: none; }
 
 #toast { position: fixed; left: 50%; bottom: calc(var(--barh) + var(--navh) + 14px); transform: translate(-50%, 20px); background: var(--surface2); border-radius: 10px; padding: 10px 16px; max-width: min(560px, 92vw); opacity: 0; pointer-events: none; transition: .25s; z-index: 30; }
