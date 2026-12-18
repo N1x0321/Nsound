@@ -140,7 +140,8 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
         case "nowPlayingHold":
             nowPlaying.hold(title: payload["title"] as? String ?? "", artist: payload["artist"] as? String ?? "",
                             album: payload["album"] as? String ?? "", artwork: payload["artwork"] as? String ?? "",
-                            duration: num(payload["duration"]), position: num(payload["position"]))
+                            duration: num(payload["duration"]), position: num(payload["position"]),
+                            keepAlive: payload["keep"] as? Bool ?? false)
             replyHandler("ok", nil)
         case "nowPlayingRelease":
             nowPlaying.release()
