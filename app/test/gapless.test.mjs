@@ -8,6 +8,8 @@ require('../src/js/00-queue.js');
 require('../src/js/01-stores.js');
 require('../src/js/00-core.js');
 require('../src/js/00-personal.js');
+require('../src/js/00-core.js');
+require('../src/js/00-personal.js');
 const LS = globalThis.LS;
 
 const base = { on: true, audioOnly: true, isYt: true, eqOn: false };
