@@ -157,6 +157,7 @@ public sealed partial class MainWindow : Window
         BuildEqUi();
         PaintModes();
         RadioToggle.IsOn = _settings.Current.Radio;
+        GaplessToggle.IsOn = _settings.Current.AudioSinFreno;
         LookBox.ItemsSource = Themes.Names;
         ApplyLook(_settings.Current.Look);
         StartKenBurns();
@@ -1463,8 +1464,9 @@ public sealed partial class MainWindow : Window
             _player.Player.Pause();
             VideoLayer.Visibility = Visibility.Collapsed;
             _ytTime = 0; _ytDuration = card.DurationSec; _ytPlaying = true;
-            if (_ytReady) RunPlayerScript($"load({System.Text.Json.JsonSerializer.Serialize(id)})"); else _ytPending = id;
+            if (_ytReady) RunPlayerScript($"load({System.Text.Json.JsonSerializer.Serialize(id)}, {(_audioOnly ? "true" : "false")})"); else _ytPending = id;
             ShowYouTubeLayer(!_audioOnly);
+            SchedulePreload(card);
         }
         else
         {
@@ -1490,7 +1492,8 @@ public sealed partial class MainWindow : Window
     /// <summary>Pasa a la siguiente canción según repetir/aleatorio; false si se acabó la lista.</summary>
     private bool AdvanceAuto()
     {
-        var r = QueueOps.PickNextIndex(_queue, _index, _repeat, _shuffle, _seen, Key);
+        var r = PeekNext();
+        _peek = null;
         if (r.Index < 0) return false;
         if (_index >= 0 && _index < _queue.Count) { _hist.Add(Key(_queue[_index])); if (_hist.Count > 50) _hist.RemoveAt(0); }
         _seen = r.Seen; _index = r.Index;
@@ -1580,6 +1583,43 @@ public sealed partial class MainWindow : Window
         Toast.Translation = new Vector3(0, 10, 0);
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => { Toast.Opacity = 1; Toast.Translation = Vector3.Zero; });
         _toastTimer.Stop(); _toastTimer.Start();
+    }
+
+    // ----- Audio sin freno (prueba): el segundo reproductor carga en silencio la canción que viene -----
+    private (int From, string? Key, int Count, string Repeat, bool Shuffle, QueueOps.Next Result)? _peek;
+
+    /// <summary>La siguiente canción se decide antes (para cargarla en silencio) y es esa misma la que luego suena.</summary>
+    private QueueOps.Next PeekNext()
+    {
+        var key = _index >= 0 && _index < _queue.Count ? Key(_queue[_index]) : null;
+        if (_peek is { } p && p.From == _index && p.Key == key && p.Count == _queue.Count && p.Repeat == _repeat && p.Shuffle == _shuffle) return p.Result;
+        var r = QueueOps.PickNextIndex(_queue, _index, _repeat, _shuffle, _seen, Key);
+        _peek = (_index, key, _queue.Count, _repeat, _shuffle, r);
+        return r;
+    }
+
+    private void PreloadNext()
+    {
+        if (!_settings.Current.AudioSinFreno || _mode != Mode.YouTube || !_audioOnly || _repeat == QueueOps.RepeatOne) return;
+        var r = PeekNext();
+        if (r.Index >= 0 && r.Index < _queue.Count && _queue[r.Index].YouTubeId is { } nid)
+            RunPlayerScript($"preload({System.Text.Json.JsonSerializer.Serialize(nid)})");
+    }
+
+    private void SchedulePreload(MediaCard card)
+    {
+        if (!_settings.Current.AudioSinFreno || !_audioOnly) return;
+        _ = Task.Delay(3500).ContinueWith(_ => DispatcherQueue.TryEnqueue(() => { if (ReferenceEquals(_now, card)) PreloadNext(); }));
+    }
+
+    private void Gapless_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_settings.Current.AudioSinFreno == GaplessToggle.IsOn) return;
+        _settings.Current.AudioSinFreno = GaplessToggle.IsOn;
+        ScheduleSave();
+        RunPlayerScript($"setGapless({(GaplessToggle.IsOn ? 1 : 0)})");
+        if (GaplessToggle.IsOn) PreloadNext();
+        ShowToast("\uE93E", GaplessToggle.IsOn ? "Audio sin freno activado" : "Audio sin freno desactivado");
     }
 
     private void Radio_Toggled(object sender, RoutedEventArgs e)
@@ -2121,7 +2161,8 @@ public sealed partial class MainWindow : Window
                 case "ready":
                     _ytReady = true;
                     RunPlayerScript($"cmd('volume', {Volume.Value.ToString("0", CultureInfo.InvariantCulture)})");
-                    if (_ytPending is { } id) { _ytPending = null; RunPlayerScript($"load({System.Text.Json.JsonSerializer.Serialize(id)})"); }
+                    RunPlayerScript($"setGapless({(_settings.Current.AudioSinFreno ? 1 : 0)})");
+                    if (_ytPending is { } id) { _ytPending = null; RunPlayerScript($"load({System.Text.Json.JsonSerializer.Serialize(id)}, {(_audioOnly ? "true" : "false")})"); }
                     break;
                 case "state" when _mode == Mode.YouTube:
                     var state = root.GetProperty("state").GetInt32(); // 1 = reproduciendo, 3 = cargando

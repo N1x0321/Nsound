@@ -2,32 +2,103 @@
 <html>
 <head>
 <meta charset="utf-8">
-<style>html, body, #p { margin: 0; height: 100%; width: 100%; background: #000; overflow: hidden; }</style>
+<style>
+  html, body, #p, #p2 { margin: 0; height: 100%; width: 100%; background: #000; overflow: hidden; }
+  /* Reproductor de reserva (audio sin freno): un marco aparte que no se ve ni molesta */
+  iframe.sb { position: absolute; left: 0; top: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+</style>
 </head>
 <body>
 <div id="p"></div>
 <script src="https://www.youtube.com/iframe_api"></script>
 <script>
   // Reproductor oficial de YouTube (IFrame Player API) controlado desde la app.
-  let player = null, ready = false, pending = null;
+  let player = null, ready = false, pending = null, pendingAudio = false;
+  // Audio sin freno (prueba): un segundo reproductor carga en silencio la canción que viene y se intercambia al cambiar de pista.
+  // Solo lo activa la app (setGapless) y solo con canciones (solo sonido); si algo no está listo, todo va como siempre.
+  let player2 = null, ready2 = false, gapless = false, standby = null;   // standby = { id, sawPlay, ready }
   const post = o => window.chrome.webview.postMessage(JSON.stringify(o));
+
+  function onState(e) {
+    if (e.target !== player) { standbyState(e); return; }
+    if (e.data === 0) post({ type: 'ended' });
+    tick();
+  }
+  function onError(e) {
+    if (e.target !== player) { standby = null; return; }   // la reserva falló (p. ej. no se deja incrustar): se cargará normal
+    post({ type: 'error', code: e.data });
+  }
 
   function onYouTubeIframeAPIReady() {
     player = new YT.Player('p', {
       width: '100%', height: '100%',
       playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
       events: {
-        onReady: () => { ready = true; post({ type: 'ready' }); if (pending) { load(pending); pending = null; } },
-        onStateChange: e => { if (e.data === 0) post({ type: 'ended' }); tick(); },
-        onError: e => post({ type: 'error', code: e.data })
+        onReady: () => { ready = true; post({ type: 'ready' }); if (pending) { load(pending, pendingAudio); pending = null; } },
+        onStateChange: onState,
+        onError: onError
       }
+    });
+  }
+
+  function standbyState(e) {
+    if (!standby) return;
+    if (!standby.ready && e.data === 1) { standby.sawPlay = true; try { e.target.pauseVideo(); e.target.seekTo(0, true); } catch (x) { /* ya parado */ } }
+    else if (!standby.ready && e.data === 2 && standby.sawPlay) standby.ready = true;      // cargada y lista para cambiar
+  }
+
+  function frameOf(p) { try { return p.getIframe(); } catch (e) { return null; } }
+  function markStandby(p, on) { const f = frameOf(p); if (f) f.classList.toggle('sb', on); }
+
+  function ensure2(then) {
+    if (ready2) { then(); return; }
+    if (player2) return;                                   // ya se está creando
+    const host = frameOf(player);
+    if (!host || !host.parentNode) return;
+    const slot = document.createElement('div'); slot.id = 'p2';
+    host.parentNode.insertBefore(slot, host.nextSibling);
+    player2 = new YT.Player('p2', {
+      width: '100%', height: '100%',
+      playerVars: { autoplay: 1, playsinline: 1, rel: 0 },
+      events: { onReady: () => { ready2 = true; markStandby(player2, true); then(); }, onStateChange: onState, onError: onError }
+    });
+  }
+
+  function cancelStandby() {
+    standby = null;
+    if (player2 && ready2) { try { player2.mute(); player2.stopVideo(); } catch (e) { /* ya parado */ } }
+  }
+
+  // La app activa o apaga la prueba. Al apagarla se suelta la reserva.
+  function setGapless(on) { gapless = !!on; if (!gapless) cancelStandby(); }
+
+  // La app pide cargar en silencio la canción que vendrá después de esta.
+  function preload(id) {
+    if (!gapless || !ready || !player) return;
+    if (standby && standby.id === id) return;
+    ensure2(() => {
+      if (!gapless || (standby && standby.id === id)) return;
+      standby = { id: id, sawPlay: false, ready: false };
+      player2.mute();
+      player2.loadVideoById({ videoId: id, suggestedQuality: 'tiny' });
     });
   }
 
   // Calidad: se pide la mejor (1080p; YouTube baja sola si la conexión o el vídeo no dan más). Sin esto, con el marco oculto
   // mientras suena música, YouTube elige una resolución mínima y el vídeo se ve borroso.
-  function load(id) {
-    if (!ready) { pending = id; return; }
+  function load(id, audioOnly) {
+    if (!ready) { pending = id; pendingAudio = !!audioOnly; return; }
+    if (gapless && audioOnly && standby && standby.ready && standby.id === id && ready2) {
+      // La canción ya estaba cargada en el otro reproductor: cambio sin esperar
+      const old = player;
+      try { old.pauseVideo(); old.mute(); } catch (e) { /* ya parado */ }
+      player = player2; player2 = old;
+      markStandby(player, false); markStandby(player2, true);
+      standby = null;
+      try { player.seekTo(0, true); player.unMute(); player.playVideo(); } catch (e) { /* se verá en el estado */ }
+      return;
+    }
+    if (standby) cancelStandby();
     player.loadVideoById({ videoId: id, suggestedQuality: 'hd1080' });
     try { if (typeof player.setPlaybackQuality === 'function') player.setPlaybackQuality('hd1080'); } catch (e) { /* sin soporte */ }
   }
@@ -38,8 +109,8 @@
       case 'play': player.playVideo(); break;
       case 'pause': player.pauseVideo(); break;
       case 'seek': player.seekTo(arg, true); break;
-      case 'volume': player.setVolume(arg); break;
-      case 'stop': player.stopVideo(); break;
+      case 'volume': player.setVolume(arg); if (player2 && ready2) player2.setVolume(arg); break;
+      case 'stop': player.stopVideo(); if (standby) cancelStandby(); break;
     }
   }
 

@@ -174,6 +174,34 @@
     try { recentStore.setItem('ls.history', JSON.stringify(list)); } catch (e) { /* sin espacio: se queda sin guardar */ }
   }
 
+  // Prueba «Audio sin freno»: cuánto se oyó de cada canción (para el gusto) y dónde se dejó (para seguir al volver)
+  const experimentOn = () => !!store.settings.get().gapless;
+  function listenDone(it, time, duration) {
+    if (!experimentOn() || !it || !(duration > 0)) return;
+    const list = historyList(), i = list.findIndex((e) => e.item.src === it.src && e.item.id === it.id && Date.now() - e.at < 30 * 60e3);
+    if (i < 0) return;       // no llegó a contar como escuchada (menos de 30 s): no cuenta ni a favor ni en contra
+    list[i].frac = Math.max(0, Math.min(1, time / duration));
+    try { recentStore.setItem('ls.history', JSON.stringify(list)); } catch (e) { /* sin espacio */ }
+  }
+  function resumeLoad() { try { return JSON.parse(recentStore.getItem('ls.resume') || 'null'); } catch (e) { return null; } }
+  function resumeSave(force) {
+    if (!experimentOn() || !S.now) return;
+    if (!force && Math.abs(S.time - (S.resumeSavedAt || 0)) < 5) return;   // como mucho cada ~5 s de canción
+    const rec = LS.resumeRecord({ src: S.now.src, id: S.now.id, title: S.now.title, artist: S.now.artist, sub: S.now.sub, duration: S.now.duration, thumb: S.now.cover || S.now.thumb, kind: S.now.kind, url: S.now.src === 'yt' ? undefined : S.now.url }, S.time, S.duration, Date.now());
+    try { if (rec) { recentStore.setItem('ls.resume', JSON.stringify(rec)); S.resumeSavedAt = S.time; } } catch (e) { /* sin espacio */ }
+  }
+  // Al abrir: si había una canción a medias, queda en la barra en pausa; al dar a play sigue desde ese segundo
+  function resumeRestore() {
+    if (!experimentOn() || S.now) return;
+    const rec = resumeLoad();
+    if (!LS.resumeUsable(rec, Date.now(), Native.platform === 'web' ? 1 : 30)) return;   // demo web: solo si fue hace menos de un día
+    const it = savedItem(rec.item);
+    S.queue = [it]; S.index = 0; S.now = it; S.time = rec.time; S.duration = rec.duration || it.duration || 0;
+    S.audioOnly = it.src === 'yt'; S.userPause = true; S.wantPlay = false; S.resumeAt = rec.time;
+    updateBar();
+    $('#elapsed').textContent = LS.formatTime(S.time); $('#total').textContent = LS.formatTime(S.duration);
+  }
+
   // Color de la carátula (si el navegador deja leerla); si no, un tono estable según la canción
   function artHue(url, id, apply) {
     apply({ h: hue(id), s: 62, l: 36 });
@@ -374,12 +402,13 @@
   }
   async function loadMixes(id) {
     const now = Date.now(), hist = historyList();
-    const prog = LS.radioProgress(hist);
-    if (!prog.ready) {      // aún no hay base para radios buenas: se enseña cuánto falta
+    const gate = experimentOn() ? LS.radioGate(hist, now) : null;   // prueba: además de las canciones, pasan 2 días de calendario
+    const prog = gate ? gate.prog : LS.radioProgress(hist);
+    if (gate ? !gate.ready : !prog.ready) {      // aún no hay base para radios buenas: se enseña cuánto falta
       if (id !== S.renderId || !$('#mixGrid')) return;
       if ($('#mixGrid').tagName !== 'DIV') $('#mixGrid').outerHTML = '<div class="shelf mixes" id="mixGrid"></div>';
       $('#mixGrid').innerHTML = `<div class="mixprog" role="group" aria-label="Progreso de tus radios"><b>Tus radios están en camino</b>
-        <p>Escucha ${prog.need} canciones (cuenta a partir de 30 segundos cada una) y te preparo radios con lo que más te gusta, más una de descubrimiento.</p>
+        <p>${gate && prog.ready && gate.readyOn ? 'Ya tengo tus canciones. Para acertar mejor, tus radios y recomendaciones se abren el ' + new Date(gate.readyOn).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) + '.' : 'Escucha ' + prog.need + ' canciones (cuenta a partir de 30 segundos cada una)' + (gate ? ' y deja pasar ' + LS.RADIO_DAYS + ' días' : '') + ' y te preparo radios con lo que más te gusta, más una de descubrimiento.'}</p>
         <div class="mixprog-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${prog.need}" aria-valuenow="${prog.count}"><i style="width:${Math.round((prog.count / prog.need) * 100)}%"></i></div>
         <small>${prog.count} de ${prog.need}</small></div>`;
       $('#mixRow').hidden = false;
@@ -1000,7 +1029,9 @@
       <section class="panel"><h2>Reproducción</h2><label class="switch"><input type="checkbox" id="radioOn" ${s.radio ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Radio automática</label>${feat('radio') ? '' : '<p class="note"><b>En pausa un momento:</b> se está arreglando. Al acabar la lista, la música se para.</p>'}
         <p class="note">Cuando se acaba la lista, la música no se para: sigue con canciones parecidas a la última (la radio de YouTube Music). Con «Repetir la lista» no se añade nada.</p>
         <label class="switch"><input type="checkbox" id="searchMixOn" ${s.searchMix ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Mix al buscar una canción</label>
-        <p class="note">Si buscas una canción y la pones, sigue con un mix de canciones parecidas en vez de con el resto de resultados de la búsqueda. Necesita la radio automática.</p></section>
+        <p class="note">Si buscas una canción y la pones, sigue con un mix de canciones parecidas en vez de con el resto de resultados de la búsqueda. Necesita la radio automática.</p>
+        <label class="switch"><input type="checkbox" id="gaplessOn" ${s.gapless ? 'checked' : ''}> Audio sin freno (prueba)</label>
+        <p class="note">Prepara en silencio la siguiente canción con un segundo reproductor para que el cambio no tenga parón. Solo con canciones y sin ecualizador. Además recuerda por dónde ibas para seguir ahí al volver y aprende de lo que oyes para tus radios (se abren 2 días después de la primera escucha). ${Native.platform === 'web' ? 'En la demo web el segundo plano depende del navegador y «seguir donde lo dejaste» vale solo un día.' : ''} Es una prueba: si algo falla, apágalo.</p></section>
       <section class="panel" id="srcPanel"><h2>Fuentes</h2>
         <p class="note">Comprueba desde este dispositivo si YouTube, la radio, las letras y las fichas de artista responden. Solo lee: no descarga ni guarda música.</p>
         <div class="row-actions"><button class="chip" data-act="srccheck" id="srcBtn">Comprobar fuentes</button></div>
@@ -1105,13 +1136,17 @@
     if (solo) continueWithRadio();                           // el mix aparece ya en «A continuación»
   }
 
-  function start() {
+  function start(opts) {
     const it = S.queue[S.index];
     if (!it) return;
+    const startAt = opts && opts.startAt > 0 ? opts.startAt : 0;
+    if (S.now && S.now !== it) listenDone(S.now, S.time, S.duration);   // lo que se oyó de la anterior
+    S.resumeAt = null;
     S.userPause = false; S.resumeTries = 0;
     keepAlive.on();
-    S.now = it; S.time = 0; S.duration = it.duration || 0; S.lyrics = null; S.lyricsFor = ''; S.lyricIndex = -1; S.counted = null;
-    Player.load(resolveLocal(it), { audioOnly: S.audioOnly });
+    S.now = it; S.time = startAt; S.duration = it.duration || 0; S.lyrics = null; S.lyricsFor = ''; S.lyricIndex = -1; S.counted = null;
+    Player.load(resolveLocal(it), { audioOnly: S.audioOnly, startAt });
+    if (Player.gaplessOn()) setTimeout(() => { if (S.now === it) preloadNext(); }, 3500);
     if (S.audioOnly) showVideo(false); else setVideoMode(videoMode() === 'pip' ? 'pip' : 'full');
     updateBar();
     if (!$('#lyrics').hidden || $('#np').classList.contains('karaoke')) loadLyrics();
@@ -1133,7 +1168,14 @@
 
   // Radio automática: al acabarse la cola, se añaden canciones parecidas a la última y sigue sonando
   const radioWanted = () => store.settings.get().radio && feat('radio') && S.repeat !== 'all';
-  async function continueWithRadio() {
+  // Si ya hay una petición en marcha (p. ej. la precarga), se espera a esa misma: así «acabó la canción» nunca la toma por un fallo
+  function continueWithRadio(quiet) {
+    if (S.radioRun) return S.radioRun;
+    const run = continueWithRadioNow(quiet).finally(() => { if (S.radioRun === run) S.radioRun = null; });
+    S.radioRun = run;
+    return run;
+  }
+  async function continueWithRadioNow(quiet) {
     const seed = S.now;
     if (!seed || !radioWanted() || S.radioBusy) return false;
     S.radioBusy = true;
@@ -1144,15 +1186,35 @@
       if (!add.length) return false;
       S.queue = S.queue.concat(add.map(musicItem));
       const g = seed.artist ? { artist: LS.cleanArtistName(seed.artist), title: seed.title } : LS.guessTrack(seed.title, seed.sub || '');
-      toast('Radio: canciones parecidas a «' + g.title + '»' + (g.artist ? ' de ' + g.artist : ''), 3500);
+      if (!quiet) toast('Radio: canciones parecidas a «' + g.title + '»' + (g.artist ? ' de ' + g.artist : ''), 3500);
       return true;
     } catch (e) { return false; } finally { S.radioBusy = false; }
   }
 
   // Aleatorio y repetir (como en Spotify): repetir una vez = la lista, dos = la canción, tres = apagado
   S.repeat = store.settings.get().repeat; S.shuffle = store.settings.get().shuffle; S.seen = []; S.hist = [];
-  function next() {
+  // Audio sin freno: la siguiente se decide antes (para cargarla en silencio) y es esa misma la que luego suena
+  function peekNext() {
+    const p = S.peek, now = S.now && S.now.key;
+    if (p && p.from === S.index && p.key === now && p.qlen === S.queue.length && p.repeat === S.repeat && p.shuffle === S.shuffle) return p.r;
     const r = LS.pickNextIndex(S.queue, S.index, { repeat: S.repeat, shuffle: S.shuffle, seen: S.seen });
+    S.peek = { from: S.index, key: now, qlen: S.queue.length, repeat: S.repeat, shuffle: S.shuffle, r };
+    return r;
+  }
+  async function preloadNext() {
+    if (!Player.gaplessOn() || !S.now || S.repeat === 'one') return;
+    const cur = S.now;
+    let r = peekNext();
+    // Última de la cola con radio automática: las canciones «improvisadas» se piden ya (sin aviso) para poder precargar la primera
+    if (r.index < 0 && radioWanted() && !S.shuffle) {
+      if (!(await continueWithRadio(true)) || S.now !== cur) return;
+      r = peekNext();
+    }
+    const it = r.index >= 0 && S.queue[r.index];
+    if (it) Player.preload(resolveLocal(it));
+  }
+  function next() {
+    const r = peekNext(); S.peek = null;
     if (r.index < 0) { continueWithRadio().then((ok) => { if (ok) next(); else Player.pause(); }); return; }
     if (S.queue[S.index]) S.hist = S.hist.concat(S.queue[S.index].key).slice(-50);
     S.seen = r.seen; S.index = r.index; start();
@@ -1166,7 +1228,7 @@
     }
     if (S.index <= 0) Player.seek(0); else { S.index--; start(); }
   }
-  function onEnded() { if (S.repeat === 'one' && S.now) { S.skips = 0; start(); return; } next(); }   // repetir la canción: vuelve a empezar la misma
+  function onEnded() { if (S.now) { listenDone(S.now, S.duration, S.duration); try { recentStore.removeItem('ls.resume'); } catch (e) { /* nada */ } } if (S.repeat === 'one' && S.now) { S.skips = 0; start(); return; } next(); }   // repetir la canción: vuelve a empezar la misma
   function paintModes() {
     const rep = S.repeat, label = rep === 'all' ? 'Repetir: la lista' : rep === 'one' ? 'Repetir: la canción' : 'Repetir: desactivado';
     for (const id of ['#npRepeat', '#repeatBtn']) { const b = $(id); if (!b) continue; LS.setIcon(b, rep === 'one' ? 'repeat1' : 'repeat'); b.classList.toggle('on', rep !== 'off'); b.setAttribute('aria-pressed', String(rep !== 'off')); b.setAttribute('aria-label', label); b.title = label; }
@@ -1239,7 +1301,7 @@
         if (st.playing) Native.call('nowPlayingRelease', {}).catch(() => {});
         else {
           const m = LS.mediaMeta(S.now);
-          Native.call('nowPlayingHold', { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork[0] ? m.artwork[0].src : '', duration: st.duration > 0 ? st.duration : S.duration, position: st.time || 0 }).catch(() => {});
+          Native.call('nowPlayingHold', { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork[0] ? m.artwork[0].src : '', duration: st.duration > 0 ? st.duration : S.duration, position: st.time || 0, keep: !!store.settings.get().gapless }).catch(() => {});
         }
       }
     }
@@ -1364,7 +1426,10 @@
   // Si el sistema pausa la música al bloquear el móvil (sin que el usuario haya pausado), se reanuda sola (hasta 3 veces por canción)
   const rawPause = Player.pause.bind(Player), rawPlay = Player.play.bind(Player);
   Player.pause = () => { S.userPause = true; S.wantPlay = false; keepAlive.off(); rawPause(); };
-  Player.play = () => { S.userPause = false; S.wantPlay = true; keepAlive.on(); rawPlay(); };
+  Player.play = () => {
+    if (S.resumeAt != null && S.now && !S.playing) { start({ startAt: S.resumeAt }); S.wantPlay = true; return; }   // canción guardada: empieza en su segundo
+    S.userPause = false; S.wantPlay = true; keepAlive.on(); rawPlay();
+  };
   document.addEventListener('visibilitychange', () => { if (document.hidden) S.hiddenAt = Date.now(); });
   function autoResume(st) {
     if (st.playing) { if (st.time > 6) S.resumeTries = 0; return; }
@@ -1387,6 +1452,7 @@
     }
     S.playing = st.playing; S.time = st.time; if (st.duration > 0) S.duration = st.duration;
     if (S.now && S.counted !== S.now.key && S.time >= LS.countsAfter(S.duration)) { S.counted = S.now.key; historyAdd(S.now); }
+    if (S.resumeAt == null) resumeSave(!st.playing);       // sonando cada ~5 s; en pausa se guarda al momento
     mediaSessionTick(st);
     autoResume(st);
     reactiveKick();
@@ -1932,6 +1998,7 @@
     if (t.id === 'liteOn') { store.settings.set({ lite: t.checked }); applyLite(); applyEq(); if (t.checked) reactiveReset(); else reactiveKick(); render(); }
     if (t.id === 'reactiveOn') { store.settings.set({ reactive: t.checked }); if (t.checked) reactiveKick(); }
     if (t.id === 'searchMixOn') { store.settings.set({ searchMix: t.checked }); toast(t.checked ? 'Mix al buscar una canción activado' : 'Mix al buscar una canción desactivado', 2200); }
+    if (t.id === 'gaplessOn') { store.settings.set({ gapless: t.checked }); Player.setGapless(t.checked); if (t.checked) preloadNext(); toast(t.checked ? 'Audio sin freno activado' : 'Audio sin freno desactivado', 2200); }
     if (t.id === 'radioOn') { store.settings.set({ radio: t.checked }); toast(t.checked ? 'Radio automática activada' : 'Radio automática desactivada', 2200); }
     if (t.id === 'adOn') { store.settings.set({ adBlock: t.checked }); Native.call('setAdBlock', { enabled: t.checked }).catch(() => {}); }
   });
@@ -2047,6 +2114,8 @@
   $('#volume').value = s0.volume;
   Player.setVolume(s0.volume);
   applyEq();
+  Player.setGapless(s0.gapless);
+  resumeRestore();
   Native.call('setAdBlock', { enabled: s0.adBlock }).catch(() => {});
   loadCatalog();
   route();

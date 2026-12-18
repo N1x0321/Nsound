@@ -27,9 +27,10 @@ var LS = globalThis.LS = globalThis.LS || {};
       if (!f || e.at < since) continue;
       if (!groups.has(f)) groups.set(f, { artist: e.artist, plays: 0, last: 0, songs: new Map() });
       const g = groups.get(f);
-      g.plays++; g.last = Math.max(g.last, e.at);
+      const w = LS.listenWeight(e.frac);   // sin dato (historial viejo) pesa 1: igual que antes
+      g.plays += w; g.last = Math.max(g.last, e.at);
       const sk = key(e.item), s = g.songs.get(sk) || { item: e.item, n: 0 };
-      s.n++; g.songs.set(sk, s);
+      s.n += w; g.songs.set(sk, s);
     }
     return [...groups.values()]
       .sort((a, b) => b.plays - a.plays || b.last - a.last)
@@ -64,6 +65,43 @@ var LS = globalThis.LS = globalThis.LS || {};
     }
     if (opts && opts.genre) res.push({ kind: 'genre', title: 'Radio ' + opts.genre, artist: '', genre: opts.genre, seed: null });
     return res;
+  };
+
+  // ---------- Gusto según cuánto se escucha de cada canción ----------
+  /** Peso de una escucha según la fracción que se oyó (0–1) al dejarla: saltarla pronto resta, acabarla suma. Sin dato: 1. */
+  LS.listenWeight = function (frac) {
+    if (typeof frac !== 'number' || !isFinite(frac)) return 1;
+    if (frac < 0.1) return 0.2;
+    if (frac < 0.3) return 0.5;
+    if (frac < 0.8) return 1;
+    return 1.5;
+  };
+  /** Instante (ms) de la escucha más antigua del historial, o 0 si no hay. */
+  LS.firstListenAt = (history) => (history || []).reduce((m, e) => (e && e.at && (!m || e.at < m) ? e.at : m), 0);
+  /** Días de calendario que deben pasar desde la primera escucha para preparar radios y recomendaciones. */
+  LS.RADIO_DAYS = 2;
+  /**
+   * ¿Se pueden preparar ya las radios? Hace falta el mínimo de canciones (radioProgress) y que hayan pasado `days` días de calendario
+   * (por fecha local, no por horas) desde la primera escucha. Devuelve { ready, readyOn } con readyOn = la fecha (ms, a las 00:00) en que se abren.
+   */
+  LS.radioGate = function (history, now, days) {
+    const d = days == null ? LS.RADIO_DAYS : days, prog = LS.radioProgress(history), first = LS.firstListenAt(history);
+    if (!first) return { ready: false, readyOn: 0, prog };
+    const f = new Date(first); f.setHours(0, 0, 0, 0);
+    const on = new Date(f.getFullYear(), f.getMonth(), f.getDate() + d).getTime();
+    return { ready: prog.ready && now >= on, readyOn: on, prog };
+  };
+
+  // ---------- Seguir donde lo dejaste ----------
+  /** Lo que se guarda para reanudar: la canción, el segundo y cuándo. Null si no merece la pena (casi al principio o al final). */
+  LS.resumeRecord = function (item, time, duration, now) {
+    if (!item || !item.id || !item.src || !(time >= 5)) return null;
+    if (duration > 0 && time >= duration - 8) return null;
+    return { item, time: Math.floor(time), duration: duration > 0 ? duration : 0, at: now };
+  };
+  /** ¿Sirve el registro guardado? (con forma correcta y de hace menos de `maxDays` días, 30 por defecto) */
+  LS.resumeUsable = function (rec, now, maxDays) {
+    return !!(rec && rec.item && rec.item.id && rec.item.src && rec.time >= 5 && rec.at && now - rec.at <= (maxDays || 30) * DAY && now >= rec.at - 60e3);
   };
 
   // ---------- Radios a partir de 6 canciones ----------

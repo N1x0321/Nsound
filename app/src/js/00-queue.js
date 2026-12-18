@@ -61,6 +61,11 @@ var LS = globalThis.LS = globalThis.LS || {};
   };
 
   /** Vacía lo que viene después de la actual. */
+  // Audio sin freno (prueba): ¿vale la pena cargar en silencio la canción que viene? Solo canciones de YouTube (solo sonido), sin ecualizador.
+  LS.gaplessWanted = function (o) { return !!(o && o.on && o.audioOnly && o.isYt && !o.eqOn); };
+  // ¿Se puede cambiar ya a esta canción? Solo si es justo la que está cargada y lista en el segundo reproductor.
+  LS.gaplessSwap = function (o) { return LS.gaplessWanted(o) && !!o.standbyReady && !!o.standbyId && o.standbyId === o.itemId; };
+
   LS.queueClearUpcoming = function (queue, index) {
     return valid(queue, index) ? { queue: queue.slice(0, index + 1), index } : { queue: [], index: 0 };
   };
