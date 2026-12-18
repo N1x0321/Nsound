@@ -194,7 +194,7 @@
   function resumeRestore() {
     if (!experimentOn() || S.now) return;
     const rec = resumeLoad();
-    if (!LS.resumeUsable(rec, Date.now())) return;
+    if (!LS.resumeUsable(rec, Date.now(), Native.platform === 'web' ? 1 : 30)) return;   // demo web: solo si fue hace menos de un día
     const it = savedItem(rec.item);
     S.queue = [it]; S.index = 0; S.now = it; S.time = rec.time; S.duration = rec.duration || it.duration || 0;
     S.audioOnly = it.src === 'yt'; S.userPause = true; S.wantPlay = false; S.resumeAt = rec.time;
@@ -1031,7 +1031,7 @@
         <label class="switch"><input type="checkbox" id="searchMixOn" ${s.searchMix ? 'checked' : ''}${feat('radio') ? '' : ' disabled'}> Mix al buscar una canción</label>
         <p class="note">Si buscas una canción y la pones, sigue con un mix de canciones parecidas en vez de con el resto de resultados de la búsqueda. Necesita la radio automática.</p>
         <label class="switch"><input type="checkbox" id="gaplessOn" ${s.gapless ? 'checked' : ''}> Audio sin freno (prueba)</label>
-        <p class="note">Prepara en silencio la siguiente canción con un segundo reproductor para que el cambio no tenga parón. Solo con canciones y sin ecualizador. Es una prueba: si algo falla, apágalo.</p></section>
+        <p class="note">Prepara en silencio la siguiente canción con un segundo reproductor para que el cambio no tenga parón. Solo con canciones y sin ecualizador. Además recuerda por dónde ibas para seguir ahí al volver y aprende de lo que oyes para tus radios (se abren 2 días después de la primera escucha). ${Native.platform === 'web' ? 'En la demo web el segundo plano depende del navegador y «seguir donde lo dejaste» vale solo un día.' : ''} Es una prueba: si algo falla, apágalo.</p></section>
       <section class="panel" id="srcPanel"><h2>Fuentes</h2>
         <p class="note">Comprueba desde este dispositivo si YouTube, la radio, las letras y las fichas de artista responden. Solo lee: no descarga ni guarda música.</p>
         <div class="row-actions"><button class="chip" data-act="srccheck" id="srcBtn">Comprobar fuentes</button></div>
