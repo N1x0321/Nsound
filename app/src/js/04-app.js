@@ -1168,7 +1168,14 @@
 
   // Radio automática: al acabarse la cola, se añaden canciones parecidas a la última y sigue sonando
   const radioWanted = () => store.settings.get().radio && feat('radio') && S.repeat !== 'all';
-  async function continueWithRadio() {
+  // Si ya hay una petición en marcha (p. ej. la precarga), se espera a esa misma: así «acabó la canción» nunca la toma por un fallo
+  function continueWithRadio(quiet) {
+    if (S.radioRun) return S.radioRun;
+    const run = continueWithRadioNow(quiet).finally(() => { if (S.radioRun === run) S.radioRun = null; });
+    S.radioRun = run;
+    return run;
+  }
+  async function continueWithRadioNow(quiet) {
     const seed = S.now;
     if (!seed || !radioWanted() || S.radioBusy) return false;
     S.radioBusy = true;
@@ -1179,7 +1186,7 @@
       if (!add.length) return false;
       S.queue = S.queue.concat(add.map(musicItem));
       const g = seed.artist ? { artist: LS.cleanArtistName(seed.artist), title: seed.title } : LS.guessTrack(seed.title, seed.sub || '');
-      toast('Radio: canciones parecidas a «' + g.title + '»' + (g.artist ? ' de ' + g.artist : ''), 3500);
+      if (!quiet) toast('Radio: canciones parecidas a «' + g.title + '»' + (g.artist ? ' de ' + g.artist : ''), 3500);
       return true;
     } catch (e) { return false; } finally { S.radioBusy = false; }
   }
@@ -1194,9 +1201,16 @@
     S.peek = { from: S.index, key: now, qlen: S.queue.length, repeat: S.repeat, shuffle: S.shuffle, r };
     return r;
   }
-  function preloadNext() {
+  async function preloadNext() {
     if (!Player.gaplessOn() || !S.now || S.repeat === 'one') return;
-    const r = peekNext(), it = r.index >= 0 && S.queue[r.index];
+    const cur = S.now;
+    let r = peekNext();
+    // Última de la cola con radio automática: las canciones «improvisadas» se piden ya (sin aviso) para poder precargar la primera
+    if (r.index < 0 && radioWanted() && !S.shuffle) {
+      if (!(await continueWithRadio(true)) || S.now !== cur) return;
+      r = peekNext();
+    }
+    const it = r.index >= 0 && S.queue[r.index];
     if (it) Player.preload(resolveLocal(it));
   }
   function next() {
