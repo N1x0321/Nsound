@@ -140,7 +140,8 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
         case "nowPlayingHold":
             nowPlaying.hold(title: payload["title"] as? String ?? "", artist: payload["artist"] as? String ?? "",
                             album: payload["album"] as? String ?? "", artwork: payload["artwork"] as? String ?? "",
-                            duration: num(payload["duration"]), position: num(payload["position"]))
+                            duration: num(payload["duration"]), position: num(payload["position"]),
+                            keepAlive: payload["keep"] as? Bool ?? false)
             replyHandler("ok", nil)
         case "nowPlayingRelease":
             nowPlaying.release()
@@ -184,12 +185,7 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
         audioObservers.append(nc.addObserver(forName: UIApplication.willResignActiveNotification, object: nil, queue: .main) { _ in resumeSoon() })
         audioObservers.append(nc.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in resumeSoon() })
         audioObservers.append(nc.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { _ in
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try? AVAudioSession.sharedInstance().setActive(true)
             resumeSoon()
-        })
-        audioObservers.append(nc.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
-            try? AVAudioSession.sharedInstance().setActive(true)
         })
     }
 

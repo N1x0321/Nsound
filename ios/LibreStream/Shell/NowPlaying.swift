@@ -74,8 +74,6 @@ final class NowPlayingBridge {
                 guard let self = self else { return }
                 UIApplication.shared.endBackgroundTask(self.wakeTask); self.wakeTask = .invalid
             }
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try? AVAudioSession.sharedInstance().setActive(true)
             self.onCommand?(command)
             DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
                 guard let self = self, self.wakeTask != .invalid else { return }
@@ -85,13 +83,71 @@ final class NowPlayingBridge {
     }
 
     /// En pausa YouTube suelta su sesión y iOS quita el reproductor al cabo de unos segundos: la app lo sostiene con los datos de Nsound.
-    func hold(title: String, artist: String, album: String, artwork: String, duration: Double, position: Double) {
+    /// keepAlive (prueba «Audio sin freno»): en pausa suena un silencio en bucle para que iOS no suspenda la app a los ~30 s
+    /// y los botones de la pantalla de bloqueo sigan funcionando. No se corta por tiempo: sigue mientras esté en pausa;
+    /// se detiene al volver a sonar o al apagar el ajuste. Si una llamada u otra app se lleva el audio, se reanuda al terminar.
+    func hold(title: String, artist: String, album: String, artwork: String, duration: Double, position: Double, keepAlive: Bool = false) {
         holding = true
         update(title: title, artist: artist, album: album, artwork: artwork, duration: duration, position: position, playing: false)
+        keepWanted = keepAlive
+        if keepAlive { startKeepAlive() } else { stopKeepAlive() }
     }
 
     /// Vuelve a sonar: manda otra vez el reproductor de YouTube (no se borra nada: lo reescribe él).
-    func release() { holding = false }
+    func release() { holding = false; keepWanted = false; stopKeepAlive() }
+
+    // MARK: - Silencio en bucle (mantiene la app despierta en pausa)
+    private var keepPlayer: AVAudioPlayer?
+    private var keepWanted = false
+    private var keepObserver: NSObjectProtocol?
+
+    /// WAV de 1 s de silencio (8 kHz, 8 bits, mono), generado aquí: no hay ningún archivo de audio.
+    private static let silence: Data = {
+        func le<T: FixedWidthInteger>(_ v: T) -> Data { withUnsafeBytes(of: v.littleEndian) { Data($0) } }
+        let n: UInt32 = 8000
+        var d = Data("RIFF".utf8)
+        d.append(le(36 + n)); d.append(Data("WAVEfmt ".utf8)); d.append(le(UInt32(16)))
+        d.append(le(UInt16(1))); d.append(le(UInt16(1))); d.append(le(UInt32(8000))); d.append(le(UInt32(8000)))
+        d.append(le(UInt16(1))); d.append(le(UInt16(8))); d.append(Data("data".utf8)); d.append(le(n))
+        d.append(Data(repeating: 128, count: Int(n)))
+        return d
+    }()
+
+    private var keepWork: DispatchWorkItem?
+
+    /// Espera un momento antes de arrancar el silencio: si es una pausa del sistema al salir o bloquear, la app reanuda YouTube enseguida
+    /// y el silencio no llega a competir con él por la sesión de audio.
+    private func startKeepAlive() {
+        if keepPlayer?.isPlaying == true || keepWork != nil { return }
+        let w = DispatchWorkItem { [weak self] in self?.keepWork = nil; self?.startKeepAliveNow() }
+        keepWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: w)
+    }
+
+    private func startKeepAliveNow() {
+        guard holding, keepWanted else { return }
+        if keepPlayer?.isPlaying == true { return }
+        guard let p = try? AVAudioPlayer(data: Self.silence) else { return }
+        p.numberOfLoops = -1
+        p.prepareToPlay()
+        p.play()
+        keepPlayer = p
+        if keepObserver == nil {
+            keepObserver = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+                guard let self, self.keepWanted, self.holding,
+                      let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                      AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+                self.keepPlayer = nil
+                self.startKeepAliveNow()
+            }
+        }
+    }
+
+    private func stopKeepAlive() {
+        keepWork?.cancel(); keepWork = nil
+        keepPlayer?.stop(); keepPlayer = nil
+        if let o = keepObserver { NotificationCenter.default.removeObserver(o); keepObserver = nil }
+    }
 
     func updateState(position: Double, duration: Double, playing: Bool) {
         guard !info.isEmpty else { return }

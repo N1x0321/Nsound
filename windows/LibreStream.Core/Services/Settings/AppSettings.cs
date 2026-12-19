@@ -20,6 +20,8 @@ public sealed class AppSettings
     public bool Shuffle { get; set; }
     /// <summary>Radio automática: al acabarse la cola, sigue con canciones parecidas (la radio de YouTube Music).</summary>
     public bool Radio { get; set; } = true;
+    /// <summary>Audio sin freno (prueba): un segundo reproductor carga en silencio la siguiente canción para que el cambio no tenga parón. Apagado por defecto.</summary>
+    public bool AudioSinFreno { get; set; }
     /// <summary>Windows: al cerrar la ventana, seguir en segundo plano con un icono junto al reloj. Activado por defecto;
     /// quien lo tenga guardado como desactivado lo conserva (si el ajuste no está en el archivo, vale true).</summary>
     public bool KeepInTray { get; set; } = true;
