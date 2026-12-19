@@ -1301,7 +1301,7 @@
         if (st.playing) Native.call('nowPlayingRelease', {}).catch(() => {});
         else {
           const m = LS.mediaMeta(S.now);
-          Native.call('nowPlayingHold', { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork[0] ? m.artwork[0].src : '', duration: st.duration > 0 ? st.duration : S.duration, position: st.time || 0, keep: !!store.settings.get().gapless }).catch(() => {});
+          Native.call('nowPlayingHold', { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork[0] ? m.artwork[0].src : '', duration: st.duration > 0 ? st.duration : S.duration, position: st.time || 0, keep: !!store.settings.get().gapless && !!S.userPause })   // solo si la pausa es del usuario: las que hace el sistema al salir o bloquear se reanudan solas y no deben tocar el audio.catch(() => {});
         }
       }
     }

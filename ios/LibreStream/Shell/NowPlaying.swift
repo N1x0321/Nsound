@@ -117,7 +117,19 @@ final class NowPlayingBridge {
         return d
     }()
 
+    private var keepWork: DispatchWorkItem?
+
+    /// Espera un momento antes de arrancar el silencio: si es una pausa del sistema al salir o bloquear, la app reanuda YouTube enseguida
+    /// y el silencio no llega a competir con él por la sesión de audio.
     private func startKeepAlive() {
+        if keepPlayer?.isPlaying == true || keepWork != nil { return }
+        let w = DispatchWorkItem { [weak self] in self?.keepWork = nil; self?.startKeepAliveNow() }
+        keepWork = w
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0, execute: w)
+    }
+
+    private func startKeepAliveNow() {
+        guard holding, keepWanted else { return }
         if keepPlayer?.isPlaying == true { return }
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
@@ -132,12 +144,13 @@ final class NowPlayingBridge {
                       let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                       AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
                 self.keepPlayer = nil
-                self.startKeepAlive()
+                self.startKeepAliveNow()
             }
         }
     }
 
     private func stopKeepAlive() {
+        keepWork?.cancel(); keepWork = nil
         keepPlayer?.stop(); keepPlayer = nil
         if let o = keepObserver { NotificationCenter.default.removeObserver(o); keepObserver = nil }
     }
