@@ -1288,7 +1288,7 @@
     if (msOk) {
       try { navigator.mediaSession.metadata = new MediaMetadata(m); } catch (e) { /* formato no admitido */ }
     }
-    if (Native.platform !== 'web' && Native.platform !== 'ios') Native.call('nowPlaying', { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork[0] ? m.artwork[0].src : '', duration: it.duration || 0, position: 0, playing: true }).catch(() => {});
+    if (Native.platform !== 'web' && (Native.platform !== 'ios' || experimentOn())) Native.call('nowPlaying', { title: m.title, artist: m.artist, album: m.album, artwork: m.artwork[0] ? m.artwork[0].src : '', duration: it.duration || 0, position: 0, playing: true }).catch(() => {});
   }
   const bgState = { playing: null };
   function mediaSessionTick(st) {
