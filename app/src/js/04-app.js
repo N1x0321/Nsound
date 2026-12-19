@@ -2040,7 +2040,7 @@
   };
   $('#updateClose').onclick = () => { if (update) updates.dismiss(update.version); paintUpdate(null); };
   // Las apps móviles pueden pasar días abiertas: se vuelve a mirar al regresar (como mucho una vez al día)
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdates(); refreshRemote(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkUpdates(); refreshRemote(); if (Player.gaplessOn()) setTimeout(preloadNext, 1500); } });   // al volver a la app se retoma la precarga
 
   // ---------- Apps en vivo: aviso, funciones en pausa y versión mínima (site/config.json, se cambia desde /admin) ----------
   const remoteStore = LS.createRemoteConfig({ storage: safeStorage(), fetchText: Native.fetchText, online: () => navigator.onLine !== false });

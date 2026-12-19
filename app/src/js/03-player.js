@@ -105,8 +105,12 @@ var LS = globalThis.LS = globalThis.LS || {};
     standby = null;
     if (yt2 && yt2Ready) { try { yt2.mute(); yt2.stopVideo(); } catch (e) { /* ya parado */ } }
   }
+  // En segundo plano (pantalla bloqueada o fuera de la app) iOS no deja arrancar un vídeo que estaba en pausa: solo sigue el que ya sonaba.
+  // Por eso, con la página oculta no se precarga ni se cambia de reproductor: se usa el camino de siempre (loadVideoById en el que suena).
+  const pageHidden = () => typeof document !== 'undefined' && !!document.hidden;
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden && standby) cancelStandby(); });
   // ¿Se puede cambiar ya a esta canción, que está cargada en pausa en el otro reproductor?
-  const canSwap = (item, audioOnly) => LS.gaplessSwap({ on: gapless, audioOnly, isYt: item.src === 'yt', eqOn: eq.on, standbyId: standby && standby.id,
+  const canSwap = (item, audioOnly) => !pageHidden() && LS.gaplessSwap({ on: gapless, audioOnly, isYt: item.src === 'yt', eqOn: eq.on, standbyId: standby && standby.id,
     standbyReady: !!(standby && standby.ready) && ytReady && yt2Ready, itemId: item.id });
   function swapIn() {
     const old = yt;
@@ -247,7 +251,7 @@ var LS = globalThis.LS = globalThis.LS || {};
     setGapless(on) { gapless = !!on; if (!gapless) cancelStandby(); },
     gaplessOn: () => gapless,
     preload(item) {
-      if (!gapless || !item || mode !== 'yt' || !LS.gaplessWanted({ on: gapless, audioOnly: lastAudioOnly, isYt: item.src === 'yt', eqOn: eq.on })) return;
+      if (pageHidden() || !gapless || !item || mode !== 'yt' || !LS.gaplessWanted({ on: gapless, audioOnly: lastAudioOnly, isYt: item.src === 'yt', eqOn: eq.on })) return;
       if (standby && standby.id === item.id) return;
       ensureYT2().then(() => {
         if (!gapless || (standby && standby.id === item.id)) return;
