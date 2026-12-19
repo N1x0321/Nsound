@@ -51,8 +51,6 @@ final class NowPlayingBridge {
             MPMediaItemPropertyArtist: artist,
             MPNowPlayingInfoPropertyElapsedPlaybackTime: position,
             MPNowPlayingInfoPropertyPlaybackRate: playing ? 1.0 : 0.0,
-            MPNowPlayingInfoPropertyDefaultPlaybackRate: 1.0,
-            MPNowPlayingInfoPropertyMediaType: MPNowPlayingInfoMediaType.audio.rawValue,   // música, no «vídeo suelto»
         ]
         if !album.isEmpty { next[MPMediaItemPropertyAlbumTitle] = album }
         if duration > 0 { next[MPMediaItemPropertyPlaybackDuration] = duration }
