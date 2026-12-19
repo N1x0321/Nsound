@@ -76,8 +76,6 @@ final class NowPlayingBridge {
                 guard let self = self else { return }
                 UIApplication.shared.endBackgroundTask(self.wakeTask); self.wakeTask = .invalid
             }
-            try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-            try? AVAudioSession.sharedInstance().setActive(true)
             self.onCommand?(command)
             DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
                 guard let self = self, self.wakeTask != .invalid else { return }
@@ -131,8 +129,6 @@ final class NowPlayingBridge {
     private func startKeepAliveNow() {
         guard holding, keepWanted else { return }
         if keepPlayer?.isPlaying == true { return }
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
-        try? AVAudioSession.sharedInstance().setActive(true)
         guard let p = try? AVAudioPlayer(data: Self.silence) else { return }
         p.numberOfLoops = -1
         p.prepareToPlay()

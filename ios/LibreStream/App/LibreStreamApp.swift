@@ -5,7 +5,7 @@ import AVFoundation
 struct LibreStreamApp: App {
     init() {
         // Audio incluso con el interruptor de silencio y con la pantalla apagada
-        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
         try? AVAudioSession.sharedInstance().setActive(true)
     }
 
