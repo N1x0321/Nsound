@@ -1966,7 +1966,7 @@
   $('#lyricsBtn').onclick = () => { const l = $('#lyrics'); l.hidden = !l.hidden; if (!l.hidden) { if (S.now) loadLyrics(); else $('#lyricsInfo').textContent = 'Reproduce una canción para ver su letra.'; } };
   $('#lyricsClose').onclick = () => { $('#lyrics').hidden = true; };
   $('#lyricsList').onclick = (e) => { const li = e.target.closest('li'); if (!li || !S.lyrics || !S.lyrics.synced) return; Player.seek(S.lyrics.lines[+li.dataset.i].time); };
-  if (Native.platform === 'ios') for (const id of ['#videoBtn', '#npVideo']) { const b = $(id); if (b) b.style.display = 'none'; }   // iPhone: solo música, sin botón para ver el vídeo
+  if (Native.platform === 'ios') for (const id of ['#videoBtn', '#npVideo', '#dlBtn']) { const b = $(id); if (b) b.style.display = 'none'; }   // iPhone: solo música, sin botón de ver el vídeo; el de descargas, oculto por ahora
   $('#videoBtn').onclick = () => { if (S.now) setVideoMode(videoMode() === 'full' ? 'pip' : 'full'); };
   $('#closeVideo').onclick = () => setVideoMode(S.audioOnly ? 'hidden' : 'pip');
   $('#pipHit').onclick = () => setVideoMode('full');
