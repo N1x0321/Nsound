@@ -44,9 +44,9 @@
       { "label": "App: tests", "type": "shell", "command": "node --test app/test/*.test.mjs", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "test" },
       { "label": "Windows: compilar", "type": "shell", "command": "dotnet build windows/LibreStream.App/LibreStream.App.csproj", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "build" },
       { "label": "Windows: tests", "type": "shell", "command": "dotnet test windows/LibreStream.Core.Tests/LibreStream.Core.Tests.csproj", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "test" },
-      { "label": "macOS: arrancar (Electron)", "type": "shell", "command": "npm start", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/macos" } },
+      { "label": "macOS: arrancar (antes: npm install en macos/)", "type": "shell", "command": "npm start", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/macos" } },
       { "label": "macOS: tests", "type": "shell", "command": "npm test", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/macos" }, "group": "test" },
-      { "label": "Android: compilar (Gradle)", "type": "shell", "command": "gradle assembleDebug", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/android" }, "group": "build" }
+      { "label": "Android: compilar (requiere Gradle instalado)", "type": "shell", "command": "gradle assembleDebug", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/android" }, "group": "build" }
     ]
   },
   "extensions": {
