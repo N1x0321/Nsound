@@ -27,13 +27,14 @@ var LS = globalThis.LS = globalThis.LS || {};
     if (ytLoading) return ytLoading;
     ytLoading = new Promise((resolve, reject) => {
       const create = () => {
-        const vars = { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1 };
+        const vars = { autoplay: 1, playsinline: 1, rel: 0, modestbranding: 1, fs: 1 };
         if (/^https?:/.test(location.origin)) vars.origin = location.origin;
         yt = new YT.Player('yt', {
           width: '100%', height: '100%', playerVars: vars,
           events: {
             onReady: () => {
               ytReady = true;
+              try { const f = yt.getIframe(); f.setAttribute('allowfullscreen', ''); f.setAttribute('allow', 'autoplay; fullscreen; encrypted-media; picture-in-picture'); } catch (e) { /* sin iframe */ }
               yt.setVolume(volume);
               postEq();
               if (pendingId) {
