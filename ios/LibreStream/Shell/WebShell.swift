@@ -27,6 +27,8 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
     private var adEnabled = true
     private lazy var session = URLSession(configuration: .default, delegate: self, delegateQueue: .main)
 
+    private static let maxDownload: Int64 = 800_000_000   // tope por descarga (≈ 800 MB)
+
     private struct Pending { let id: String; let filename: String; let reply: (Any?, String?) -> Void }
     private var downloads: [Int: Pending] = [:]
 
@@ -112,6 +114,10 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage,
                                replyHandler: @escaping (Any?, String?) -> Void) {
+        // Solo el marco principal del sitio propio puede usar el puente: los iframes de terceros (YouTube) no.
+        guard message.frameInfo.isMainFrame, message.frameInfo.securityOrigin.host == pageOrigin.host else {
+            replyHandler(nil, "Origen no permitido"); return
+        }
         guard let body = message.body as? [String: Any], let name = body["name"] as? String else {
             replyHandler(nil, "Mensaje no válido"); return
         }
@@ -229,14 +235,27 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
         var request = URLRequest(url: url, timeoutInterval: 20)
         request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         request.setValue("es-ES,es;q=0.9,en;q=0.8", forHTTPHeaderField: "Accept-Language")
-        URLSession.shared.dataTask(with: request) { data, response, error in
+        // Sesión propia (con delegado) para poder revisar cada redirección contra la lista de hosts
+        let task = session.dataTask(with: request) { data, response, error in
             DispatchQueue.main.async {
                 if let error { reply(nil, error.localizedDescription); return }
                 let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-                guard (200..<300).contains(status), let data else { reply(nil, "HTTP \(status)"); return }
+                guard (200..<300).contains(status), let data, data.count <= 12_000_000 else { reply(nil, "HTTP \(status)"); return }
                 reply(String(decoding: data, as: UTF8.self), nil)
             }
-        }.resume()
+        }
+        task.taskDescription = "fetchText"   // marca: sus redirecciones se revisan contra la lista de hosts
+        task.resume()
+    }
+
+    /// Redirecciones: siempre https; las de fetchText, además, solo a hosts de la lista.
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        guard let url = request.url, url.scheme == "https" else { completionHandler(nil); return }
+        if task.taskDescription == "fetchText", !(url.host.map { fetchHosts.contains($0) } ?? false) {
+            completionHandler(nil); return
+        }
+        completionHandler(request)
     }
 
     /// POST de JSON solo a YouTube Music (búsqueda de canciones).
@@ -287,6 +306,11 @@ final class ShellCoordinator: NSObject, WKScriptMessageHandlerWithReply, WKURLSc
 
     func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
                     totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        if totalBytesWritten > Self.maxDownload || totalBytesExpectedToWrite > Self.maxDownload {
+            downloadTask.cancel()
+            downloads.removeValue(forKey: downloadTask.taskIdentifier)?.reply(nil, "Descarga demasiado grande")
+            return
+        }
         guard totalBytesExpectedToWrite > 0, let d = downloads[downloadTask.taskIdentifier] else { return }
         let p = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
         webView?.evaluateJavaScript("window.__nativeEvent && window.__nativeEvent({type:'progress',id:\(jsLiteral(d.id)),p:\(p)})")
