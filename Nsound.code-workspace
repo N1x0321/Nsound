@@ -1,0 +1,62 @@
+{
+  // Nsound por apartados: una carpeta por plataforma en el explorador de VS Code.
+  // Abrir con: Archivo > Abrir área de trabajo desde archivo > Nsound.code-workspace
+  "folders": [
+    { "name": "1 · App compartida (interfaz web)", "path": "app" },
+    { "name": "2 · iOS (Swift)", "path": "ios" },
+    { "name": "3 · Android (Kotlin)", "path": "android" },
+    { "name": "4 · Windows (C# .NET)", "path": "windows" },
+    { "name": "5 · macOS (Electron)", "path": "macos" },
+    { "name": "6 · Sitio web y panel admin", "path": "site" },
+    { "name": "7 · Catálogo y esquemas", "path": "catalog" },
+    { "name": "8 · Documentación", "path": "docs" },
+    { "name": "Raíz (CI, licencia, README)", "path": "." }
+  ],
+  "settings": {
+    "files.exclude": {
+      "**/node_modules": true,
+      "**/bin": true,
+      "**/obj": true,
+      "**/build": true,
+      "**/.gradle": true
+    },
+    "search.exclude": {
+      "**/dist": true,
+      "**/node_modules": true,
+      "**/bin": true,
+      "**/obj": true,
+      "site/hq/index.html": true,
+      "site/guia/index.html": true
+    },
+    "files.watcherExclude": {
+      "**/node_modules/**": true,
+      "**/bin/**": true,
+      "**/obj/**": true,
+      "**/dist/**": true
+    },
+    "files.eol": "\n",
+    "editor.formatOnSave": false
+  },
+  "tasks": {
+    "version": "2.0.0",
+    "tasks": [
+      { "label": "App: compilar interfaz", "type": "shell", "command": "node app/build.mjs", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "build" },
+      { "label": "App: tests", "type": "shell", "command": "node --test app/test/*.test.mjs", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "test" },
+      { "label": "Windows: compilar", "type": "shell", "command": "dotnet build windows/LibreStream.App/LibreStream.App.csproj", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "build" },
+      { "label": "Windows: tests", "type": "shell", "command": "dotnet test windows/LibreStream.Core.Tests/LibreStream.Core.Tests.csproj", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}" }, "group": "test" },
+      { "label": "macOS: arrancar (antes: npm install en macos/)", "type": "shell", "command": "npm start", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/macos" } },
+      { "label": "macOS: tests", "type": "shell", "command": "npm test", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/macos" }, "group": "test" },
+      { "label": "Android: compilar (requiere Gradle instalado)", "type": "shell", "command": "gradle assembleDebug", "options": { "cwd": "${workspaceFolder:Raíz (CI, licencia, README)}/android" }, "group": "build" }
+    ]
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-dotnettools.csdevkit",
+      "sswg.swift-lang",
+      "fwcd.kotlin",
+      "vscjava.vscode-gradle",
+      "dbaeumer.vscode-eslint",
+      "editorconfig.editorconfig"
+    ]
+  }
+}

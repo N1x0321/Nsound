@@ -17,6 +17,7 @@ public sealed partial class MainWindow
     private readonly Line[] _ring = new Line[RingCount];
     private readonly Rectangle[] _led = new Rectangle[LedCols], _cap = new Rectangle[LedCols], _mirror = new Rectangle[LedCols];
     private readonly LinearGradientBrush _barBrush = new() { StartPoint = new(0, 1), EndPoint = new(0, 0) }, _mirrorBrush = new() { StartPoint = new(0, 0), EndPoint = new(0, 1) };
+    private readonly LinearGradientBrush _flagBrush = new() { StartPoint = new(0, 0), EndPoint = new(0, 1) }, _flagMirrorBrush = new() { StartPoint = new(0, 0), EndPoint = new(0, 1) };   // variante «Colombia»
     private readonly double[] _capLevel = new double[LedCols];
     private readonly SolidColorBrush _fxA = new(), _fxB = new();
     private readonly SolidColorBrush _capBrush = new();
@@ -40,8 +41,23 @@ public sealed partial class MainWindow
             _cap[i] = new Rectangle { RadiusX = 2, RadiusY = 2, Fill = _capBrush };
             FxLed.Children.Add(_mirror[i]); FxLed.Children.Add(_led[i]); FxLed.Children.Add(_cap[i]);
         }
+        FxBuildFlag();
         _fxTimer.Tick += (_, _) => Safe("Fondo animado", FxTick);
         FxApplyColors();
+    }
+
+    /// <summary>Colores de la bandera de Colombia, con sus proporciones (amarillo 1/2, azul 1/4, rojo 1/4): cada barra del ecualizador es una bandera en pequeño.</summary>
+    private void FxBuildFlag()
+    {
+        var yellow = Windows.UI.Color.FromArgb(0xE0, 0xFC, 0xD1, 0x16);
+        var blue = Windows.UI.Color.FromArgb(0xE0, 0x00, 0x38, 0x93);
+        var red = Windows.UI.Color.FromArgb(0xE0, 0xCE, 0x11, 0x26);
+        _flagBrush.GradientStops.Clear();
+        foreach (var (o, c) in new[] { (0.0, yellow), (0.5, yellow), (0.5, blue), (0.75, blue), (0.75, red), (1.0, red) })
+            _flagBrush.GradientStops.Add(new GradientStop { Offset = o, Color = c });
+        _flagMirrorBrush.GradientStops.Clear();
+        _flagMirrorBrush.GradientStops.Add(new GradientStop { Offset = 0, Color = Windows.UI.Color.FromArgb(0x48, 0xCE, 0x11, 0x26) });
+        _flagMirrorBrush.GradientStops.Add(new GradientStop { Offset = 1, Color = Windows.UI.Color.FromArgb(0x00, 0xCE, 0x11, 0x26) });
     }
 
     private static byte Lerp(byte a, byte b, double k) => (byte)Math.Round(a + (b - a) * k);
@@ -69,7 +85,9 @@ public sealed partial class MainWindow
         var mode = _settings.Current.Visual;
         var on = mode != "ninguno" && IsPlaying && _palette.Id != "clasico" && AppWindow is not null && NowSheet.Visibility == Visibility.Visible;   // solo en la pantalla de la canción
         FxLayer.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
-        FxLed.Visibility = mode == "led" ? Visibility.Visible : Visibility.Collapsed;
+        var flag = mode == "colombia";
+        for (var i = 0; i < LedCols && _led[i] is not null; i++) { _led[i].Fill = flag ? _flagBrush : _barBrush; _mirror[i].Fill = flag ? _flagMirrorBrush : _mirrorBrush; }
+        FxLed.Visibility = mode is "led" or "colombia" ? Visibility.Visible : Visibility.Collapsed;
         FxRing.Visibility = mode == "espectro" ? Visibility.Visible : Visibility.Collapsed;
         if (on) { FxApplyColors(); if (!_fxTimer.IsEnabled) _fxTimer.Start(); } else _fxTimer.Stop();
     }
@@ -79,7 +97,7 @@ public sealed partial class MainWindow
     private void Visual_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingUi || VisualBox.SelectedIndex < 0) return;
-        _settings.Current.Visual = VisualBox.SelectedIndex switch { 1 => "espectro", 2 => "ninguno", _ => "led" };
+        _settings.Current.Visual = VisualBox.SelectedIndex switch { 1 => "espectro", 2 => "ninguno", 3 => "colombia", _ => "led" };
         ScheduleSave();
         FxUpdate();
     }

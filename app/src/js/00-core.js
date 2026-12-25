@@ -377,6 +377,46 @@ var LS = globalThis.LS = globalThis.LS || {};
     return l.find((x) => /100|m[aá]s populares|most popular/i.test(x.title)) || l.find((x) => /top diario|daily/i.test(x.title)) || l.find((x) => /tendencias|trending/i.test(x.title)) || l[0] || null;
   };
 
+  // ---------- Listas oficiales de YouTube Music (filtro «Listas destacadas» de la búsqueda) ----------
+  LS.MUSIC_PLAYLISTS_PARAMS = 'EgeKAQQoADgBagwQDhAKEAMQBRAJEAQ=';
+  /** Resultado de buscar listas → [{ id: 'VL…', title, count, art, official }]. «official»: la crea YouTube Music, no un usuario. */
+  LS.parseYtmPlaylists = function (json) {
+    const data = ytmParse(json), out = [], seen = new Set();
+    if (!data) return out;
+    const text = (c) => (c && c.musicResponsiveListItemFlexColumnRenderer && c.musicResponsiveListItemFlexColumnRenderer.text && c.musicResponsiveListItemFlexColumnRenderer.text.runs || []).map((r) => r.text || '');
+    ytmWalk(data, (k, v) => {
+      if (k !== 'musicResponsiveListItemRenderer') return false;
+      const be = v && v.navigationEndpoint && v.navigationEndpoint.browseEndpoint, id = be && be.browseId;
+      if (!LS.isBrowseId(id) || !/^VL/.test(id) || seen.has(id)) return true;
+      const cols = (v.flexColumns || []).map(text);
+      const title = (cols[0] || []).join('').trim();
+      if (!title) return true;
+      const meta = cols[1] || [];
+      const thumbs = v.thumbnail && v.thumbnail.musicThumbnailRenderer && v.thumbnail.musicThumbnailRenderer.thumbnail && v.thumbnail.musicThumbnailRenderer.thumbnail.thumbnails || [];
+      const art = thumbs.length ? String(thumbs[thumbs.length - 1].url || '') : '';
+      const n = (meta.join(' ').match(/(\d[\d.,]*)\s+(canciones|songs)/i) || [])[1];
+      seen.add(id);
+      out.push({ id, title, count: n ? Number(n.replace(/[.,]/g, '')) : 0, art: /^https:\/\//.test(art) ? art : '', official: /^\s*YouTube Music\s*$/i.test(meta[0] || '') });
+      return true;
+    });
+    return out;
+  };
+  /** De varias búsquedas: solo las oficiales, sin repetir, hasta `n`, repartidas entre las búsquedas (la primera es la más importante). */
+  LS.pickOfficialPlaylists = function (results, n) {
+    const out = [], seen = new Set();
+    while (out.length < n) {
+      let any = false;
+      for (const list of results || []) {
+        const next = (list || []).filter((p) => p && p.official && !seen.has(p.id))[0];
+        if (!next) continue;
+        any = true; seen.add(next.id); out.push(next);
+        if (out.length >= n) break;
+      }
+      if (!any) break;
+    }
+    return out;
+  };
+
   // ---------- Radio automática: la radio de YouTube Music de una canción (lista RDAMVM + id) ----------
   LS.MUSIC_NEXT_URL = 'https://music.youtube.com/youtubei/v1/next?prettyPrint=false';
   LS.radioBody = (videoId) => JSON.stringify({ context: ytmContext, videoId: String(videoId), playlistId: 'RDAMVM' + videoId, isAudioOnly: true });

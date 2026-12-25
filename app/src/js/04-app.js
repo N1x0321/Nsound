@@ -165,13 +165,16 @@
 
   // ---------- Historial de escucha (solo en este dispositivo): «Seguir escuchando», «Hecho para ti» y «Tu semana» ----------
   // Una canción cuenta como escuchada cuando ha sonado 30 s (o la mitad, si es más corta). No sale del móvil.
-  function historyList() { try { const a = JSON.parse(recentStore.getItem('ls.history') || '[]'); return Array.isArray(a) ? a.filter((e) => e && e.item && e.item.id && e.item.src) : []; } catch (e) { return []; } }
+  // Los vídeos viven en su apartado: no cuentan para tus gustos, tus radios ni tu semana (solo la música)
+  const isVideoItem = (it) => !!it && it.kind === 'video';
+  function historyList() { try { const a = JSON.parse(recentStore.getItem('ls.history') || '[]'); return Array.isArray(a) ? a.filter((e) => e && e.item && e.item.id && e.item.src && !isVideoItem(e.item)) : []; } catch (e) { return []; } }
   function historyAdd(it) {
-    if (!it || it.src === 'cat') return;
+    if (!it || it.src === 'cat' || isVideoItem(it)) return;
     const g = it.artist ? { artist: LS.cleanArtistName(it.artist) } : LS.guessTrack(it.title, String(it.sub || '').split(' · ')[0]);
     const item = { src: it.src, id: it.id, title: it.title, artist: it.artist, sub: it.sub, duration: it.duration, thumb: it.cover || it.thumb, kind: it.kind };
     const list = [{ item, artist: g.artist || '', at: Date.now() }, ...historyList()].slice(0, LS.HISTORY_MAX);
     try { recentStore.setItem('ls.history', JSON.stringify(list)); } catch (e) { /* sin espacio: se queda sin guardar */ }
+    mixCache.at = 0; plCache.at = 0;   // lo que acabas de escuchar cambia tus radios y tus listas: se rehacen la próxima vez
   }
 
   // Color de la carátula (si el navegador deja leerla); si no, un tono estable según la canción
@@ -338,7 +341,8 @@
     v.innerHTML = `<h1>${greet}</h1>${chips([['all', 'Todo'], ['track', 'Música'], ['video', 'Vídeos']], sc, 'scope')}
       ${q ? `<p class="hint">${sc === 'track' ? 'Canciones' : sc === 'video' ? 'Vídeos' : 'Resultados'} para «${esc(q)}».</p>` : ''}
       <section id="hero" class="hero" hidden></section>
-      <section id="mixRow" hidden><h2>Hecho para ti: tus radios</h2><div class="shelf mixes" id="mixGrid"></div></section>
+      <section id="mixRow" hidden><h2>Hecho para ti: tus radios <button class="chip" data-act="mixrefresh" aria-label="Actualizar tus radios">Actualizar</button></h2><div class="shelf mixes" id="mixGrid"></div></section>
+      <section id="plRow" hidden><h2>Listas oficiales de YouTube Music para ti</h2><div class="shelf mixes" id="plGrid"></div></section>
       <section id="recentRow" hidden><h2>Seguir escuchando</h2><div id="recentGrid"></div></section>
       <div id="weekCta"></div>
       ${q ? '' : topArtistsHtml()}
@@ -352,7 +356,7 @@
       const w = LS.weekSummary(hist, Date.now());
       if (w.plays) $('#weekCta').innerHTML = `<button class="weekcta" data-page="week">${LS.icon('music')}<div><b>Tu semana</b><span>≈ ${Math.round(w.minutes)} min · ${w.songs} canciones · ${w.artists} artistas</span></div></button>`;
     }
-    if (!q && feat('mixes')) loadMixes(id);   // siempre: también con lo último que pusiste, tu biblioteca y tu género, sin esperar a juntar escuchas
+    if (!q && feat('mixes')) { loadMixes(id); loadOfficialLists(id); }   // siempre: también con lo último que pusiste, tu biblioteca y tu género, sin esperar a juntar escuchas
     if (!q && recent.length) { $('#recentRow').hidden = false; $('#recentGrid').innerHTML = `<div class="shelf">${setList('home-recent', recent) && recent.map((i, n) => card(i, 'home-recent', 'video', n)).join('')}</div>`; }
     const saved = store.library.items().slice(0, 8).map(savedItem);
     if (!q && saved.length) { $('#savedRow').hidden = false; $('#savedGrid').innerHTML = grid(setList('home-saved', saved) && 'home-saved', saved, 'video'); }
@@ -361,6 +365,7 @@
 
   // «Hecho para ti»: cada mezcla es la radio de su canción semilla y, si es de un artista, también sus canciones, alternadas
   const mixCache = { at: 0, sig: '', data: [] };
+  const plCache = { at: 0, sig: '', data: [] };
   // Género favorito: cuenta las veces que abres cada género en Música (solo en este dispositivo)
   function genreCounts() { try { const o = JSON.parse(recentStore.getItem('ls.genres') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
   function genreBump(g) { const o = genreCounts(); o[g] = (Number(o[g]) || 0) + 1; try { recentStore.setItem('ls.genres', JSON.stringify(o)); } catch (e) { /* sin almacenamiento */ } }
@@ -428,6 +433,36 @@
         <div class="t">${esc(mix.title)}</div><div class="s">${esc(artists.length ? artists.join(', ') + ' y más' : songs.length + ' canciones')}</div></div>`;
     }).join('');
     $('#mixRow').hidden = false;
+  }
+
+  // Listas oficiales de YouTube Music según lo que escuchas: búsqueda de «listas destacadas» con tu género y tus artistas más escuchados.
+  // Solo se usa la música que escuchas (los vídeos no cuentan) y solo se muestran las creadas por YouTube Music.
+  async function loadOfficialLists(id) {
+    const hist = historyList();
+    if (!hist.length || !$('#plGrid')) return;
+    const top = LS.topArtists(hist, Date.now() - 60 * 86400000, 2).map((a) => a.artist).filter(Boolean);
+    const genre = LS.favoriteGenre(genreCounts(), LS.GENRES);
+    const queries = [...top, genre !== LS.GENRES[0] ? genre : ''].filter(Boolean);
+    if (!queries.length) return;
+    const sig = queries.join('|');
+    if (Date.now() - plCache.at > 60 * 60 * 1000 || sig !== plCache.sig) {
+      plCache.at = Date.now(); plCache.sig = sig;
+      const results = await Promise.all(queries.map((q) => ytmPost(LS.MUSIC_SEARCH_URL, LS.musicSearchBody(q, LS.MUSIC_PLAYLISTS_PARAMS), 'listas-of|' + q, LS.parseYtmPlaylists).catch(() => [])));
+      plCache.data = LS.pickOfficialPlaylists(results, 6);
+    }
+    if (id !== S.renderId || !$('#plGrid') || !plCache.data.length) return;
+    $('#plGrid').innerHTML = plCache.data.map((p) => `<div class="mixcard"><button class="mixbtn" style="--mh:${hue(p.title)}" data-act="plopen" data-id="${esc(p.id)}" data-title="${esc(p.title)}" data-art="${esc(p.art)}">
+        <div class="mosaic one">${p.art ? `<img loading="lazy" alt="" src="${esc(p.art)}">` : ''}<div class="lab"><small>YOUTUBE MUSIC</small></div></div>
+        <div class="t">${esc(p.title)}</div><div class="s">${p.count ? p.count + ' canciones' : 'Lista oficial'}</div></button></div>`).join('');
+    $('#plRow').hidden = false;
+  }
+  async function openOfficialList(listId, title, art) {
+    toast('Abriendo «' + title + '»…', 2000);
+    try {
+      const songs = (await ytmTracksOf(listId, {})).filter((m) => m.duration > 0 && m.duration <= 900);
+      if (!songs.length) { toast('Esta lista no tiene canciones disponibles.', 3000); return; }
+      openColl({ kind: 'radio', title, sub: 'Lista oficial de YouTube Music', art: art || songs[0].art, items: songs.map(musicItem) });
+    } catch (e) { toast('No se pudo abrir la lista: ' + e.message, 3500); }
   }
 
   // ---------- Tu semana ----------
@@ -1122,6 +1157,7 @@
   // Radio a mano (como «Iniciar radio» de Spotify): la canción y, detrás, otras parecidas. Si es la que suena, no se corta.
   async function startRadio(it) {
     if (!it) return;
+    if (isVideoItem(it)) { toast('Las radios son solo para canciones.', 2500); return; }
     const g = it.artist ? { title: it.title } : LS.guessTrack(it.title, it.sub || '');
     toast('Preparando la radio de «' + g.title + '»…', 2500);
     try {
@@ -1132,7 +1168,7 @@
   }
 
   // Radio automática: al acabarse la cola, se añaden canciones parecidas a la última y sigue sonando
-  const radioWanted = () => store.settings.get().radio && feat('radio') && S.repeat !== 'all';
+  const radioWanted = () => store.settings.get().radio && feat('radio') && S.repeat !== 'all' && !isVideoItem(S.now);   // con un vídeo no se añade radio de música
   async function continueWithRadio() {
     const seed = S.now;
     if (!seed || !radioWanted() || S.radioBusy) return false;
@@ -1453,6 +1489,7 @@
     const saved = store.library.has(it);
     LS.setIcon($('#npHeart'), saved ? 'heartOn' : 'heart');
     $('#npHeart').classList.toggle('on', saved);
+    $('#npRadio').style.display = isVideoItem(it) ? 'none' : '';   // los vídeos no tienen radio
   }
 
   function syncNp() {
@@ -1854,6 +1891,8 @@
       case 'collshuffle': collPlay(true); break;
       case 'collqueue': collQueue(); break;
       case 'rowmenu': openCardMenu(d.key); break;
+      case 'mixrefresh': { mixCache.at = 0; mixCache.sig = ''; plCache.at = 0; toast('Actualizando tus radios…', 2000); loadMixes(S.renderId); loadOfficialLists(S.renderId); break; }
+      case 'plopen': openOfficialList(d.id, d.title, d.art); break;
       case 'mix': { const keys = lists.get(d.list) || []; if (keys.length) { const its = keys.map((k) => reg.get(k)).filter(Boolean); openColl({ kind: 'radio', title: d.title, sub: d.blurb, art: its[0] && its[0].thumb, items: its }); } break; }
       case 'playall': { const k = lists.get('lib') || []; if (k.length) play(k[0], 'lib'); break; }
       case 'newlist': newList(false); break;
@@ -1902,6 +1941,15 @@
   $('#lyricsList').onclick = (e) => { const li = e.target.closest('li'); if (!li || !S.lyrics || !S.lyrics.synced) return; Player.seek(S.lyrics.lines[+li.dataset.i].time); };
   $('#videoBtn').onclick = () => { if (S.now) setVideoMode(videoMode() === 'full' ? 'pip' : 'full'); };
   $('#closeVideo').onclick = () => setVideoMode(S.audioOnly ? 'hidden' : 'pip');
+  // Pantalla grande de verdad (ocupa todo el monitor o el móvil). Donde el sistema no lo permite (iPhone) el botón no aparece.
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  if (document.fullscreenEnabled || document.webkitFullscreenEnabled) $('#fsVideo').hidden = false;
+  $('#fsVideo').onclick = () => {
+    const l = $('#videoLayer');
+    if (fsEl()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+    const req = l.requestFullscreen || l.webkitRequestFullscreen;
+    if (req) Promise.resolve(req.call(l)).catch(() => toast('Este dispositivo no permite la pantalla completa.', 2500));
+  };
   $('#pipHit').onclick = () => setVideoMode('full');
   $('#pipExpand').onclick = () => setVideoMode('full');
   $('#pipClose').onclick = () => setVideoMode('hidden');
