@@ -96,6 +96,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Root.KeyDown += (_, e) => { if (_bigVideo && e.Key == Windows.System.VirtualKey.Escape) { SetBigVideo(false); e.Handled = true; } };
         ExtendsContentIntoTitleBar = true;
         try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico")); } catch (Exception ex) { App.Log("Icono de la ventana", ex); }
         SetTitleBar(TitleBar);
@@ -456,9 +457,11 @@ public sealed partial class MainWindow : Window
     {
         if (_now is not { } card || _countedKey == Key(card) || position < ListenHistory.CountsAfter(card.DurationSec)) return;
         _countedKey = Key(card);
+        if (VideoNow) return;   // los vídeos no entran en tu historial de gustos, radios ni semana
         var artist = card.Item?.Artist ?? LyricsService.GuessTrack(card.Title, card.Subtitle.Split(" · ")[0]).Artist;
         var saved = card.ToSaved() with { ArtworkUrl = CoverUrl(card) ?? card.ArtworkUrl?.AbsoluteUri };
         _history.Add(new PlayRecord(saved, artist, DateTime.Now));
+        _mixesAt = DateTime.MinValue; _officialAt = DateTime.MinValue;   // lo que acabas de escuchar cambia tus radios y tus listas
     }
 
     private void ShowPersonalRows(bool home)
@@ -472,6 +475,7 @@ public sealed partial class MainWindow : Window
         if (!Feature("mixes")) return;
         // las mezclas se rehacen cada media hora, o antes si cambia lo escuchado, la biblioteca o el género favorito
         if ((DateTime.Now - _mixesAt).TotalMinutes > 30 || MixesSignature() != _mixesSig) _ = LoadMixesAsync();
+        _ = LoadOfficialListsAsync();
     }
 
     /// <summary>Cada mezcla: la radio de su canción semilla y, si es de un artista, también sus canciones, alternadas.</summary>
@@ -593,6 +597,103 @@ public sealed partial class MainWindow : Window
             MixesRow.Children.Add(button);
         }
     }
+
+    // ===================== Radios al momento y listas oficiales de YouTube Music =====================
+
+    private void RefreshMixes_Click(object sender, RoutedEventArgs e)
+    {
+        _mixesAt = DateTime.MinValue; _mixesSig = ""; _officialAt = DateTime.MinValue;
+        ShowToast("\uE72C", "Actualizando tus radios…");
+        _ = LoadMixesAsync();
+        _ = LoadOfficialListsAsync();
+    }
+
+    private DateTime _officialAt = DateTime.MinValue;
+    private string _officialSig = "";
+    private bool _officialLoading;
+    private List<MusicPlaylist> _official = [];
+
+    /// <summary>Listas oficiales de YouTube Music según lo que escuchas: tus dos artistas más escuchados y tu género favorito (solo música; los vídeos no cuentan).</summary>
+    private async Task LoadOfficialListsAsync()
+    {
+        if (_officialLoading || !Feature("mixes")) return;
+        var queries = ListenHistory.TopArtists(_history.Entries, DateTime.Now.AddDays(-60), 2).Select(a => a.Artist).Where(a => a.Length > 0).ToList();
+        var genre = ListenHistory.FavoriteGenre(GenreCounts(), GenreNames);
+        if (genre != GenreNames[0]) queries.Add(genre);
+        if (queries.Count == 0) { OfficialSection.Visibility = Visibility.Collapsed; return; }
+        var sig = string.Join("|", queries);
+        if ((DateTime.Now - _officialAt).TotalMinutes <= 60 && sig == _officialSig) { BuildOfficialRow(); return; }
+        _officialLoading = true;
+        try
+        {
+            var results = new List<IReadOnlyList<MusicPlaylist>>();
+            foreach (var q in queries)
+            {
+                try { results.Add(await YouTubeMusic.SearchPlaylistsAsync(_http, q)); }
+                catch (Exception ex) { App.LogOnce("Listas oficiales", ex); results.Add([]); }
+            }
+            _official = YouTubeMusic.PickOfficialPlaylists(results, 6);
+            _officialAt = DateTime.Now; _officialSig = sig;
+            BuildOfficialRow();
+        }
+        finally { _officialLoading = false; }
+    }
+
+    private void BuildOfficialRow()
+    {
+        OfficialRow.Children.Clear();
+        var home = _kind == "all" && (Search.Text ?? "").Trim().Length == 0;
+        foreach (var p in _official)
+        {
+            var hue = Math.Abs(p.Title.Aggregate(23, (a, c) => a * 31 + c)) % 360;
+            var tile = new Grid { Width = 196, Height = 196, CornerRadius = new CornerRadius(18), Background = new SolidColorBrush(HsvToColor(hue, 0.5, 0.35)) };
+            if (p.Art is { } art && Uri.TryCreate(art, UriKind.Absolute, out var uri))
+                tile.Children.Add(new Image { Source = new Microsoft.UI.Xaml.Media.Imaging.BitmapImage(uri), Stretch = Stretch.UniformToFill });
+            tile.Children.Add(new TextBlock { Text = "YOUTUBE MUSIC", FontSize = 10, CharacterSpacing = 120, Margin = new Thickness(12), VerticalAlignment = VerticalAlignment.Bottom, Opacity = 0.9 });
+            var body = new StackPanel { Width = 196, Spacing = 4 };
+            body.Children.Add(tile);
+            body.Children.Add(new TextBlock { Text = p.Title, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 4, 0, 0) });
+            body.Children.Add(new TextBlock { Text = p.Count > 0 ? $"{p.Count} canciones" : "Lista oficial", FontSize = 12, Opacity = 0.65, TextTrimming = TextTrimming.CharacterEllipsis });
+            var button = new Button { Content = body, Style = (Style)Root.Resources["CardButton"] };
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, $"{p.Title}: lista oficial de YouTube Music");
+            var list = p;
+            button.Click += async (_, _) => await OpenOfficialListAsync(list);
+            button.PointerEntered += Card_PointerEntered;
+            button.PointerExited += Card_PointerExited;
+            OfficialRow.Children.Add(button);
+        }
+        OfficialSection.Visibility = Vis(home && _official.Count > 0);
+    }
+
+    private async Task OpenOfficialListAsync(MusicPlaylist p)
+    {
+        ShowToast("\uE93E", $"Abriendo «{p.Title}»…");
+        try
+        {
+            var songs = (await YouTubeMusic.BrowseTracksAsync(_http, p.Id)).Where(v => v.DurationSec is > 0 and <= 900).Select(v => new MediaCard(v)).ToList();
+            if (songs.Count == 0) { ShowToast("\uE783", "Esta lista no tiene canciones disponibles"); return; }
+            Play(songs[0], songs);
+        }
+        catch (Exception ex) { App.LogOnce("Abrir lista oficial", ex); ShowToast("\uE783", "No se pudo abrir la lista"); }
+    }
+
+    // ===================== Pantalla grande del vídeo =====================
+
+    private bool _bigVideo;
+
+    /// <summary>Pantalla grande: la ventana pasa a pantalla completa y se esconden la barra de arriba, el menú y la barra del reproductor.</summary>
+    private void SetBigVideo(bool on)
+    {
+        if (_bigVideo == on) return;
+        _bigVideo = on;
+        try { AppWindow.SetPresenter(on ? Microsoft.UI.Windowing.AppWindowPresenterKind.FullScreen : Microsoft.UI.Windowing.AppWindowPresenterKind.Overlapped); }
+        catch (Exception ex) { App.LogOnce("Pantalla grande", ex); }
+        TitleBar.Visibility = Vis(!on);
+        Bar.Visibility = Vis(!on);
+        Nav.IsPaneVisible = !on;
+    }
+
+    private void BigVideo_Click(object sender, RoutedEventArgs e) => SetBigVideo(!_bigVideo);
 
     // ===================== Tu semana =====================
 
@@ -1508,7 +1609,10 @@ public sealed partial class MainWindow : Window
 
     // ----- Radio automática: al acabarse la cola, canciones parecidas -----
 
-    private bool RadioWanted => _settings.Current.Radio && Feature("radio") && _repeat != QueueOps.RepeatAll;
+    /// <summary>Lo que suena es un vídeo, no una canción: vive en su apartado, no genera radio y no cuenta para tus gustos.</summary>
+    private bool VideoNow => _now is { } c && !(c.YouTubeId is null ? c.IsTrack : _audioOnly || IsMusic(c.ToSaved()));
+
+    private bool RadioWanted => _settings.Current.Radio && Feature("radio") && _repeat != QueueOps.RepeatAll && !VideoNow;
     private Task<List<YouTubeVideo>>? _radioPrefetch;
     private string? _radioSeed;
     private bool _radioBusy;
@@ -3164,6 +3268,7 @@ public sealed partial class MainWindow : Window
     private void CloseLayer_Click(object sender, RoutedEventArgs e)
     {
         // Oculta el vídeo; el sonido sigue (modo música)
+        SetBigVideo(false);
         VideoLayer.Visibility = Visibility.Collapsed;
         ShowYouTubeLayer(false);
     }

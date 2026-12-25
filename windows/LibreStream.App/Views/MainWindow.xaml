@@ -402,9 +402,20 @@
 
                         <!-- Hecho para ti: mezclas a partir de lo que escuchas (historial solo en este PC) -->
                         <StackPanel x:Name="MixesSection" Spacing="6" Visibility="Collapsed">
-                            <TextBlock Text="Hecho para ti" Style="{StaticResource SectionTitle}" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Text="Hecho para ti" Style="{StaticResource SectionTitle}" />
+                                <Button Click="RefreshMixes_Click" Padding="12,2" VerticalAlignment="Center" AutomationProperties.Name="Actualizar tus radios" ToolTipService.ToolTip="Actualizar tus radios y listas">
+                                    <StackPanel Orientation="Horizontal" Spacing="6"><SymbolIcon Symbol="Refresh" /><TextBlock Text="Actualizar" /></StackPanel>
+                                </Button>
+                            </StackPanel>
                             <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled">
                                 <StackPanel x:Name="MixesRow" Orientation="Horizontal" Spacing="12" Margin="8,0,0,8" />
+                            </ScrollViewer>
+                        </StackPanel>
+                        <StackPanel x:Name="OfficialSection" Spacing="6" Visibility="Collapsed">
+                            <TextBlock Text="Listas oficiales de YouTube Music para ti" Style="{StaticResource SectionTitle}" />
+                            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled" HorizontalScrollMode="Enabled">
+                                <StackPanel x:Name="OfficialRow" Orientation="Horizontal" Spacing="12" Margin="8,0,0,8" />
                             </ScrollViewer>
                         </StackPanel>
                         <StackPanel x:Name="RecentSection" Spacing="6" Visibility="Collapsed">
@@ -570,6 +581,9 @@
                             <TextBlock Text="Volver" />
                         </StackPanel>
                     </Button>
+                    <Button Margin="12" HorizontalAlignment="Right" VerticalAlignment="Top" Click="BigVideo_Click" AutomationProperties.Name="Pantalla grande" ToolTipService.ToolTip="Pantalla grande (Esc para salir)">
+                        <SymbolIcon Symbol="FullScreen" />
+                    </Button>
                 </Grid>
 
                 <!-- Reproductor de vídeo a pantalla completa del área de contenido -->
@@ -580,6 +594,9 @@
                             <SymbolIcon Symbol="Back" />
                             <TextBlock Text="Volver" />
                         </StackPanel>
+                    </Button>
+                    <Button Margin="16" HorizontalAlignment="Right" VerticalAlignment="Top" Click="BigVideo_Click" AutomationProperties.Name="Pantalla grande" ToolTipService.ToolTip="Pantalla grande (Esc para salir)">
+                        <SymbolIcon Symbol="FullScreen" />
                     </Button>
                 </Grid>
             </Grid>
