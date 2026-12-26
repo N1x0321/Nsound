@@ -35,6 +35,9 @@ public sealed class SKeyDetector : IDisposable
     {
         // ONNX Runtime no publica binario de Windows de 32 bits: en x86 se usa el método propio (KeyBpmAnalyzer)
         if (RuntimeInformation.ProcessArchitecture == Architecture.X86) return null;
+        // Desactivado por defecto: ONNX Runtime cerró la app con 0xc0000005 dentro de Run (26/12/2026) y ese fallo no se puede atrapar.
+        // Se usa el método propio (KeyBpmAnalyzer). Para probarlo de nuevo: variable de entorno NSOUND_SKEY=1.
+        if (Environment.GetEnvironmentVariable("NSOUND_SKEY") != "1") return null;
         try
         {
             var dir = Path.Combine(AppContext.BaseDirectory, "Assets", "models", "skey");
