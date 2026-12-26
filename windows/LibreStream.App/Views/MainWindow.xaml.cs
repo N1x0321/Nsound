@@ -449,7 +449,9 @@ public sealed partial class MainWindow : Window
         counts[genre] = counts.GetValueOrDefault(genre) + 1;
         try { File.WriteAllText(GenresFile, JsonSerializer.Serialize(counts)); } catch (IOException) { /* se cuenta la próxima vez */ }
     }
-    private List<PlayRecord> MixSignals() => ListenHistory.MixSignals(_history.Entries, _library.Items, DateTime.Now,
+    /// <summary>Solo la música del historial: lo que se vio en vídeo (también lo anterior a la beta 22) no alimenta radios, listas ni la semana.</summary>
+    private IReadOnlyList<PlayRecord> MusicEntries => _history.Entries.Where(e => IsMusic(e.Item)).ToList();
+    private List<PlayRecord> MixSignals() => ListenHistory.MixSignals(MusicEntries, _library.Items, DateTime.Now,
         s => LyricsService.GuessTrack(s.Title, s.Subtitle.Split(" · ")[0]).Artist);
     private string MixesSignature() => ListenHistory.FavoriteGenre(GenreCounts(), GenreNames) + "|" + _history.Entries.Count + "|" + _library.Items.Count;
 
@@ -620,7 +622,7 @@ public sealed partial class MainWindow : Window
     private async Task LoadOfficialListsAsync()
     {
         if (_officialLoading || !Feature("mixes")) return;
-        var queries = ListenHistory.TopArtists(_history.Entries, DateTime.Now.AddDays(-60), 2).Select(a => a.Artist).Where(a => a.Length > 0).ToList();
+        var queries = ListenHistory.TopArtists(MusicEntries, DateTime.Now.AddDays(-60), 2).Select(a => a.Artist).Where(a => a.Length > 0).ToList();
         var genre = ListenHistory.FavoriteGenre(GenreCounts(), GenreNames);
         if (genre != GenreNames[0]) queries.Add(genre);
         if (queries.Count == 0) { OfficialSection.Visibility = Visibility.Collapsed; return; }
@@ -708,7 +710,7 @@ public sealed partial class MainWindow : Window
     private void BuildWeek()
     {
         WeekSection.Children.Clear();
-        var w = WeekSummary.Build(_history.Entries, DateTime.Now);
+        var w = WeekSummary.Build(MusicEntries, DateTime.Now);
         var accent = (SolidColorBrush)Application.Current.Resources["NsAccentBrush"];
         if (w.IsEmpty)
         {
