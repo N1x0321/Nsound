@@ -286,7 +286,8 @@ public sealed partial class MainWindow : Window
             SavedSection.Visibility = YouTubeSection.Visibility = Visibility.Collapsed;
             SavedEmpty.Visibility = Visibility.Collapsed;
             ArtistsSection.Visibility = AlbumsSection.Visibility = EntriesSection.Visibility = Visibility.Collapsed;
-            MixesSection.Visibility = RecentSection.Visibility = Visibility.Collapsed;
+            MixesSection.Visibility = RecentSection.Visibility = OfficialSection.Visibility = Visibility.Collapsed;
+            _homeShown = false;
             Hero.Visibility = Visibility.Collapsed;
             _featured = null;
             if (_kind == "downloads") BuildDownloads(); else if (_kind == "week") BuildWeek(); else RefreshSettingsUi();
@@ -466,7 +467,8 @@ public sealed partial class MainWindow : Window
 
     private void ShowPersonalRows(bool home)
     {
-        if (!home) { MixesSection.Visibility = RecentSection.Visibility = Visibility.Collapsed; return; }
+        _homeShown = home;
+        if (!home) { MixesSection.Visibility = RecentSection.Visibility = OfficialSection.Visibility = Visibility.Collapsed; return; }
         _recent = ListenHistory.RecentDistinct(_history.Entries, 14)
             .Select(s => new MediaCard(s, _catalog.Items.FirstOrDefault(i => i.Id == s.Id))).Where(c => c.IsPlayable).ToList();
         RecentRepeater.ItemsSource = _recent;
@@ -608,6 +610,7 @@ public sealed partial class MainWindow : Window
         _ = LoadOfficialListsAsync();
     }
 
+    private bool _homeShown;   // las listas oficiales solo se ven en Inicio, nunca en Ajustes ni en otras vistas
     private DateTime _officialAt = DateTime.MinValue;
     private string _officialSig = "";
     private bool _officialLoading;
@@ -642,7 +645,7 @@ public sealed partial class MainWindow : Window
     private void BuildOfficialRow()
     {
         OfficialRow.Children.Clear();
-        var home = _kind == "all" && (Search.Text ?? "").Trim().Length == 0;
+        var home = _homeShown && _kind == "all" && (Search.Text ?? "").Trim().Length == 0;
         foreach (var p in _official)
         {
             var hue = Math.Abs(p.Title.Aggregate(23, (a, c) => a * 31 + c)) % 360;
