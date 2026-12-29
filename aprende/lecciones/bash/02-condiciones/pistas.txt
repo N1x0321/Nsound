@@ -1,0 +1,3 @@
+Resuelve primero el caso «no me han dado nada»: $# vale 0.
+Dentro del mismo if, encadena los casos con elif: carpeta, archivo con contenido (-s), archivo que existe (-e) y, en el else, no existe.
+Para escribir en la salida de errores, termina el echo con >&2. Para acabar con un código, exit y el número.

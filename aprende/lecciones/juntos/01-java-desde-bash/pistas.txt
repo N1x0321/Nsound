@@ -1,0 +1,3 @@
+Usa siempre rutas que empiecen por "$aqui": "$aqui/Contador.java" y "$aqui/clases".
+La clase compilada queda en "$aqui/clases/Contador.class". Ese es el archivo que debes comprobar con -e y comparar con -nt.
+La última línea es: exec java -cp "$aqui/clases" Contador "$@"

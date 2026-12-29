@@ -1,0 +1,4 @@
+Necesitas tres campos privados: titulo, segundos y reproducciones. Los dos primeros pueden ser final.
+En el constructor: this.titulo = titulo; y lo mismo con segundos.
+Ninguno de los campos debe ser static, o todas las canciones compartirían los mismos datos.
+toString tiene que ser public. El formato es el de la lección 1: String.format("%s (%d:%02d)", …)

@@ -1,0 +1,3 @@
+Para artistas: map para quedarte con el artista, distinct() quita los repetidos y sorted() ordena. También vale un TreeSet.
+vecesPorArtista es el ejemplo «Contar con un mapa», usando c.artista() como clave.
+titulosLargos es filter y después map. «Al menos» incluye el propio mínimo: >=

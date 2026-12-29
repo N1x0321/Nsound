@@ -1,0 +1,4 @@
+Copia de la lección 6 la función uso, el while con getopts y el shift. Aquí solo hay una opción: "n".
+Recorre con for ruta in "$carpeta"/*; do y descarta lo que no sea archivo: [[ -f "$ruta" ]] || continue.
+Trabaja con archivo=$(basename "$ruta"). Para saber si se puede ordenar: [[ "$archivo" == *" - "* ]].
+Haz la comprobación «Ya existe» antes de imprimir la flecha. Deja dentro del if de simular solo el mkdir y el mv.

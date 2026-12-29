@@ -1,0 +1,1 @@
+f cambia la variable de fuera. La de g es local y desaparece al terminar.

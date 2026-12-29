@@ -1,0 +1,1 @@
+a y b apuntan al mismo array. En cambio, con los tipos básicos como int se copia el valor.

@@ -1,0 +1,22 @@
+j01	¿Cuánto vale 7 / 2 en Java? ¿Y 7 / 2.0?	3 y 3.5. Entre dos enteros se pierden los decimales.
+j02	¿Cómo se comparan dos String? ¿Por qué no con ==?	Con equals. El == mira si son el mismo objeto, no si dicen lo mismo.
+j03	¿Qué es null y qué pasa si le llamas a un método?	Significa que no hay objeto. Lanza NullPointerException.
+j04	¿Cuál es la última posición de un array a?	a.length - 1, porque se empieza a contar en 0.
+j05	¿Qué diferencia hay entre un array y una ArrayList?	El array tiene tamaño fijo; la lista crece y mengua.
+j06	¿Cuándo usas List, Set y Map?	List: con orden y repetidos. Set: sin repetidos. Map: pares de clave y valor.
+j07	¿Cómo cuentas apariciones con un Map?	mapa.put(clave, mapa.getOrDefault(clave, 0) + 1)
+j08	¿Qué significa final en una variable?	Que no se le puede dar otro valor. Si es una lista, su contenido sí puede cambiar.
+j09	¿Para qué se ponen los campos private?	Para que solo la propia clase los cambie y el objeto nunca quede en un estado imposible.
+j10	¿Qué diferencia hay entre un método static y uno que no lo es?	El static es de la clase y no tiene this. El otro actúa sobre un objeto concreto.
+j11	¿Qué hace this.titulo = titulo?	Guarda en el campo del objeto el dato que recibe el constructor.
+j12	¿Qué te da hecho un record?	Campos finales, constructor, métodos de lectura, equals, hashCode y toString.
+j13	¿Qué es una interfaz?	Un contrato: dice qué métodos hay que tener. Cada clase decide cómo los hace.
+j14	¿Qué es el polimorfismo?	Usar objetos distintos a través del mismo tipo; cada uno responde a su manera.
+j15	¿Para qué sirve @Override?	El compilador comprueba que de verdad sustituyes un método que ya existía.
+j16	¿Qué diferencia hay entre throw y catch?	throw lanza el problema; catch lo captura para reaccionar.
+j17	¿Qué diferencia hay entre una excepción comprobada y una que no lo es?	A la comprobada (IOException) hay que capturarla o declararla con throws. RuntimeException y sus hijas no obligan.
+j18	¿Qué pasa si borras de una lista dentro de su for-each?	Suele saltar ConcurrentModificationException. Usa removeIf.
+j19	¿Qué hacen filter y map en un stream?	filter se queda con los que cumplen; map transforma cada elemento.
+j20	¿Para qué sirve Optional?	Para decir en el tipo que puede no haber resultado, en vez de devolver null.
+j21	¿Cambia s después de s.toUpperCase()?	No. Los String no se modifican: hay que guardar lo que devuelve.
+j22	En una excepción, ¿qué línea miras primero?	El mensaje y, después, la primera línea «at» que sea de tu código.

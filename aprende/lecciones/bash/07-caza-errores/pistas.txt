@@ -1,0 +1,4 @@
+Ejecútalo con bash -x sobre una carpeta que tenga «dos palabras.mp3» y mira qué recibe basename.
+El contador cambia dentro del bucle pero vuelve a 0 al salir. Repasa «la trampa del while con tubería» de la lección 3: aquí un for archivo in "$carpeta"/*.mp3 lo arregla.
+¿Ha aparecido un archivo llamado «0» en tu carpeta? Dentro de [ ] el signo > es una redirección. Para comparar números, -gt.
+Si la carpeta no tiene ningún .mp3, el for da una vuelta con el texto literal «*.mp3». Sáltatelo con [[ -e "$archivo" ]] || continue.

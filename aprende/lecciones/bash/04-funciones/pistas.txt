@@ -1,0 +1,4 @@
+es_valida puede tener una sola línea: el [[ … =~ … ]] de la lección, con "$1" en vez de "$tiempo".
+En a_segundos separa minutos y segundos con ${1%%:*} y ${1##*:}, y calcula minutos * 60 + segundos.
+Si falla con 08 o 09, te falta 10# delante de cada número dentro de $(( )).
+En a_texto, los minutos son $(($1 / 60)) y los segundos que sobran son $(($1 % 60)). Imprímelos con printf '%d:%02d\n'.

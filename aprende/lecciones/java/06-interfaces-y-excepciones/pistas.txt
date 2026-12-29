@@ -1,0 +1,4 @@
+Empieza por Tema: dos campos privados y el constructor, igual que Cancion en la lección 4.
+Podcast es casi igual que Tema. Escribe «class Podcast implements Reproducible» y cambia solo lo que devuelve titulo().
+pendientes.remove(0) saca el primero y te lo devuelve. Antes, pregunta con pendientes.isEmpty() y lanza new ColaVaciaException().
+El mensaje de la excepción es el texto que le pasas a super(…).

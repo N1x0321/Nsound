@@ -1,0 +1,1 @@
+% quita lo más corto por el final; ## quita lo más largo por el principio.

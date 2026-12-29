@@ -1,0 +1,8 @@
+# titulo;artista;duracion
+Saoko;Rosalia;2:17
+One More Time;Daft Punk;5:20
+
+Malamente; Rosalia ;2:30
+Innuendo;Queen;6:30
+esta linea no vale
+Mal;Medida;5:99

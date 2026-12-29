@@ -1,0 +1,1 @@
+Se lee de izquierda a derecha. En cuanto aparece un texto, el + pasa a unir en vez de sumar.

@@ -1,0 +1,3 @@
+Con [[ -z "$linea" ]] sabes si está vacía. Con [[ "$linea" == "#"* ]] sabes si empieza por #.
+Usa continue para saltarte esas líneas, y suma 1 a total solo después.
+Si pierdes la última canción, al while le falta: || [[ -n "$linea" ]]

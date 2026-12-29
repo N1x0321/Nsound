@@ -1,0 +1,1 @@
+$? es el código de la ÚLTIMA orden. El segundo echo ve el del primer echo, que fue bien.

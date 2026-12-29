@@ -1,0 +1,1 @@
+En la tercera, la división entre enteros ya ha perdido los decimales antes de convertirla.

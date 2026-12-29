@@ -1,0 +1,1 @@
+Bash solo trabaja con enteros: 7 / 2 pierde los decimales. Y se multiplica antes de sumar.

@@ -1,0 +1,4 @@
+La cadena de getopts es "nd:". La n va sola y la d lleva dos puntos porque necesita un valor, que llega en $OPTARG.
+No olvides shift $((OPTIND - 1)) después del while: sin él, "-n" se trataría como un archivo más.
+Necesitas dos bucles for: el primero solo comprueba (y sale con exit 1); el segundo copia.
+Con -n tampoco debe crearse la carpeta: mete el mkdir -p y el cp dentro de if [[ $simular -eq 0 ]].

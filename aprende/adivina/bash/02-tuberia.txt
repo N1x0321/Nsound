@@ -1,0 +1,1 @@
+Detrás de | el while corre en otro proceso: suma allí, y el n de fuera no se entera.

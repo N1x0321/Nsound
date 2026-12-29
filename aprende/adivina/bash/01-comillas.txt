@@ -1,0 +1,1 @@
+Las comillas simples no sustituyen nada; las dobles, sí.

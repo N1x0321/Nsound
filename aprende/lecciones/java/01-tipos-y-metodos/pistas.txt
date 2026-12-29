@@ -1,0 +1,3 @@
+Los minutos completos son segundos / 60 y los que sobran, segundos % 60.
+En minutos(), convierte uno de los dos números en decimal: 60.0
+esLarga no necesita if: una comparación como segundos > 600 ya vale true o false.

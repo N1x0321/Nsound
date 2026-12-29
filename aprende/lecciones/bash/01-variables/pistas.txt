@@ -1,0 +1,3 @@
+El segundo dato que escribes detrás del script llega en $2.
+"${1:-mundo}" significa: usa $1 y, si está vacío, usa «mundo». Con la canción es igual, pero con $2.
+La longitud de una variable llamada cancion se escribe "${#cancion}".

@@ -1,0 +1,3 @@
+Puedes devolver el switch directamente: return switch (estrellas) { case 1, 2 -> "mala"; … };
+Empieza mismoTitulo descartando los null con un if. Después encadena: a.strip().equalsIgnoreCase(…)
+En tituloLimpio, el orden importa: texto == null || texto.isBlank()

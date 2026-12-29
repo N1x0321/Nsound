@@ -1,0 +1,5 @@
+En cargar, recorre Files.readAllLines(archivo), usa continue para descartar lo que no vale y parte cada línea con split(";").
+Escribe un método aparte, aSegundos("3:05"), con split(":") e Integer.parseInt. Comprueba antes la forma con matches.
+En resumen, suma los segundos y reutiliza el formato %d:%02d. Para el singular: canciones.size() == 1 ? "canción" : "canciones"
+En titulosPorArtista, rellena un TreeMap con computeIfAbsent y ordena cada lista con Collections.sort.
+En main, String.join(", ", titulos) une los títulos. No olvides el caso args.length == 0.

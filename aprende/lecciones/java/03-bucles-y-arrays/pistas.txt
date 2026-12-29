@@ -1,0 +1,4 @@
+suma es el patrón del acumulador: total += numero en cada vuelta.
+En mayor, empieza con el primer elemento (numeros[0]) y no con 0. Antes, resuelve el array vacío con un if.
+Para iniciales, recorre nombre.split(" ") y ve pegando palabra.charAt(0). Al final, toUpperCase().
+En alReves crea new String[textos.length]. La posición i se llena con textos[textos.length - 1 - i].

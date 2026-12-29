@@ -1,0 +1,1 @@
+Con un int, remove borra por POSICIÓN. Con un Integer, borra ese VALOR.

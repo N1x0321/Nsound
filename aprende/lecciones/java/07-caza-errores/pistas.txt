@@ -1,0 +1,4 @@
+contar: repasa cómo se comparan los textos (lección 2).
+media: tiene dos problemas, la división entre enteros y el array vacío. (double) total convierte el total en decimal.
+ultimas: ¿cuál es la última posición válida de un array? ¿Y qué vale i al empezar si pides 10 de una lista de 3? Math.max(0, …) ayuda.
+quitarCortas: borrar de una lista mientras la recorres con for-each lanza ConcurrentModificationException. Las listas tienen removeIf(s -> condición).

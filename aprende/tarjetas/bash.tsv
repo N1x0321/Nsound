@@ -1,0 +1,22 @@
+b01	¿Qué diferencia hay entre "$x" y '$x'?	Las dobles sustituyen la variable por su valor; las simples dejan el texto $x tal cual.
+b02	¿Por qué se escribe siempre "$archivo" con comillas?	Sin ellas, Bash parte el valor por los espacios y convierte los * en nombres de archivos.
+b03	¿Qué hace ${1:-mundo}?	Da el valor de $1 o, si falta o está vacío, «mundo».
+b04	¿Qué número significa «todo ha ido bien»? ¿Dónde lo miras?	El 0. Está en $? justo después de la orden.
+b05	¿Cómo escribes un mensaje en la salida de errores?	echo "mensaje" >&2
+b06	¿Qué comprueban -f, -d, -e y -s?	Es un archivo, es una carpeta, existe, y existe con contenido.
+b07	¿Cómo comparas números dentro de [ ] o [[ ]]?	Con -eq, -ne, -lt, -le, -gt y -ge. Dentro de [ ] el > es una redirección.
+b08	¿Cómo lees un archivo línea a línea sin perder nada?	while IFS= read -r l || [[ -n "$l" ]]; do …; done < archivo
+b09	¿Por qué se pierde un contador en «cat f | while …»?	Detrás de | el bucle corre en otro proceso. Solución: done < f
+b10	¿Qué diferencia hay entre "$@" y "$*"?	"$@" mantiene cada dato por separado; "$*" los une todos en un solo texto.
+b11	¿Cómo devuelve un texto una función de Bash?	Lo imprime con echo y quien la llama lo recoge con $( ).
+b12	¿Para qué sirve local?	Para que la variable exista solo dentro de la función y no pise otra de fuera.
+b13	Con f="tema.final.mp3", ¿qué dan ${f%.*} y ${f##*.}?	tema.final y mp3. El % quita por el final; el #, por el principio.
+b14	¿Por qué hay que ordenar antes de usar uniq?	Porque uniq solo junta líneas iguales que estén seguidas.
+b15	¿Qué tubería saca los 3 valores más repetidos?	sort | uniq -c | sort -rn | head -n 3
+b16	¿Qué hace set -euo pipefail?	-e: para si algo falla. -u: error con variables sin definir. pipefail: la tubería falla si falla cualquier pieza.
+b17	¿Cómo borras un archivo temporal pase lo que pase?	trap 'rm -f "$temporal"' EXIT
+b18	En getopts "vo:", ¿qué significan los dos puntos?	Que la opción -o necesita un valor, que llega en $OPTARG.
+b19	¿Por qué falla $((08 + 1))? ¿Cómo se arregla?	Un 0 delante significa octal y el 8 no existe en octal. Se escribe $((10#08 + 1)).
+b20	¿Cómo ves cada orden que ejecuta un script?	bash -x script.sh
+b21	¿Qué diferencia hay entre >, >> y 2>?	> escribe desde cero, >> añade al final y 2> guarda los mensajes de error.
+b22	Si no hay ningún .mp3, ¿cuántas vueltas da «for f in *.mp3»?	Una, con el texto literal *.mp3. Por eso se comprueba con [[ -e "$f" ]].

@@ -1,0 +1,20 @@
+source "$LIB/comprueba.sh"
+mkdir "$ZONA/mi música"
+echo "hola" > "$ZONA/con texto.txt"
+: > "$ZONA/nada.txt"
+
+ejecuta "$ZONA/mi música"
+igual "reconoce una carpeta" "carpeta" "$SALIDA"
+igual "una carpeta termina con código 0" 0 "$ESTADO_SALIDA"
+ejecuta "$ZONA/con texto.txt"
+igual "reconoce un archivo con contenido" "archivo" "$SALIDA"
+ejecuta "$ZONA/nada.txt"
+igual "reconoce un archivo vacío" "vacío" "$SALIDA"
+ejecuta "$ZONA/fantasma"
+igual "avisa si no existe" "no existe" "$SALIDA"
+igual "si no existe, termina con código 1" 1 "$ESTADO_SALIDA"
+ejecuta
+igual "sin datos no imprime nada en la salida normal" "" "$SALIDA"
+igual "sin datos explica el uso en la salida de errores" "Uso: ejercicio.sh <ruta>" "$ERRORES"
+igual "sin datos termina con código 2" 2 "$ESTADO_SALIDA"
+fin
