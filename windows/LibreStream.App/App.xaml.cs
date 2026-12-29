@@ -14,7 +14,7 @@ public partial class App : Application
         // Datos de WebView2 (caché del reproductor embebido) en LocalAppData, no junto al .exe
         Environment.SetEnvironmentVariable("WEBVIEW2_USER_DATA_FOLDER", Path.Combine(DataDir, "WebView2"));
         // Permite que el reproductor embebido arranque al pulsar una tarjeta de la app
-        Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required");
+        Environment.SetEnvironmentVariable("WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS", "--autoplay-policy=no-user-gesture-required --disable-features=HardwareMediaKeyHandling");   // las teclas multimedia las atiende Nsound, no el WebView2
 
         // Un fallo suelto no debe cerrar la app: se anota en crash.log y se sigue
         UnhandledException += (_, e) => { Log("UI", e.Exception); e.Handled = true; };

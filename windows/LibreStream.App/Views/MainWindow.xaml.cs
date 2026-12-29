@@ -96,6 +96,7 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        SetupSmtc();
         Root.KeyDown += (_, e) => { if (_bigVideo && e.Key == Windows.System.VirtualKey.Escape) { SetBigVideo(false); e.Handled = true; } };
         ExtendsContentIntoTitleBar = true;
         try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "icon.ico")); } catch (Exception ex) { App.Log("Icono de la ventana", ex); }
@@ -1830,9 +1831,61 @@ public sealed partial class MainWindow : Window
 
     private bool IsPlaying => _mode == Mode.YouTube ? _ytPlaying : _player.IsPlaying;
 
+    // ===================== Teclas multimedia (SMTC) =====================
+
+    private Windows.Media.SystemMediaTransportControls? _smtc;
+    private string? _smtcTrack;
+
+    /// <summary>Reproducir/Pausa, Siguiente y Anterior de teclados, auriculares y volantes (G HUB manda la tecla multimedia de Windows).</summary>
+    private void SetupSmtc()
+    {
+        try
+        {
+            var s = _smtc = _player.Player.SystemMediaTransportControls;
+            s.IsEnabled = true;
+            s.IsPlayEnabled = s.IsPauseEnabled = s.IsNextEnabled = s.IsPreviousEnabled = true;
+            s.ButtonPressed += (_, e) => DispatcherQueue.TryEnqueue(() => Safe("Tecla multimedia", () =>
+            {
+                // Play solo si está parado y Pause solo si suena: Play_Click alterna y, sin comprobarlo, una tecla repetida haría lo contrario
+                switch (e.Button)
+                {
+                    case Windows.Media.SystemMediaTransportControlsButton.Play: if (!IsPlaying) Play_Click(this, null!); break;
+                    case Windows.Media.SystemMediaTransportControlsButton.Pause:
+                    case Windows.Media.SystemMediaTransportControlsButton.Stop: if (IsPlaying) Play_Click(this, null!); break;
+                    case Windows.Media.SystemMediaTransportControlsButton.Next: Next(); break;
+                    case Windows.Media.SystemMediaTransportControlsButton.Previous: Previous(); break;
+                }
+            }));
+        }
+        catch (Exception ex) { App.Log("Teclas multimedia", ex); }
+    }
+
+    /// <summary>Dice a Windows qué suena y si está en pausa (también con YouTube, que suena en el WebView2).</summary>
+    private void SyncSmtc()
+    {
+        if (_smtc is not { } s) return;
+        try
+        {
+            s.PlaybackStatus = _now is null ? Windows.Media.MediaPlaybackStatus.Closed
+                : IsPlaying ? Windows.Media.MediaPlaybackStatus.Playing : Windows.Media.MediaPlaybackStatus.Paused;
+            if (_now is null) { _smtcTrack = null; s.DisplayUpdater.ClearAll(); s.DisplayUpdater.Update(); return; }
+            var key = $"{_now.Source}:{_now.Id}";
+            if (_smtcTrack == key) return;
+            _smtcTrack = key;
+            var u = s.DisplayUpdater;
+            u.Type = Windows.Media.MediaPlaybackType.Music;
+            u.MusicProperties.Title = _now.Title;
+            u.MusicProperties.Artist = _now.Subtitle;
+            u.Thumbnail = _now.ArtworkUrl is { } art ? Windows.Storage.Streams.RandomAccessStreamReference.CreateFromUri(art) : null;
+            u.Update();
+        }
+        catch (Exception ex) { App.LogOnce("Teclas multimedia (estado)", ex); }
+    }
+
     private void UpdateNowPlayingBar()
     {
         PlayIcon.Symbol = IsPlaying ? Symbol.Pause : Symbol.Play;
+        SyncSmtc();
         _thumb?.Update(IsPlaying, _now is not null, _now is not null && _library.Contains(_now.Source, _now.Id));
         SyncMini();
         _tray?.Update(IsPlaying, _now is not null, _now?.Title);
@@ -2240,6 +2293,7 @@ public sealed partial class MainWindow : Window
                     if (d > 0) _ytDuration = d;
                     PlayIcon.Symbol = _ytPlaying ? Symbol.Pause : Symbol.Play;
                     _mini?.SetPlaying(_ytPlaying);
+                    SyncSmtc();
                     if (_ytPlaying && _ytTime > 1) _errorStreak = 0;   // ya suena: se acaba la racha de errores
                     break;
                 case "ended" when _mode == Mode.YouTube:
