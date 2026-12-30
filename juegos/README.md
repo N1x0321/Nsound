@@ -8,7 +8,9 @@ npm run dev    # en el PC
 npm test
 ```
 
-## Publicar en Vercel
+Está publicado en https://n1x0321.github.io/Nsound/juegos/ (se actualiza solo al llegar cambios a `main`).
+
+## Publicar en Vercel (opcional)
 
 1. En vercel.com: **Add New → Project** y elige el repositorio `Nsound`.
 2. En **Root Directory**, elige `juegos`. Vercel detecta Vite solo.
