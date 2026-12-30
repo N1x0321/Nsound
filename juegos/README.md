@@ -2,6 +2,8 @@
 
 Juego para móvil: suena una canción de YouTube y falta una palabra de la letra sincronizada (de [LRCLIB](https://lrclib.net)).
 
+Las canciones del menú salen de YouTube Music: `node scripts/ytmusic.mjs` (también al publicar).
+
 ```bash
 npm install
 npm run dev    # en el PC
