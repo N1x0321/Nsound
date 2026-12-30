@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
-import { guessTrack, lineIndexAt, pickSynced } from './lyrics.js';
+import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
 import { saveScore } from './storage.js';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
 
-export default function Game({ id, onExit }) {
+export default function Game({ id, song, onExit }) {
   const player = useRef(null);
   const [video, setVideo] = useState(null);
-  const [track, setTrack] = useState({ artist: '', title: '' });
+  const [track, setTrack] = useState({ artist: song?.artist ?? '', title: song?.title ?? '' });
   const [lyrics, setLyrics] = useState({ status: 'loading' });
   const [playing, setPlaying] = useState(false);
   const [finished, setFinished] = useState(false);
@@ -41,11 +41,27 @@ export default function Game({ id, onExit }) {
     }
   }, []);
 
+  // Canciones del menú: letra ya elegida para esa versión, así llega a tiempo
+  const load = async (t, duration) => {
+    // Sin letra elegida: se busca sin los añadidos entre paréntesis del título
+    if (!song?.lrc) return search({ artist: t.artist, title: t.title.replace(/\s*[([].*?[)\]]/g, '').trim() || t.title }, duration);
+    try {
+      const res = await fetch('https://lrclib.net/api/get/' + song.lrc);
+      const lines = res.ok ? parseLrc((await res.json()).syncedLyrics) : [];
+      const questions = buildQuestions(lines);
+      if (!questions.length) return search(t, duration);
+      setLyrics({ status: 'ok', lines, questions });
+    } catch {
+      setLyrics({ status: 'offline' });
+    }
+    return undefined;
+  };
+
   const onReady = (data) => {
-    const t = guessTrack(data.title, data.author);
+    const t = song ?? guessTrack(data.title, data.author);
     setVideo(data);
     setTrack(t);
-    search(t, data.duration);
+    load(t, data.duration);
   };
 
   const onState = (state) => {
@@ -104,13 +120,15 @@ export default function Game({ id, onExit }) {
   return (
     <main className="playing">
       <header>
-        <button onClick={onExit}>← Salir</button>
+        <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <span className="score" aria-label="Puntos">{play.score}</span>
         <span className="streak">Racha {play.streak}</span>
       </header>
       <YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} />
+      {name && <p className="track"><b>{track.title}</b><span>{track.artist}</span></p>}
 
       {error && <p className="error" role="alert">{error}</p>}
+      {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
       {!error && status === 'loading' && <p className="hint">{video ? 'Buscando la letra…' : 'Cargando el vídeo…'}</p>}
 
       {!error && (status === 'none' || status === 'offline') && (
