@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
-import { loadArt } from './storage.js';
+import { loadArt, loadOwnKeys, saveOwnKeys } from './storage.js';
+import { useRoom, useScreen } from './useRoom.js';
 import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
@@ -13,10 +14,12 @@ import { themeFor } from './artists.js';
 import { skin } from './skin.js';
 import Wall from './Wall.jsx';
 import Speller from './Speller.jsx';
+import Pips from './Pips.jsx';
+import { COST, EVERY, fail } from './penalty.js';
 import { buildSpelling } from './write.js';
 import { CHARGE, halve } from './boost.js';
 
-const EMPTY = { score: 0, streak: 0, best: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
+const EMPTY = { fails: 0, lost: 0, score: 0, streak: 0, best: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
 
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
@@ -25,6 +28,16 @@ export default function Game({ id, song, mode, level, onExit }) {
   const [round, setRound] = useState(0);
   const [art] = useState(loadArt);
   const player = useRef(null);
+  // Teclado propio al escribir. En un móvil en horizontal no quedaría sitio para el vídeo: ahí, el del juego
+  const { touch, wide } = useScreen();
+  const [mine, setMine] = useState(loadOwnKeys);
+  const own = mine && !(touch && wide);
+  const ink = useRef(null);
+  const room = useRoom(writing && own && touch);
+  const switchKeys = () => {
+    setMine(!mine);
+    saveOwnKeys(!mine);
+  };
   const [video, setVideo] = useState(null);
   const [track, setTrack] = useState({ artist: song?.artist ?? '', title: song?.title ?? '' });
   const [lyrics, setLyrics] = useState({ status: 'loading' });
@@ -126,7 +139,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     const previous = last.current;
     if (previous === index) return;
     last.current = index;
-    if (previous >= 0) setPlay((p) => (p.done[previous] ? p : { ...p, streak: 0 }));
+    if (previous >= 0) setPlay((p) => (p.done[previous] ? p : { ...fail(p, mode), streak: 0 }));
   }, [index]);
 
   const answer = (word, misses = 0) => {
@@ -134,7 +147,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     const moment = player.current.time();
     setPlay((p) => {
       if (p.done[index]) return p;
-      if (word !== question.answer) return { ...p, streak: 0, done: { ...p.done, [index]: { word, ok: false } } };
+      if (word !== question.answer) return { ...fail(p, mode), streak: 0, done: { ...p.done, [index]: { word, ok: false } } };
       const won = points(question, moment, p.streak, misses);
       const boosted = p.boosted === index;
       if (boosted) won.total *= 2;
@@ -150,7 +163,9 @@ export default function Game({ id, song, mode, level, onExit }) {
 
   // Teclado: 1-6 eligen palabra, espacio o Intro empiezan y Escape sale
   const begin = () => {
-    if (!rhythm && status === 'ok' && !over && !playing) player.current.play();
+    if (rhythm || status !== 'ok' || over || playing) return;
+    ink.current?.focus({ preventScroll: true }); // abre el teclado del móvil: solo puede hacerse al tocar
+    player.current.play();
   };
   useKeys({
     escape: onExit,
@@ -175,7 +190,7 @@ export default function Game({ id, song, mode, level, onExit }) {
   return (
     <>
     <Wall theme={theme} />
-    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}${writing ? ' writing' : ''} t-${theme.id}`} style={skin(theme)}>
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}${writing ? ' writing' : ''}${room && !over ? (room.height < 326 ? ' typing tight' : ' typing') : ''} t-${theme.id}`} style={{ ...skin(theme), ...(room && { '--libre': `${room.height}px`, '--desde': `${room.top}px` }) }}>
       <div className="side">
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
@@ -186,7 +201,8 @@ export default function Game({ id, song, mode, level, onExit }) {
         {rhythm ? <span className="hud"><span className="pill">{LEVELS[level].label}</span><span className="streak">Combo ×{combo}</span></span> : (
           <span className="hud">
             <b className="score" aria-label="Puntos">{play.score}</b>
-            <span className={play.streak >= 3 ? 'streak hot' : 'streak'}>{play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
+            <span className={play.streak >= 3 ? 'streak hot' : 'streak'}><Pips fails={play.fails} /> {play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
+            {play.lost > 0 && <em key={play.fails} className="lost" role="status">−{play.lost}</em>}
           </span>
         )}
       </header>
@@ -243,14 +259,16 @@ export default function Game({ id, song, mode, level, onExit }) {
             <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
             <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
             <small role="status" className={answered ? (answered.ok ? 'good' : 'wrong') : ''}>
-              {answered ? (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')
+              {answered ? (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : play.lost ? `Fallaste · −${play.lost}` : 'Fallaste')
                 : boosted ? 'Boost ×2 activo' : play.charge >= CHARGE.letra ? '¡Boost listo! Tócalo' : 'Boost ×2'}
             </small>
+            {writing && <b className="tally" aria-hidden="true">{play.score}</b>}
           </div>
-          {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
-          {writing && playing && (
-            <Speller key={index} question={question} lives={LEVELS[level].escribir.lives} boosted={boosted} answered={answered} active={Boolean(question)}
-              onDone={(ok, misses) => answer(ok ? question.answer : null, misses)} />
+          {!playing && <button className="primary wide" onClick={begin}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
+          {!playing && !now && <p className="rule">Cada {EVERY} fallos, −{COST[mode]} puntos</p>}
+          {writing && (
+            <Speller index={index} question={question} lives={LEVELS[level].escribir.lives} boosted={boosted} answered={answered} active={playing && Boolean(question)} started={playing}
+              own={own} touch={touch} input={ink} onSwitch={touch && wide ? undefined : switchKeys} onDone={(ok, misses) => answer(ok ? question.answer : null, misses)} />
           )}
           {!writing && playing && question && (
             <div className={options.length > 4 ? 'options many' : 'options'}>

@@ -11,6 +11,7 @@ import { boost, buildNotes, expire, keep, release, start, tap } from '../src/rhy
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { ROWS, buildSpelling, matches, reveal } from '../src/write.js';
 import { LEVELS } from '../src/levels.js';
+import { fail } from '../src/penalty.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
 const LRC = ['[00:05.00] caminando bajo la lluvia', '[00:09.00] buscando tu mirada', '[00:13.00] la noche trae silencio',
@@ -234,4 +235,22 @@ test('escribir: los fallos restan puntos, sin bajar de 50', () => {
   assert.equal(points(q, 6, 0).total - points(q, 6, 0, 2).total, 50);
   assert.equal(points(q, 10, 0, 9).total, 50);
   assert.equal(recordKey('escribir', 'medio', 'x'), 'escribir:x');
+});
+
+test('cada tres fallos se restan puntos, sin bajar de cero', () => {
+  let s = { score: 400, fails: 0 };
+  const seen = [];
+  for (let i = 0; i < 9; i++) seen.push((s = fail(s, 'letra')).score);
+  assert.deepEqual(seen, [400, 400, 250, 250, 250, 100, 100, 100, 0]);
+  assert.equal(s.lost, 100); // solo lo que quedaba
+});
+
+test('al ritmo: los fallos restan al tercero, y con el boost no cuentan', () => {
+  let s = { ...start(), score: 2000 };
+  for (let i = 0; i < 2; i++) s = tap([], s, 0, i);
+  assert.deepEqual([s.score, s.fails, s.last], [2000, 2, 'Fallo']);
+  s = tap([], { ...s, boostUntil: 10 }, 0, 5);
+  assert.deepEqual([s.score, s.fails], [2000, 2]);
+  s = tap([], s, 0, 20);
+  assert.deepEqual([s.score, s.fails, s.last], [1500, 3, '−500']);
 });

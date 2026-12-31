@@ -4,6 +4,7 @@ main.playing { background: radial-gradient(90% 40% at 50% 0, color-mix(in srgb, 
 main.playing > *, .side > * { margin-left: 14px; margin-right: 14px; }
 .side { display: contents; }
 main.playing > .board { margin: 0; }
+main.playing > .wide { width: auto; }
 main.playing > .options, main.playing > .wide, main.playing > form { margin-bottom: max(12px, env(safe-area-inset-bottom)); }
 .round { border-radius: 12px; border: 1px solid color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 22%, transparent), rgba(255,255,255,.04)); }
 
@@ -27,6 +28,17 @@ main.playing { position: relative; z-index: 0; }
 .boostbar small { font: 700 9px var(--display); letter-spacing: .08em; color: var(--c); margin-top: 2px; white-space: nowrap; }
 .boostbar.ready, .boostbar.active { animation: breathe .6s ease-in-out infinite alternate; }
 .boostbar.ready svg, .boostbar.active svg { fill: #fff; background: var(--c); }
+
+/* Avisos de fallo: al tercero se restan puntos */
+.pips { display: inline-flex; gap: 3px; font: 700 11px/1 system-ui, sans-serif; }
+.pips i { font-style: normal; color: #ffffff38; } .pips i.lit { color: #ff4d62; text-shadow: 0 0 7px #ff4d62; }
+.pips.hit { animation: shake .3s; }
+.racha .pips { display: flex; justify-content: flex-end; margin-top: 3px; }
+.hud { position: relative; } .hud .pips { margin-right: 5px; } .hud .streak { white-space: nowrap; }
+.lost { position: absolute; right: 100%; top: 0; margin-right: 10px; white-space: nowrap; font: 700 22px var(--display); font-style: normal; color: #ff6b7d; text-shadow: 0 0 10px #ff2d4b, 0 1px 3px #000; animation: judge 1.6s ease-out forwards; }
+.judge.minus { font-size: 34px; }
+.rule { text-align: center; font-size: 13px; color: color-mix(in srgb, var(--c) 40%, #dfe4ee); text-shadow: 0 1px 4px #000; }
+.board .rule { position: absolute; left: 0; right: 0; top: calc(45% + 38px); z-index: 5; }
 
 /* Pista: el dibujo (Track.jsx) va debajo; discos y botones son recortes de la maqueta */
 .board { position: relative; flex: 1; min-height: 270px; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; isolation: isolate; container-type: inline-size;
@@ -96,6 +108,30 @@ main.playing .keys button { flex: 0 1 calc((100% - 36px) / 10); min-width: 0; mi
 main.playing .keys button:active:not(:disabled) { transform: translateY(2px) scale(1.06); background: var(--c); color: #0a0d16; box-shadow: 0 0 18px var(--c); }
 .keys button:disabled { opacity: .28; }
 main.playing .keys button.wrong { border-color: #ff6b7d; background: #6b1f2a; }
+
+.word { position: relative; }
+.ink { position: absolute; inset: -6px 0; width: 100%; height: calc(100% + 12px); min-height: 0; padding: 0; border: 0; opacity: .01; font-size: 16px; caret-color: transparent; background: none; }
+.tip { text-align: center; font: 600 14px var(--display); color: color-mix(in srgb, var(--c) 55%, #fff); }
+.switchkeys { align-self: center; min-height: 38px; padding: 4px 14px; border-radius: 8px; border: 1px solid color-mix(in srgb, var(--c) 40%, transparent); background: #0c1020b0; font: 600 13px var(--display); color: #c9d1e0; }
+.speller:not(.own) .switchkeys { min-height: 30px; padding: 0 12px; border: 0; background: none; }
+main.writing > .wide { min-height: 58px; }
+.speller.own .letters { min-height: 46px; } .speller.own .letters span { width: min(44px, calc((100% - (var(--n) - 1) * 5px) / var(--n))); font-size: clamp(20px, 7vw, 28px); }
+
+/* Con el teclado del móvil abierto: vídeo, frase y casillas en el hueco que queda */
+main.playing.typing { position: fixed; left: 0; right: 0; top: var(--desde); height: var(--libre); min-height: 0; padding-top: 4px; gap: 4px; overflow: hidden; z-index: 5; }
+.typing .side > header, .typing .tip, .typing .switchkeys, .typing .rule { display: none; }
+main.playing.typing .side > .frame { margin: 0 8px; padding: 0; } main.playing.typing .side > .frame::before { display: none; }
+.typing .frame .video { aspect-ratio: auto; height: clamp(200px, calc(var(--libre) - 142px), 56vw); }
+main.playing.typing > .stage { flex: 1; min-height: 0; padding: 0 10px; justify-content: center; }
+main.playing.typing .question, main.playing.typing .now { font-size: clamp(14px, 4.2vw, 18px); line-height: 1.15; }
+main.playing.typing .now { display: none; }
+.typing .backdrop { opacity: .35; }
+.tally { display: none; }
+.typing .timer { grid-template: auto / auto 1fr auto; column-gap: 9px; } .typing .timer .core.mini { width: 30px; grid-area: 1 / 1; } .typing .timer .bar { align-self: center; grid-area: 1 / 2; } .typing .tally { display: block; grid-area: 1 / 3; font: 700 16px var(--display); }
+.typing .timer small { display: none; } .typing .timer small.good, .typing .timer small.wrong { display: block; grid-area: 1 / 2; place-self: center; min-height: 0; margin: 0; padding: 1px 8px; background: var(--page); border-radius: 5px; }
+.typing .speller { margin-bottom: 6px !important; } .typing .speller.own .letters { min-height: 40px; } .typing .lives { top: auto; bottom: 100%; right: 0; margin-bottom: -1px; font-size: 11px; line-height: 1; }
+/* hueco muy justo: el boost deja sitio a la frase */
+main.typing.tight .timer .core.mini { display: none; } main.typing.tight .timer { grid-template-columns: 0 1fr auto; column-gap: 0; } main.typing.tight .tally { display: none; }
 
 /* Final de la canción: el escenario del artista detrás, sus marcos en los botones y sus objetos cayendo */
 main.playing > .result { position: relative; isolation: isolate; flex: 1; margin: 0; padding: clamp(62px, 11.4vh, 118px) 14px max(6px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; text-align: center; font-family: var(--display); overflow: hidden; }

@@ -9,7 +9,7 @@ export default function useKeys(handlers, ups = {}) {
   useEffect(() => {
     const down = (e) => {
       // Sin repetición al mantener pulsada, sin atajos del navegador y sin robar lo que se escribe
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea')) return;
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input:not(.ink), textarea')) return;
       const action = current.current[e.key.toLowerCase()];
       if (!action) return;
       e.preventDefault();
