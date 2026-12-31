@@ -41,8 +41,9 @@ public sealed class AudioPlayerManager : IDisposable
 
     private AudioPlayerManager()
     {
-        // MediaPlayer integra SMTC automáticamente (CommandManager habilitado por defecto).
-        Player.CommandManager.IsEnabled = true;
+        // Las teclas multimedia las atiende la ventana (MainWindow.SetupSmtc) con el SMTC del reproductor: con el CommandManager
+        // automático la sesión que ve Windows era la de este MediaPlayer, vacío cuando suena YouTube, y la tecla no llegaba al sonido.
+        Player.CommandManager.IsEnabled = false;
         Player.Source = _list;
         _list.CurrentItemChanged += (_, e) =>
         {
