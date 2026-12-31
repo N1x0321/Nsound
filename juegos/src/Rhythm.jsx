@@ -8,7 +8,7 @@ import { LEVELS, recordKey } from './levels.js';
 import { LANE_COLORS, beat, fit, laneX, project } from './track.js';
 import useClock from './useClock.js';
 
-const KEYBOARD = { 3: ['d', 'f', 'j'], 4: ['d', 'f', 'j', 'k'], 5: ['d', 'f', 'g', 'j', 'k'] };
+const KEYBOARD = { 3: ['d', 'f', 'j'], 4: ['d', 'f', 'j', 'k'], 5: ['d', 'f', 'j', 'k', 'l'] };
 const REST = { kick: 0, since: 9, side: 1, energy: 0.25 };
 const percent = (n) => `${(n * 100).toFixed(2)}%`;
 
