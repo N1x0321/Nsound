@@ -45,8 +45,8 @@ export default function App() {
     <main className="menu">
       <div className="top">
         <div className="brand">
-          <img src={logo} alt="" width="40" height="40" />
-          <span><h1>{mode === 'ritmo' ? 'Al ritmo' : 'Atrapa la letra'}</h1><small>Nsound</small></span>
+          <img src={logo} alt="" width="52" height="52" />
+          <span><h1>{mode === 'ritmo' ? 'Al ritmo' : 'Atrapa la letra'}</h1><small>N<b>sound</b> Arcade</small><i className="split" /></span>
         </div>
         <a className="button small" href={NSOUND}>Nsound ↗</a>
       </div>

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
 import { recordKey } from '../src/levels.js';
+import { rank } from '../src/brand.js';
 import { buildNotes, expire, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
@@ -92,4 +93,9 @@ test('niveles: opciones, tiempo, densidad de notas y margen', () => {
   assert.equal(tap(one, start(), 0, 1.25, 'dificil').hits, 0);
   assert.equal(recordKey('letra', 'medio', 'x'), 'x');
   assert.equal(recordKey('ritmo', 'dificil', 'x'), 'ritmo:dificil:x');
+});
+
+test('rangos según los aciertos', () => {
+  assert.equal(rank(1).icon, '👑');
+  assert.equal(rank(0).name, 'Calentando altavoces');
 });
