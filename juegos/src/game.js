@@ -1,13 +1,13 @@
 // Reglas del juego, sin pantalla: se prueban con Node.
 
-const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
+export const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
 const FILLER = new Set(('que los las una unos unas del por con para como pero más mas sin sobre este esta eso esa ese ' +
   'the and you your that this with for from are was but not all yeah ooh uoh').split(' '));
 import { LEVELS } from './levels.js';
 
 export const LEAD = LEVELS.medio.letra.lead; // segundos mínimos para pensar antes de que empiece la línea
 
-const usable = (w) => w.length >= 3 && !FILLER.has(w.toLowerCase());
+export const usable = (w) => w.length >= 3 && !FILLER.has(w.toLowerCase());
 
 function shuffle(list, random) {
   const a = [...list];
@@ -58,11 +58,11 @@ export function buildQuestions(lines, random = Math.random, level = 'medio') {
   return questions;
 }
 
-/** Puntos de un acierto: más cuanto antes, extra si es antes de oírla, y la racha multiplica (hasta ×4). */
-export function points(question, answeredAt, streak) {
+/** Puntos de un acierto: más cuanto antes, extra si es antes de oírla, y la racha multiplica (hasta ×4). Al escribir, cada letra fallada resta. */
+export function points(question, answeredAt, streak, misses = 0) {
   const early = answeredAt < question.time;
   const left = Math.max(0, Math.min(1, (question.close - answeredAt) / (question.close - question.open)));
-  const base = 100 + Math.round(100 * left) + (early ? 100 : 0);
+  const base = Math.max(50, 100 + Math.round(100 * left) + (early ? 100 : 0) - 25 * misses);
   const multiplier = Math.min(4, 1 + Math.floor(streak / 3));
   return { total: base * multiplier, early, multiplier };
 }

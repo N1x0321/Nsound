@@ -74,6 +74,28 @@ main.playing .options button { min-height: clamp(50px, 9.2vh, 72px); }
 main.playing .options.many button { min-height: clamp(42px, 6.8vh, 56px); }
 main.playing .options button.ok { background: #1f6b3a; border-color: #5fe08a; } main.playing .options button.bad { background: #6b1f2a; border-color: #ff9a9a; }
 
+/* «Escribe la letra»: casillas y teclado propio */
+main.writing > .stage { min-height: 118px; }
+@media (max-height: 680px) { main.writing > .stage { min-height: 92px; } main.writing.t-nsound > .frame { padding: 9px 16px; } main.writing .speller { gap: 6px; } main.writing .keys button { min-height: clamp(36px, 6vh, 50px) !important; } }
+main.writing .question { font-size: clamp(19px, 5.6vw, 25px); }
+main.writing .question mark { letter-spacing: -.02em; }
+.speller { position: relative; display: flex; flex-direction: column; gap: 8px; margin-bottom: max(8px, env(safe-area-inset-bottom)) !important; }
+.letters { display: flex; justify-content: center; gap: 5px; min-height: clamp(36px, 6.2vh, 46px); }
+.letters span { width: min(36px, calc((100% - (var(--n) - 1) * 5px) / var(--n))); display: grid; place-items: center; border-radius: 7px; font: 700 clamp(18px, 6vw, 24px) var(--display); text-transform: uppercase; color: #fff; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: #0c1020d0; }
+.letters span:not(:empty) { border-color: var(--c); background: linear-gradient(160deg, color-mix(in srgb, var(--c) 46%, #0c1020), color-mix(in srgb, var(--c) 18%, #0c1020)); text-shadow: 0 0 8px var(--c); }
+.letters span.hint { color: color-mix(in srgb, var(--c) 55%, #fff); background: #0c1020d0; border-style: dashed; }
+.letters span.next { border-color: #fff; box-shadow: 0 0 12px var(--c), inset 0 0 10px color-mix(in srgb, var(--c) 60%, transparent); animation: breathe .5s ease-in-out infinite alternate; }
+.letters.ok span { border-color: #5fe08a; border-style: solid; background: #1f6b3a; } .letters.bad span { border-color: #ff9a9a; border-style: solid; background: #6b1f2a; }
+.letters.shake { animation: shake .28s; }
+.lives { position: absolute; right: 0; top: -20px; font-size: 13px; letter-spacing: 2px; }
+.lives i { font-style: normal; color: #ff4d62; text-shadow: 0 0 6px #ff4d62; } .lives i.gone { color: #ffffff30; text-shadow: none; }
+.keys { display: flex; flex-direction: column; gap: 6px; }
+.keys div { display: flex; justify-content: center; gap: 4px; }
+main.playing .keys button { flex: 0 1 calc((100% - 36px) / 10); min-width: 0; min-height: clamp(38px, 6.5vh, 50px); padding: 0; border-radius: 7px; font: 700 18px var(--display); text-transform: uppercase; touch-action: none; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: linear-gradient(170deg, color-mix(in srgb, var(--c) 26%, #141a2b), #0c1020); box-shadow: 0 2px 0 color-mix(in srgb, var(--c) 35%, #000); }
+main.playing .keys button:active:not(:disabled) { transform: translateY(2px) scale(1.06); background: var(--c); color: #0a0d16; box-shadow: 0 0 18px var(--c); }
+.keys button:disabled { opacity: .28; }
+main.playing .keys button.wrong { border-color: #ff6b7d; background: #6b1f2a; }
+
 /* Final de la canción: el escenario del artista detrás, sus marcos en los botones y sus objetos cayendo */
 main.playing > .result { position: relative; isolation: isolate; flex: 1; margin: 0; padding: clamp(62px, 11.4vh, 118px) 14px max(6px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 5px; text-align: center; font-family: var(--display); overflow: hidden; }
 .result .backdrop { -webkit-mask: linear-gradient(transparent, #000 16px); mask: linear-gradient(transparent, #000 16px); }
@@ -124,6 +146,8 @@ main.menu.t-nsound { background: radial-gradient(80% 30% at 100% 0, rgba(29,99,2
 .segment span, .chip span { position: relative; z-index: 1; }
 .menu .on::before, .dice::before { content: ''; position: absolute; inset: var(--in); background: var(--pieza) 0 0 / 100% 100% no-repeat; pointer-events: none; }
 .menu .segment .on::before { --in: var(--modo-in); --pieza: var(--modo); }
+/* tres modos: el marco se corta en esquinas para no aplastar sus adornos */
+.menu .segment.modes .on::before { --in: var(--tercio-in); background: none; border: 0 solid transparent; border-image: var(--modo) 49% 33% fill / 49% calc(120 * var(--u)) stretch; }
 .menu .segment.thin .on::before { --in: var(--nivel-in); --pieza: var(--nivel); }
 .menu .on span { text-shadow: 0 1px 6px #000a; }
 .help { text-align: center; font-size: max(12px, calc(22 * var(--u))); color: color-mix(in srgb, var(--c) 35%, #c6cddb); }
@@ -160,6 +184,7 @@ main.menu.t-nsound { background: radial-gradient(80% 30% at 100% 0, rgba(29,99,2
 .stars.big .crown { position: absolute; left: 50%; top: -21px; width: clamp(28px, 5vh, 40px); margin: 0 !important; translate: -50% 0; animation-delay: .95s; }
 .stars.big { margin: 0; }
 
+@keyframes shake { 25% { transform: translateX(-7px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-4px); } }
 @keyframes held { to { transform: translate(-50%, -43%) scale(1.05); } }
 @keyframes rain { from { opacity: 0; transform: translateY(-40px) rotate(-40deg); } 12% { opacity: .95; } 80% { opacity: .8; } to { opacity: 0; transform: translateY(440px) rotate(200deg); } }
 @keyframes star { from { opacity: 0; transform: scale(2.2) rotate(-40deg); } }
