@@ -42,45 +42,50 @@ export default function App() {
   const random = () => shown.length && setId(shown[Math.floor(Math.random() * shown.length)].id);
 
   return (
-    <main>
+    <main className="menu">
       <div className="top">
-        <div className="brand"><img src={logo} alt="" width="34" height="34" />Nsound</div>
-        <a className="button" href={NSOUND}>Ir a Nsound ↗</a>
+        <div className="brand">
+          <img src={logo} alt="" width="40" height="40" />
+          <span><h1>{mode === 'ritmo' ? 'Al ritmo' : 'Atrapa la letra'}</h1><small>Nsound</small></span>
+        </div>
+        <a className="button small" href={NSOUND}>Nsound ↗</a>
       </div>
-      <h1>{mode === 'ritmo' ? 'Al ritmo' : 'Atrapa la letra'}</h1>
-      <div className="modes" role="group" aria-label="Modo de juego">
+      <div className="segment" role="group" aria-label="Modo de juego">
         {[['letra', '🎤 Atrapa la letra'], ['ritmo', '🎸 Al ritmo']].map(([key, label]) => (
-          <button key={key} className={mode === key ? 'chip on' : 'chip'} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>
+          <button key={key} className={mode === key ? 'on' : ''} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>
         ))}
       </div>
-      <div className="levels" role="group" aria-label="Dificultad">
+      <div className="segment thin" role="group" aria-label="Dificultad">
         {Object.entries(LEVELS).map(([key, l]) => (
-          <button key={key} className={level === key ? 'chip on' : 'chip'} aria-pressed={level === key} onClick={() => setLevel(key)}>{l.label}</button>
+          <button key={key} className={level === key ? 'on' : ''} aria-pressed={level === key} onClick={() => setLevel(key)}>{l.label}</button>
         ))}
       </div>
       <p className="hint">{LEVELS[level][mode].help}</p>
-      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" />
-      {!searching && <>
-      <div className="chips">
-        {GENRES.map((g) => (
-          <button key={g} className={g === genre ? 'chip on' : 'chip'} aria-pressed={g === genre} onClick={() => setGenre(g)}>{g}</button>
-        ))}
+      <div className="sticky">
+        <div className="searchrow">
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" enterKeyHint="search" />
+          <button className="primary" onClick={random} aria-label="Canción al azar">🎲</button>
+        </div>
+        {!searching && (
+          <div className="chips">
+            {GENRES.map((g) => (
+              <button key={g} className={g === genre ? 'chip on' : 'chip'} aria-pressed={g === genre} onClick={() => setGenre(g)}>{g}</button>
+            ))}
+          </div>
+        )}
       </div>
-      <div className="hero">
-        <span>{mode === 'ritmo' ? 'Si fallas, se calla' : 'Falta una palabra'}</span>
-        <b>{mode === 'ritmo' ? '¿Llevas el ritmo?' : '¿Te la sabes?'}</b>
-        <button className="primary" onClick={random}>▶ Al azar</button>
-      </div>
-      </>}
-      <h2>{searching ? `Resultados (${shown.length})` : genre}</h2>
+      {searching && <h2>Resultados ({shown.length})</h2>}
       {searching && shown.length === 0 && <p className="hint">No está en el menú. Búscala en YouTube Music, copia el enlace y pégalo abajo.</p>}
       {searching && <a className="button" href={'https://music.youtube.com/search?q=' + encodeURIComponent(query)} target="_blank" rel="noreferrer">Buscar en YouTube Music ↗</a>}
-      <div className="grid">
+      <div className="list">
         {shown.map((s) => (
           <button key={s.id} className="card" onClick={() => setId(s.id)}>
             <img src={thumb(s.id)} alt="" loading="lazy" />
-            <b>{s.title}</b>
-            <span>{s.artist}{record(s.id) > 0 && ` · ★ ${record(s.id)}`}</span>
+            <span className="info">
+              <b>{s.title}</b>
+              <span>{s.artist}{record(s.id) > 0 && ` · ★ ${record(s.id)}`}</span>
+            </span>
+            <i aria-hidden="true">▶</i>
           </button>
         ))}
       </div>

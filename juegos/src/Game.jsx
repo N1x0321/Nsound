@@ -3,7 +3,7 @@ import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
 import { saveScore } from './storage.js';
-import { recordKey } from './levels.js';
+import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
 
@@ -144,13 +144,18 @@ export default function Game({ id, song, mode, level, onExit }) {
     <main className="playing">
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
-        {rhythm ? <span className="mode">Al ritmo</span> : <>
-          <span className="score" aria-label="Puntos">{play.score}</span>
-          <span className="streak">Racha {play.streak}</span>
-        </>}
+        <p className="track">
+          <b>{track.title || 'Cargando…'}</b>
+          <span>{track.artist}</span>
+        </p>
+        {rhythm ? <span className="hud">{LEVELS[level].label}</span> : (
+          <span className="hud">
+            <b className="score" aria-label="Puntos">{play.score}</b>
+            <span className="streak">Racha {play.streak}</span>
+          </span>
+        )}
       </header>
       <YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} />
-      {name && !rhythm && <p className="track"><b>{track.title}</b><span>{track.artist}</span></p>}
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
@@ -183,30 +188,32 @@ export default function Game({ id, song, mode, level, onExit }) {
 
       {!error && status === 'ok' && !rhythm && !over && (
         <>
-          {!playing && <button className="primary" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
-          <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
-          {question ? (
-            <>
+          <div className="stage">
+            <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
+            {question ? (
               <p className="question">
                 {question.before}
                 <mark className={answered ? (answered.ok ? 'ok' : 'bad') : ''}>{answered ? question.answer : '_____'}</mark>
                 {question.after}
               </p>
-              <div className="bar"><i style={{ width: `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` }} /></div>
-              <div className={question.options.length > 4 ? 'options many' : 'options'}>
-                {question.options.map((word, i) => (
-                  <button key={word} disabled={Boolean(answered) || !playing} onClick={() => answer(word)}
-                    className={answered ? (word === question.answer ? 'ok' : word === answered.word ? 'bad' : '') : ''}>
-                    <kbd>{i + 1}</kbd>{word}
-                  </button>
-                ))}
-              </div>
-              <p className="feedback" role="status">
-                {answered && (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')}
-              </p>
-            </>
-          ) : (
-            <p className="question waiting">Atento a la siguiente…</p>
+            ) : (
+              <p className="question waiting">Atento a la siguiente…</p>
+            )}
+            <p className="feedback" role="status">
+              {answered && (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')}
+            </p>
+          </div>
+          <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
+          {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
+          {playing && question && (
+            <div className={question.options.length > 4 ? 'options many' : 'options'}>
+              {question.options.map((word, i) => (
+                <button key={word} disabled={Boolean(answered)} onClick={() => answer(word)}
+                  className={answered ? (word === question.answer ? 'ok' : word === answered.word ? 'bad' : '') : ''}>
+                  <kbd>{i + 1}</kbd>{word}
+                </button>
+              ))}
+            </div>
           )}
         </>
       )}
