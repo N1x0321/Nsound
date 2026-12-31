@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
+import { buildNotes, expire, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
@@ -54,4 +55,23 @@ test('buscador: sin tildes, por artista y título, sin repetir', () => {
   assert.deepEqual(search(songs, 'rosalia despecha').map((s) => s.id), ['1']);
   assert.deepEqual(search(songs, 'CAMISA').map((s) => s.id), ['2']);
   assert.deepEqual(search(songs, 'zzz'), []);
+});
+
+test('al ritmo: notas en orden y separadas', () => {
+  const notes = buildNotes(parseLrc(LRC));
+  assert.ok(notes.length > 10);
+  for (let i = 1; i < notes.length; i++) assert.ok(notes[i].time - notes[i - 1].time >= 0.31);
+  assert.ok(notes.every((n) => n.lane >= 0 && n.lane < 4));
+});
+
+test('al ritmo: fallar silencia y acertar devuelve el sonido', () => {
+  const notes = [{ time: 1, lane: 0 }, { time: 2, lane: 1 }, { time: 3, lane: 2 }];
+  let s = tap(notes, start(), 0, 1.05);
+  assert.deepEqual([s.hits, s.muted, s.score], [1, false, 100]);
+  s = expire(notes, s, 2.5); // la segunda se escapa
+  assert.deepEqual([s.muted, s.streak], [true, 0]);
+  s = tap(notes, s, 2, 3.15);
+  assert.deepEqual([s.muted, s.hits, s.score], [false, 2, 160]);
+  s = tap(notes, s, 3, 3.2); // tocar sin nota también es fallo
+  assert.equal(s.muted, true);
 });

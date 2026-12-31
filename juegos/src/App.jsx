@@ -19,8 +19,9 @@ export default function App() {
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [mode, setMode] = useState('letra');
 
-  if (id) return <Game key={id} id={id} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
+  if (id) return <Game key={id} id={id} mode={mode} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
   const start = (e) => {
     e.preventDefault();
@@ -32,6 +33,7 @@ export default function App() {
   };
   const recent = loadRecent();
   const best = Object.fromEntries(recent.map((r) => [r.id, r.best]));
+  const record = (songId) => best[mode === 'ritmo' ? 'ritmo:' + songId : songId];
   // Buscar mira en todas las pestañas a la vez
   const searching = fold(query) !== '';
   const shown = searching ? search(songs, query) : songs.filter((s) => s.genre === genre);
@@ -43,7 +45,12 @@ export default function App() {
         <div className="brand"><img src={logo} alt="" width="34" height="34" />Nsound</div>
         <a className="button" href={NSOUND}>Ir a Nsound ↗</a>
       </div>
-      <h1>Atrapa la letra</h1>
+      <h1>{mode === 'ritmo' ? 'Al ritmo' : 'Atrapa la letra'}</h1>
+      <div className="modes" role="group" aria-label="Modo de juego">
+        {[['letra', '🎤 Atrapa la letra'], ['ritmo', '🎸 Al ritmo']].map(([key, label]) => (
+          <button key={key} className={mode === key ? 'chip on' : 'chip'} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>
+        ))}
+      </div>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" />
       {!searching && <>
       <div className="chips">
@@ -52,8 +59,8 @@ export default function App() {
         ))}
       </div>
       <div className="hero">
-        <span>Falta una palabra</span>
-        <b>¿Te la sabes?</b>
+        <span>{mode === 'ritmo' ? 'Si fallas, se calla' : 'Falta una palabra'}</span>
+        <b>{mode === 'ritmo' ? '¿Llevas el ritmo?' : '¿Te la sabes?'}</b>
         <button className="primary" onClick={random}>▶ Al azar</button>
       </div>
       </>}
@@ -65,7 +72,7 @@ export default function App() {
           <button key={s.id} className="card" onClick={() => setId(s.id)}>
             <img src={thumb(s.id)} alt="" loading="lazy" />
             <b>{s.title}</b>
-            <span>{s.artist}{best[s.id] > 0 && ` · ★ ${best[s.id]}`}</span>
+            <span>{s.artist}{record(s.id) > 0 && ` · ★ ${record(s.id)}`}</span>
           </button>
         ))}
       </div>

@@ -3,10 +3,13 @@ import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
 import { saveScore } from './storage.js';
+import Rhythm from './Rhythm.jsx';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
 
-export default function Game({ id, song, onExit }) {
+export default function Game({ id, song, mode, onExit }) {
+  const rhythm = mode === 'ritmo';
+  const [round, setRound] = useState(0);
   const player = useRef(null);
   const [video, setVideo] = useState(null);
   const [track, setTrack] = useState({ artist: song?.artist ?? '', title: song?.title ?? '' });
@@ -99,7 +102,7 @@ export default function Game({ id, song, onExit }) {
 
   const [best, setBest] = useState(0);
   useEffect(() => {
-    if (over && status === 'ok') setBest(saveScore(id, name, play.score));
+    if (over && status === 'ok' && !rhythm) setBest(saveScore(id, name, play.score));
   }, [over, status, id, name, play.score]);
 
   const answer = (word) => {
@@ -118,6 +121,7 @@ export default function Game({ id, song, onExit }) {
     setLyrics((l) => ({ ...l, questions: buildQuestions(l.lines) }));
     setPlay(EMPTY);
     setFinished(false);
+    setRound((r) => r + 1);
     last.current = -1;
     setNow(0);
     player.current.restart();
@@ -127,11 +131,13 @@ export default function Game({ id, song, onExit }) {
     <main className="playing">
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
-        <span className="score" aria-label="Puntos">{play.score}</span>
-        <span className="streak">Racha {play.streak}</span>
+        {rhythm ? <span className="mode">Al ritmo</span> : <>
+          <span className="score" aria-label="Puntos">{play.score}</span>
+          <span className="streak">Racha {play.streak}</span>
+        </>}
       </header>
       <YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} />
-      {name && <p className="track"><b>{track.title}</b><span>{track.artist}</span></p>}
+      {name && !rhythm && <p className="track"><b>{track.title}</b><span>{track.artist}</span></p>}
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
@@ -148,7 +154,11 @@ export default function Game({ id, song, onExit }) {
         </form>
       )}
 
-      {!error && status === 'ok' && over && (
+      {!error && status === 'ok' && rhythm && (
+        <Rhythm key={round} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
+      )}
+
+      {!error && status === 'ok' && !rhythm && over && (
         <section className="result">
           <h2>{play.score} puntos</h2>
           <p>{play.hits} de {questions.length} palabras · récord {best}</p>
@@ -158,7 +168,7 @@ export default function Game({ id, song, onExit }) {
         </section>
       )}
 
-      {!error && status === 'ok' && !over && (
+      {!error && status === 'ok' && !rhythm && !over && (
         <>
           {!playing && <button className="primary" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
           <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
