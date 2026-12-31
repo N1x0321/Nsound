@@ -254,8 +254,8 @@ main.playing > .board { max-height: 116cqw; margin-top: auto; }
   main.playing { max-width: clamp(480px, 62vh, 860px); }
 }
 @media (orientation: landscape) and (min-width: 560px) {
-  main.playing { --lado: min(52%, calc((100dvh - 84px) * 16 / 9)); max-width: min(1600px, 100vw); min-height: 100dvh; justify-content: center; padding-left: calc(var(--lado) + 24px + env(safe-area-inset-left)); padding-right: env(safe-area-inset-right); }
-  main.playing { background: none; }
+  /* --ancho y --lado van en medidas de la ventana, no en %: un % valdría distinto en el hueco y en el vídeo */
+  main.playing { --ancho: min(100vw, 1840px); --lado: min(calc(var(--ancho) * .53 - 14px), calc((100dvh - 84px) * 16 / 9)); width: var(--ancho); max-width: none; min-height: 100dvh; justify-content: center; background: none; padding-left: calc(var(--lado) + 24px + env(safe-area-inset-left)); padding-right: env(safe-area-inset-right); }
   main.playing > .side { margin: 0; }
   .side { position: absolute; left: calc(14px + env(safe-area-inset-left)); top: 0; bottom: 0; width: var(--lado); display: flex; flex-direction: column; justify-content: center; gap: 8px; }
   .side > *, main.t-nsound .side > .frame { margin-left: 0; margin-right: 0; }
@@ -263,6 +263,26 @@ main.playing > .board { max-height: 116cqw; margin-top: auto; }
   main.playing > .result { flex: 0 1 auto; }
   main.playing > .stats { margin-top: auto; }
   main.playing > .board { margin-top: 0; margin-bottom: auto; }
+}
+/* Ordenador: márgenes, letras y botones a su tamaño */
+@media (orientation: landscape) and (min-width: 1000px) and (min-height: 560px) {
+  main.playing { --lado: min(calc(var(--ancho) * .54 - 40px), calc((100dvh - 130px) * 16 / 9)); padding: 18px 34px 18px calc(var(--lado) + 72px); }
+  .side { left: 36px; gap: 12px; }
+  main.playing .track b { font-size: 22px; } main.playing .track span { font-size: 16px; }
+  main.playing .hud .score { font-size: 34px; } main.playing .hud .streak { font-size: 16px; } .pill { font-size: 16px; padding: 3px 16px; } .lost { font-size: 30px; }
+  main.playing > .stats, main.playing > .board, main.playing > .stage, main.playing > .timer, main.playing > .options, main.playing > .speller, main.playing > .wide, main.playing > .result { width: 100%; max-width: 860px; margin-left: auto; margin-right: auto; }
+  main.playing > .stats { font-size: 19px; padding: 0 6px; } .stats .score { font-size: 30px; } .stats .boostbar { max-width: 250px; } .stats .boostbar svg { width: 42px; height: 42px; } .stats .boostbar i { height: 13px; } .stats .boostbar small { font-size: 11px; }
+  main.playing > .board { max-height: calc(100dvh - 100px); border-radius: 14px; }
+  .judge { font-size: 40px; } .judge.minus { font-size: 54px; } .pad kbd { font-size: 19px; padding: 3px 11px; }
+  main.playing > .stage { min-height: min(46dvh, 460px); border-radius: 14px; overflow: hidden; } main.playing > .timer, main.playing > .options, main.playing > .speller { padding: 0 6px; }
+  main.playing .question { font-size: clamp(26px, 2.1vw, 38px); } main.playing .now { font-size: 18px; }
+  main.playing .options { gap: 16px; } main.playing .options button { min-height: clamp(58px, 9dvh, 92px); font-size: clamp(20px, 1.5vw, 27px); } main.playing .options.many button { min-height: clamp(48px, 7.4dvh, 74px); } .options kbd { font-size: 15px; margin-right: 12px; }
+  .timer .core.mini { width: 74px; } .timer .bar { height: 13px; } .timer small, main .timer small.good, main .timer small.wrong { font-size: 16px; }
+  main.playing .speller { gap: 14px; } .lives { font-size: 19px; top: -28px; } .tip { font-size: 18px; }
+  .speller.own .letters { min-height: 74px; gap: 9px; } .speller.own .letters span { width: min(66px, calc((100% - (var(--n) - 1) * 9px) / var(--n))); font-size: 38px; border-radius: 10px; }
+  main.playing .keys button { font-size: 22px; min-height: clamp(40px, 6.6dvh, 62px) !important; }
+  main.playing > .result { padding: 13dvh 34px 22px; gap: 10px; border-radius: 14px; } .result .stars.big img { width: clamp(70px, 11dvh, 118px); } .result .stars.big img:nth-child(2) { width: clamp(88px, 14dvh, 148px); } .result .stars.big .crown { width: clamp(38px, 6dvh, 60px); top: -30px; }
+  .rankname { font-size: 28px; } .total { font-size: 21px; } .total b { font-size: 60px; } .total em { font-size: 17px; vertical-align: 12px; } .result dt { font-size: 15px; } .result dd { font-size: 26px; } .actions button { min-height: 66px; font-size: 21px; } .actions .other { font-size: 18px; } .listen { font-size: 17px; }
 }
 @media (orientation: landscape) and (min-width: 560px) and (max-height: 500px) {
   .side { justify-content: flex-start; top: 8px; }
