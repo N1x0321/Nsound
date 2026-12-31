@@ -19,7 +19,24 @@ export function saveScore(id, name, score) {
   return best;
 }
 
-// Interruptor de los emblemas de artista
+// Catálogo (artista) elegido en el menú
+const CATALOG = 'atrapa.catalogo';
+
+export function loadCatalog() {
+  try {
+    return localStorage.getItem(CATALOG) ?? 'nsound';
+  } catch {
+    return 'nsound';
+  }
+}
+
+export function saveCatalog(id) {
+  try {
+    localStorage.setItem(CATALOG, id);
+  } catch { /* sin almacenamiento */ }
+}
+
+// Interruptor del estilo de artista
 const ART = 'atrapa.emblemas';
 
 export function loadArt() {

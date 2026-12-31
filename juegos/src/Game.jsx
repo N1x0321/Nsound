@@ -8,7 +8,7 @@ import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
 import Bolt from './Bolt.jsx';
-import Scene from './Scene.jsx';
+import Backdrop from './Backdrop.jsx';
 import { themeFor } from './artists.js';
 import { CHARGE, halve } from './boost.js';
 
@@ -158,7 +158,7 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
-    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}`} style={{ '--c': theme.color, '--c2': theme.color2 }}>
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''} t-${theme.id}`} style={{ '--c': theme.color, '--c2': theme.color2, '--page': theme.page }}>
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
@@ -172,7 +172,7 @@ export default function Game({ id, song, mode, level, onExit }) {
           </span>
         )}
       </header>
-      <YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} />
+      <div className="frame"><YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} /></div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
@@ -207,9 +207,8 @@ export default function Game({ id, song, mode, level, onExit }) {
       {!error && status === 'ok' && !rhythm && !over && (
         <>
           <div className="stage">
-            {art && theme.id !== 'nsound' && <Scene theme={theme} compact />}
-            <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
-            <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
+            <Backdrop theme={theme} lines={lines} player={player} playing={playing} boost={boosted} />
+            {!question && <p className="now">{line || '♪'}</p>}
             {question ? (
               <p className="question">
                 {question.before}
@@ -219,11 +218,15 @@ export default function Game({ id, song, mode, level, onExit }) {
             ) : (
               <p className="question waiting">Atento a la siguiente…</p>
             )}
-            <p className="feedback" role="status">
-              {answered && (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')}
-            </p>
           </div>
-          <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
+          <div className="timer">
+            <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
+            <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
+            <small role="status" className={answered ? (answered.ok ? 'good' : 'wrong') : ''}>
+              {answered ? (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')
+                : boosted ? 'Boost ×2 activo' : play.charge >= CHARGE.letra ? '¡Boost listo! Tócalo' : 'Boost ×2'}
+            </small>
+          </div>
           {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
           {playing && question && (
             <div className={options.length > 4 ? 'options many' : 'options'}>

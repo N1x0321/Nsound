@@ -1,11 +1,11 @@
-import { beat, laneX, project } from '../src/track.js';
+import { beat, fit, laneX, project } from '../src/track.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
 import { recordKey } from '../src/levels.js';
 import { rank } from '../src/brand.js';
 import { halve } from '../src/boost.js';
-import { artistsIn } from '../src/artists.js';
+import { ARTISTS, artistsIn, isColombian } from '../src/artists.js';
 import { boost, buildNotes, expire, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
@@ -123,17 +123,31 @@ test('rayo en la letra: quita la mitad y conserva la buena', () => {
   assert.ok(halve(['a', 'b', 'c', 'd', 'e', 'f'], 'f').includes('f'));
 });
 
-test('artistas con emblema, también en colaboraciones', () => {
+test('artistas con estilo propio, también en colaboraciones', () => {
   assert.deepEqual(artistsIn('Feid · LUNA').map((a) => a.id), ['feid']);
   assert.deepEqual(artistsIn('Bad Bunny · X (con J Balvin)').map((a) => a.id), ['j-balvin']);
-  assert.deepEqual(artistsIn('Shakira · Dai Dai'), []);
+  assert.deepEqual(artistsIn('Carlos Vives y Shakira · La Bicicleta').map((a) => a.id), ['carlos-vives', 'shakira']);
+  assert.deepEqual(artistsIn('Shakira y Alejandro Sanz · La Tortura').map((a) => a.id), ['shakira']);
+  assert.deepEqual(artistsIn('Bad Bunny · DtMF'), []);
 });
 
 test('pista en perspectiva: en la línea de toque la nota está en su carril y al fondo es pequeña y centrada', () => {
-  const hit = project(laneX(0, 4), 0, 84, 14);
-  assert.deepEqual([hit.x, hit.y, hit.scale], [10.5, 84, 1]);
-  const far = project(laneX(0, 4), 1, 84, 14);
-  assert.ok(far.scale < 0.4 && far.x > 30 && far.y < 40);
+  const hit = project(laneX(0, 4), 0, 0.88, 0.1);
+  assert.deepEqual([hit.x, hit.y, hit.scale], [laneX(0, 4), 0.88, 1]);
+  const far = project(laneX(0, 4), 1, 0.88, 0.1);
+  assert.ok(far.scale < 0.3 && far.x > 0.35 && far.y < 0.35);
+});
+
+test('el fondo encaja en móviles bajos y altos: la línea de toque queda siempre dentro', () => {
+  for (const height of [280, 360, 520]) {
+    const { hit, vanish } = fit(390, height, ARTISTS[0]);
+    assert.ok(hit > 0.8 && hit < 0.95 && vanish < 0.4, `${height}: ${hit} ${vanish}`);
+  }
+});
+
+test('la pestaña Colombia sale del artista, colaboraciones incluidas', () => {
+  for (const name of ['Karol G', 'KAROL G y Tiësto', 'Beéle', 'Shakira', 'Sebastián Yatra', 'J Balvin']) assert.ok(isColombian(name), name);
+  for (const name of ['Bad Bunny', 'Camilosexto', 'Oasis', 'Natalia']) assert.ok(!isColombian(name), name);
 });
 
 test('pulso del fondo: salta al sonar una nota y se apaga en los silencios', () => {
