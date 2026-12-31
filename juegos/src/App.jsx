@@ -6,7 +6,7 @@ import { videoId } from './lyrics.js';
 import { fold, search } from './search.js';
 import { LEVELS, recordKey } from './levels.js';
 import Game from './Game.jsx';
-import { loadArt, loadRecent, saveArt } from './storage.js';
+import { loadRecent } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 // Primero las comprobadas (letra a tiempo); después las listas de YouTube Music, sin filtrar
@@ -22,7 +22,6 @@ export default function App() {
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState('letra');
   const [level, setLevel] = useState('medio');
-  const [art, setArt] = useState(loadArt);
 
   if (id) return <Game key={id} id={id} mode={mode} level={level} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
@@ -90,10 +89,6 @@ export default function App() {
           </button>
         ))}
       </div>
-      <label className="switch">
-        <input type="checkbox" checked={art} onChange={(e) => { setArt(e.target.checked); saveArt(e.target.checked); }} />
-        Dibujos de artista en la pista
-      </label>
       <h2>Otra canción</h2>
       <form onSubmit={start}>
         <label htmlFor="link">Pega un enlace de YouTube o YouTube Music</label>
