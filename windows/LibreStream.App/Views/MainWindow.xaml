@@ -570,7 +570,7 @@
                             <StackPanel Spacing="8">
                                 <TextBlock Text="Proyectos extra" Style="{StaticResource SubtitleTextBlockStyle}" />
                                 <TextBlock Opacity="0.55" FontSize="12" TextWrapping="Wrap"
-                                           Text="Cinco fondos de escritorio animados que se mueven con tu música y muestran la canción de Nsound en sus pantallas. Se descargan desde la web de Nsound." />
+                                           Text="Cuatro fondos de escritorio animados que se mueven con tu música y muestran la canción de Nsound en sus pantallas. Se descargan desde la web de Nsound." />
                                 <HyperlinkButton Content="Ver los fondos animados" NavigateUri="https://n1x0321.github.io/Nsound/#guias" Padding="0" />
                                 <TextBlock Opacity="0.55" FontSize="12" TextWrapping="Wrap" Margin="0,8,0,0"
                                            Text="Nsound Arcade: un juego de música sin ánimo de lucro, en el navegador, con las canciones sonando desde YouTube." />
