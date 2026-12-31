@@ -54,6 +54,11 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     const at = read();
     setState((s) => tap(notes, expire(notes, s, at, level), lane, at, level));
   };
+  // Vibración corta al fallar (en los móviles que la tienen)
+  useEffect(() => {
+    if (state.muted && playing) navigator.vibrate?.(60);
+  }, [state.muted]);
+
   const press = (lane) => (e) => {
     e.preventDefault();
     hit(lane);
@@ -89,7 +94,7 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
         )))}
         {[0, 1, 2, 3].slice(0, lanes).map((lane) => (
           <button key={lane} className={`pad lane${lane}`} style={{ left: `${lane * width}%` }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}, tecla ${KEYS[lane]}`}>
-            <kbd>{KEYS[lane].toUpperCase()}</kbd>
+            <span className="target"><kbd>{KEYS[lane].toUpperCase()}</kbd></span>
           </button>
         ))}
         {!playing && <button className="primary begin" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
