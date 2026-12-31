@@ -2,14 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
-import { saveScore } from './storage.js';
+import { loadArt, saveScore } from './storage.js';
 import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
 import Bolt from './Bolt.jsx';
-import Emblems from './Emblems.jsx';
-import { artistsIn } from './artists.js';
+import Backdrop from './Backdrop.jsx';
+import { themeFor } from './artists.js';
 import { CHARGE, halve } from './boost.js';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
@@ -17,6 +17,7 @@ const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 }
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
   const [round, setRound] = useState(0);
+  const [art] = useState(loadArt);
   const player = useRef(null);
   const [video, setVideo] = useState(null);
   const [track, setTrack] = useState({ artist: song?.artist ?? '', title: song?.title ?? '' });
@@ -96,6 +97,8 @@ export default function Game({ id, song, mode, level, onExit }) {
   const answered = question ? play.done[index] : undefined;
   const line = lines[lineIndexAt(lines, at)]?.text;
   const name = [track.artist, track.title].filter(Boolean).join(' · ');
+  const theme = themeFor(name, art);
+  const [combo, setCombo] = useState(0);
   const over = finished || (status === 'ok' && at >= questions[questions.length - 1].close + 2);
 
   // Una pregunta que se cierra sin respuesta corta la racha
@@ -155,21 +158,21 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
-    <main className={playing ? 'playing live' : 'playing'}>
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''} t-${theme.id}`} style={{ '--c': theme.color, '--c2': theme.color2, '--page': theme.page }}>
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
           <b><span className="eq" aria-hidden="true"><i /><i /><i /></span>{track.title || 'Cargando…'}</b>
           <span>{track.artist}</span>
         </p>
-        {rhythm ? <span className="hud">{LEVELS[level].label}</span> : (
+        {rhythm ? <span className="hud"><span className="pill">{LEVELS[level].label}</span><span className="streak">Combo ×{combo}</span></span> : (
           <span className="hud">
             <b className="score" aria-label="Puntos">{play.score}</b>
             <span className={play.streak >= 3 ? 'streak hot' : 'streak'}>{play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
           </span>
         )}
       </header>
-      <YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} />
+      <div className="frame"><YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} /></div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
@@ -187,7 +190,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       )}
 
       {!error && status === 'ok' && rhythm && (
-        <Rhythm key={round} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
+        <Rhythm key={round} theme={theme} onStreak={setCombo} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
@@ -204,9 +207,8 @@ export default function Game({ id, song, mode, level, onExit }) {
       {!error && status === 'ok' && !rhythm && !over && (
         <>
           <div className="stage">
-            <Emblems artists={artistsIn(name)} />
-            <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
-            <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
+            <Backdrop theme={theme} lines={lines} player={player} playing={playing} boost={boosted} />
+            {!question && <p className="now">{line || '♪'}</p>}
             {question ? (
               <p className="question">
                 {question.before}
@@ -216,11 +218,15 @@ export default function Game({ id, song, mode, level, onExit }) {
             ) : (
               <p className="question waiting">Atento a la siguiente…</p>
             )}
-            <p className="feedback" role="status">
-              {answered && (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')}
-            </p>
           </div>
-          <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
+          <div className="timer">
+            <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
+            <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
+            <small role="status" className={answered ? (answered.ok ? 'good' : 'wrong') : ''}>
+              {answered ? (answered.ok ? `+${answered.total}${answered.early ? ' · ¡antes de oírla!' : ''}${answered.multiplier > 1 ? ` · ×${answered.multiplier}` : ''}` : 'Fallaste')
+                : boosted ? 'Boost ×2 activo' : play.charge >= CHARGE.letra ? '¡Boost listo! Tócalo' : 'Boost ×2'}
+            </small>
+          </div>
           {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
           {playing && question && (
             <div className={options.length > 4 ? 'options many' : 'options'}>

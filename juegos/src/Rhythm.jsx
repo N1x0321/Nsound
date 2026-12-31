@@ -1,37 +1,32 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { boost, buildNotes, expire, start, tap } from './rhythm.js';
 import { CHARGE } from './boost.js';
-import Bolt from './Bolt.jsx';
-import Emblems from './Emblems.jsx';
-import { artistsIn } from './artists.js';
+import Track, { arte } from './Track.jsx';
 import { saveScore } from './storage.js';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
 import { LEVELS, recordKey } from './levels.js';
+import { beat, fit, laneX, project } from './track.js';
+import useClock from './useClock.js';
 
 const KEYS = ['d', 'f', 'j', 'k'];
-const LINE = 0.86; // altura de la línea de toque dentro del tablero
+const COLORS = ['#ff2d4b', '#1f9bff', '#2fe06a', '#ffb91f'];
+const REST = { kick: 0, since: 9, side: 1, energy: 0.25 };
+const percent = (n) => `${(n * 100).toFixed(2)}%`;
 
-export default function Rhythm({ id, level, name, player, lines, playing, finished, onRestart, onExit }) {
+export default function Rhythm({ id, theme, level, name, player, lines, playing, finished, onStreak, onRestart, onExit }) {
   const { lanes, ahead } = LEVELS[level].ritmo;
-  const width = 100 / lanes;
   const notes = useMemo(() => buildNotes(lines, level), [lines, level]);
   const [state, setState] = useState(start);
   const [now, setNow] = useState(0);
   const [best, setBest] = useState(0);
-  const clock = useRef({ time: 0, stamp: 0 });
-
-  // YouTube actualiza el segundo a saltos: entre uno y otro se calcula con el reloj del móvil
-  const read = () => {
-    const time = player.current.time();
-    const stamp = performance.now();
-    if (time !== clock.current.time) clock.current = { time, stamp };
-    return clock.current.time + Math.min(0.3, (stamp - clock.current.stamp) / 1000);
-  };
+  const board = useRef(null);
+  const [box, setBox] = useState({ hit: 0.88, vanish: 0.1 });
+  const taps = useRef([-9, -9, -9, -9]); // último acierto de cada carril, para el destello
+  const read = useClock(player);
 
   useEffect(() => {
     if (!playing) return undefined;
-    clock.current = { time: -1, stamp: 0 };
     let frame;
     const loop = () => {
       const at = read();
@@ -43,9 +38,8 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     return () => cancelAnimationFrame(frame);
   }, [playing, notes]);
 
-  const artists = artistsIn(name);
-  const sneakers = artists.some((a) => a.sneakers);
   const over = finished || (notes.length > 0 && now > notes[notes.length - 1].time + 2);
+  const boosted = now < state.boostUntil;
 
   // La canción se calla al fallar y vuelve al acertar; al parar o terminar, siempre suena
   useEffect(() => {
@@ -56,10 +50,29 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     if (over) setBest(saveScore(recordKey('ritmo', level, id), name, state.score));
   }, [over, id, name, state.score]);
 
+  useEffect(() => onStreak(state.streak), [state.streak]);
+
+  // Lo que ve el dibujo de la pista en cada momento
+  const view = useRef({ song: 0, pulse: REST });
+  const live = useCallback(() => {
+    const t = performance.now();
+    return { ...view.current, flash: taps.current.map((at) => Math.exp(-(t - at) / 130)) };
+  }, []);
+  useEffect(() => {
+    if (!board.current) return undefined;
+    const observer = new ResizeObserver(([{ contentRect: r }]) => r.width && setBox(fit(r.width, r.height, theme)));
+    observer.observe(board.current);
+    return () => observer.disconnect();
+  }, [theme]);
+
   const hit = (lane) => {
     if (!playing || over) return;
     const at = read();
-    setState((s) => tap(notes, expire(notes, s, at, level), lane, at, level));
+    setState((s) => {
+      const next = tap(notes, expire(notes, s, at, level), lane, at, level);
+      if (next.hits > s.hits) taps.current[lane] = performance.now();
+      return { ...next, lane };
+    });
   };
   // Vibración corta al fallar (en los móviles que la tienen)
   useEffect(() => {
@@ -91,25 +104,55 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     );
   }
 
+  const charge = Math.min(1, state.charge / CHARGE.ritmo);
+  const ready = charge >= 1 && !boosted;
+  const bolt = {
+    disabled: !ready,
+    onClick: useBolt,
+    onPointerDown: ready ? useBolt : undefined,
+    'aria-label': ready ? 'Activar el boost' : 'Boost cargando',
+  };
+  const visible = [];
+  notes.forEach((n, i) => {
+    const d = (n.time - now) / ahead;
+    if (d <= 1 && n.time - now >= -0.4 && !state.results[i]) visible.push({ i, lane: n.lane, d });
+  });
+  view.current = { song: now, pulse: playing ? beat(notes, now) : REST, boost: boosted, muted: state.muted, playing, trails: visible.map(({ lane, d }) => [lane, d]) };
+
   return (
     <>
       <div className="stats">
-        <b className="score" aria-label="Puntos">{state.score}</b>
-        <Bolt fill={state.charge / CHARGE.ritmo} active={now < state.boostUntil} onUse={useBolt} />
-        <span role="status">{state.muted ? '🔇 ' : ''}{state.last}</span>
-        <span className={state.streak >= 10 ? 'hot' : ''}>{state.streak >= 10 ? '⚡ ' : ''}Racha {state.streak}</span>
+        <span className="points">Puntos: <b className="score" aria-label="Puntos">{state.score}</b></span>
+        <button className={`boostbar${ready ? ' ready' : ''}${boosted ? ' active' : ''}`} style={{ '--fill': `${Math.round((boosted ? 1 : charge) * 100)}%` }} {...bolt}>
+          <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M15 0 3 18h7l-2 14 13-20h-7z" /></svg>
+          <span><i /><small>{boosted ? 'BOOST ×2 ACTIVO' : ready ? 'BOOST ×2 LISTO' : 'BOOST ×2'}</small></span>
+        </button>
+        <span className="racha">{state.muted ? '🔇 ' : ''}Racha {state.streak}</span>
       </div>
-      <div className={`board${state.muted ? ' muted' : ''}${now < state.boostUntil ? ' boosted' : ''}${sneakers ? ' sneakers' : ''}`} style={{ '--lane': `${width}%` }}>
-        <Emblems artists={artists} />
-        <div className="hitline" style={{ top: `${LINE * 100}%` }} />
-        {notes.map((n, i) => (n.time - now > ahead || n.time - now < -0.4 || state.results[i] ? null : (
-          <i key={i} className={`note lane${n.lane}`} style={{ left: `${n.lane * width}%`, top: `${(LINE - ((n.time - now) / ahead) * LINE) * 100}%` }} />
-        )))}
-        {[0, 1, 2, 3].slice(0, lanes).map((lane) => (
-          <button key={lane} className={`pad lane${lane}`} style={{ left: `${lane * width}%` }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}, tecla ${KEYS[lane]}`}>
-            <span className="target"><kbd>{KEYS[lane].toUpperCase()}</kbd></span>
+      <div ref={board} className={boosted ? 'board boosted' : 'board'} style={{ '--hit': percent(box.hit), '--below': ((1.24 - box.hit) * 100).toFixed(2) }}>
+        <Track theme={theme} lanes={lanes} pace={ahead} colors={COLORS} live={live} />
+        {Array.from({ length: lanes }, (_, lane) => (
+          <button key={lane} className="pad" style={{ left: percent(laneX(lane, lanes)), width: lanes === 3 ? '33%' : '19%' }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}, tecla ${KEYS[lane]}`}>
+            <img src={arte('boton-' + lane)} alt="" draggable="false" />
+            <kbd>{KEYS[lane].toUpperCase()}</kbd>
           </button>
         ))}
+        {visible.map(({ i, lane, d }) => {
+          const at = project(laneX(lane, lanes), d, box.hit, box.vanish);
+          return (
+            <span key={i} className={theme.id === 'ryan-castro' && i % 3 === 1 ? 'note ball' : 'note'} style={{ left: percent(at.x), top: percent(at.y), transform: `translate(-50%, -50%) scale(${at.scale.toFixed(3)})`, opacity: Math.min(1, (1 - d) * 8) }}>
+              <img className="disc" src={arte('disco-' + lane)} alt="" />
+              {i % 3 === 1 && <img className="extra" src={arte('extra-' + theme.extras[Math.floor(i / 3) % theme.extras.length])} alt="" />}
+            </span>
+          );
+        })}
+        {state.last && <b key={`${state.hits}:${state.last}`} className={state.last === 'Fallo' ? 'judge bad' : 'judge'} role="status">{state.last === 'Bien' ? '¡Bien!' : state.last}</b>}
+        {state.hits > 0 && !state.muted && <span key={state.hits} className="burst" style={{ '--l': COLORS[state.lane ?? 0], left: percent(laneX(state.lane ?? 0, lanes)) }} />}
+        {lanes === 4 && (
+          <button className={`core${ready ? ' ready' : ''}${boosted ? ' active' : ''}`} style={{ '--fill': `${Math.round((boosted ? 1 : charge) * 100)}%` }} {...bolt}>
+            <img src={arte('boost')} alt="" draggable="false" />
+          </button>
+        )}
         {!playing && <button className="primary begin" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
       </div>
     </>

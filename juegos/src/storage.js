@@ -18,3 +18,37 @@ export function saveScore(id, name, score) {
   } catch { /* sin almacenamiento */ }
   return best;
 }
+
+// Catálogo (artista) elegido en el menú
+const CATALOG = 'atrapa.catalogo';
+
+export function loadCatalog() {
+  try {
+    return localStorage.getItem(CATALOG) ?? 'nsound';
+  } catch {
+    return 'nsound';
+  }
+}
+
+export function saveCatalog(id) {
+  try {
+    localStorage.setItem(CATALOG, id);
+  } catch { /* sin almacenamiento */ }
+}
+
+// Interruptor del estilo de artista
+const ART = 'atrapa.emblemas';
+
+export function loadArt() {
+  try {
+    return localStorage.getItem(ART) !== 'no';
+  } catch {
+    return true;
+  }
+}
+
+export function saveArt(on) {
+  try {
+    localStorage.setItem(ART, on ? 'si' : 'no');
+  } catch { /* sin almacenamiento */ }
+}
