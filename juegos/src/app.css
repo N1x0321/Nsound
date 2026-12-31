@@ -79,3 +79,11 @@ a.button { display: flex; align-items: center; justify-content: center; color: i
 .options.many { gap: 6px; }
 .options.many button { min-height: 44px; padding: 6px 10px; }
 main.playing { gap: 8px; }
+
+/* Las letras de las teclas solo se ven donde hay ratón (ordenador) */
+kbd { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  kbd { display: inline-block; font: 700 12px system-ui, sans-serif; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: rgba(0,0,0,.35); }
+  .options kbd { margin-right: 8px; vertical-align: 2px; }
+  .pad { display: flex; align-items: flex-end; justify-content: center; padding-bottom: 8px; }
+}
