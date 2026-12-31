@@ -176,6 +176,7 @@ function Track({ theme, lanes, pace = 2, live }) {
     const observer = new ResizeObserver(resize);
     observer.observe(el);
 
+    const lights = document.querySelector('.wall i'); // los focos de los lados laten con la pista
     const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let frame;
     let last = 0;
@@ -198,6 +199,7 @@ function Track({ theme, lanes, pace = 2, live }) {
       f('time', calm ? 0 : now / 1000); f('song', s.song);
       f('kick', calm ? 0 : s.pulse.kick); f('since', calm ? 9 : s.pulse.since); f('side', s.pulse.side); f('energy', s.pulse.energy);
       f('boost', s.boost ? 1 : 0); f('muted', s.muted ? 1 : 0); f('play', s.playing ? 1 : 0);
+      if (lights) lights.style.opacity = s.muted ? 0.05 : (0.3 + 0.2 * s.pulse.energy + (calm ? 0 : 0.5 * s.pulse.kick) + (s.boost ? 0.3 : 0)).toFixed(2);
       gl.uniform1fv(at('flash'), s.flash ?? [0, 0, 0, 0, 0]);
       const trails = (s.trails ?? []).slice(0, TRAILS);
       gl.uniform1i(at('trails'), trails.length);

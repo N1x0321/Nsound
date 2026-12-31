@@ -7,14 +7,14 @@ import Result from './Result.jsx';
 import Pips from './Pips.jsx';
 import { COST, EVERY } from './penalty.js';
 import { LEVELS, recordKey } from './levels.js';
-import { LANE_COLORS, beat, fit, laneX, project } from './track.js';
+import { FAR, LANE_COLORS, beat, fit, laneX, project } from './track.js';
 import useClock from './useClock.js';
 
 const KEYBOARD = { 3: ['d', 'f', 'j'], 4: ['d', 'f', 'j', 'k'], 5: ['d', 'f', 'j', 'k', 'l'] };
 const REST = { kick: 0, since: 9, side: 1, energy: 0.25 };
 const percent = (n) => `${(n * 100).toFixed(2)}%`;
 
-export default function Rhythm({ id, theme, level, name, player, lines, playing, finished, onStreak, onRestart, onExit }) {
+export default function Rhythm({ id, theme, level, name, player, lines, playing, finished, cabin, onStreak, onRestart, onExit }) {
   const { lanes, ahead } = LEVELS[level].ritmo;
   const KEYS = KEYBOARD[lanes];
   const notes = useMemo(() => buildNotes(lines, level), [lines, level]);
@@ -94,8 +94,11 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
 
   if (over) {
     return (
+      <>
+      {cabin?.({})}
       <Result theme={theme} level={level} record={recordKey('ritmo', level, id)} name={name} score={state.score} ratio={notes.length ? state.hits / notes.length : 0}
         facts={[['Notas', `${state.hits}/${notes.length}`], ['Racha máx.', state.best]]} onRestart={onRestart} onExit={onExit} />
+      </>
     );
   }
 
@@ -116,6 +119,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
 
   return (
     <>
+      {cabin ? cabin({ total: notes.length, hits: state.hits, score: state.score, streak: state.streak, times, fails: state.fails, muted: state.muted, charge, boosted, onBoost: useBolt }) : (
       <div className="stats">
         <span className="points">Puntos: <b className="score" aria-label="Puntos">{state.score}</b></span>
         <button className={`boostbar${ready ? ' ready' : ''}${boosted ? ' active' : ''}`} style={{ '--fill': `${Math.round((boosted ? 1 : charge) * 100)}%` }} {...bolt}>
@@ -124,7 +128,8 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
         </button>
         <span className="racha">{state.muted ? '🔇 ' : ''}Racha {state.streak}<Pips fails={state.fails} /></span>
       </div>
-      <div ref={board} className={boosted ? 'board boosted' : 'board'} onContextMenu={(e) => e.preventDefault()} style={{ '--hit': percent(box.hit), '--below': ((1.24 - box.hit) * 100).toFixed(2) }}>
+      )}
+      <div ref={board} className={boosted ? 'board boosted' : 'board'} onContextMenu={(e) => e.preventDefault()} style={{ '--hit': percent(box.hit), '--far': percent(box.vanish + FAR * (box.hit - box.vanish)), '--below': ((1.24 - box.hit) * 100).toFixed(2) }}>
         <Track theme={theme} lanes={lanes} pace={ahead} live={live} />
         {Array.from({ length: lanes }, (_, lane) => (
           <button key={lane} className={state.holds[lane] ? 'pad held' : 'pad'} style={{ '--l': LANE_COLORS[lane], left: percent(laneX(lane, lanes)), width: { 3: '33%', 4: '19%', 5: '20%' }[lanes] }}

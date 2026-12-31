@@ -9,4 +9,5 @@ export function rank(ratio) {
 }
 
 /** Estrellas de una partida: cuántas dice cómo fue; con todo acertado, además la corona. Mismos cortes que el rango. */
-export const stars = (ratio) => (ratio >= 0.85 ? 3 : ratio >= 0.6 ? 2 : ratio >= 0.3 ? 1 : 0);
+export const STAR_CUTS = [0.3, 0.6, 0.85];
+export const stars = (ratio) => STAR_CUTS.filter((cut) => ratio >= cut).length;
