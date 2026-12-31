@@ -10,6 +10,7 @@ function Emblem({ artist }) {
           : artist.doodles ? artist.doodles.map((d) => <Doodle key={d} name={d} />)
           : <b>{artist.mark}</b>}
       </span>
+      {artist.shoe && <img className="shoe" src={`./artistas/${artist.shoe}.png`} alt="" />}
       <small>{artist.name}</small>
     </span>
   );

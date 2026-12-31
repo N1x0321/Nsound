@@ -94,6 +94,7 @@ export default function App() {
         <input type="checkbox" checked={art} onChange={(e) => { setArt(e.target.checked); saveArt(e.target.checked); }} />
         Dibujos de artista en la pista
       </label>
+      {art && <p className="hint">Zapatillas 3D: «Air Jordan 1 J Balvin» de Vincent Page y «Jordan 4 Lightning» de SRUSH651 (Sketchfab, CC BY 4.0), convertidas en imagen.</p>}
       <h2>Otra canción</h2>
       <form onSubmit={start}>
         <label htmlFor="link">Pega un enlace de YouTube o YouTube Music</label>
