@@ -34,6 +34,17 @@ export default function Game({ id, song, mode, level, onExit }) {
   const [play, setPlay] = useState(EMPTY);
   const [error, setError] = useState('');
   const request = useRef(0);
+  // YouTube no deja ver algunos vídeos a ratos o según el país: se reintenta y después se prueban otras versiones
+  const sources = [{ id, lrc: song?.lrc }, { id, lrc: song?.lrc }, ...(song?.otros ?? [])];
+  const [turn, setTurn] = useState(0);
+  const source = sources[turn];
+  const onError = (message) => {
+    if (turn + 1 >= sources.length || now > 0) return setError(message);
+    request.current++;
+    setVideo(null);
+    setLyrics({ status: 'loading' });
+    return setTurn(turn + 1);
+  };
 
   const search = useCallback(async (t, duration) => {
     const mine = ++request.current;
@@ -60,15 +71,17 @@ export default function Game({ id, song, mode, level, onExit }) {
   // Canciones del menú: letra ya elegida para esa versión, así llega a tiempo
   const load = async (t, duration) => {
     // Sin letra elegida: se busca sin los añadidos entre paréntesis del título
-    if (!song?.lrc) return search({ artist: t.artist, title: t.title.replace(/\s*[([].*?[)\]]/g, '').trim() || t.title }, duration);
+    if (!source.lrc) return search({ artist: t.artist, title: t.title.replace(/\s*[([].*?[)\]]/g, '').trim() || t.title }, duration);
+    const mine = ++request.current;
     try {
-      const res = await fetch('https://lrclib.net/api/get/' + song.lrc);
+      const res = await fetch('https://lrclib.net/api/get/' + source.lrc);
       const lines = res.ok ? parseLrc((await res.json()).syncedLyrics) : [];
+      if (mine !== request.current) return undefined;
       const questions = build(lines);
       if (!questions.length) return search(t, duration);
       setLyrics({ status: 'ok', lines, questions });
     } catch {
-      setLyrics({ status: 'offline' });
+      if (mine === request.current) setLyrics({ status: 'offline' });
     }
     return undefined;
   };
@@ -79,7 +92,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     setTrack(t);
     const wait = (tries) => {
       const duration = data.duration || player.current?.duration() || 0;
-      if (duration || song?.lrc || tries > 20) load(t, duration);
+      if (duration || source.lrc || tries > 20) load(t, duration);
       else setTimeout(() => wait(tries + 1), 500);
     };
     wait(0);
@@ -177,12 +190,12 @@ export default function Game({ id, song, mode, level, onExit }) {
           </span>
         )}
       </header>
-      <div className="frame"><YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} /></div>
+      <div className="frame"><YouTubePlayer key={turn} ref={player} id={source.id} onReady={onReady} onState={onState} onError={onError} /></div>
       </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
-      {!error && status === 'loading' && <p className="hint">{video ? 'Buscando la letra…' : 'Cargando el vídeo…'}</p>}
+      {!error && status === 'loading' && <p className="hint">{video ? 'Buscando la letra…' : turn > 1 ? 'Ese vídeo no está disponible. Probando otra versión…' : 'Cargando el vídeo…'}</p>}
 
       {!error && status === 'teclado' && (
         <>
