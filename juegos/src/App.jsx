@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import tested from './songs.json';
 import ytmusic from './ytmusic.json';
 import { ARTISTS, NSOUND as HOUSE, artistsIn, isColombian } from './artists.js';
@@ -9,6 +9,7 @@ import { fold, search } from './search.js';
 import { LEVELS, MODES, recordKey } from './levels.js';
 import Game from './Game.jsx';
 import Stars from './Stars.jsx';
+import { stars } from './brand.js';
 import Wall from './Wall.jsx';
 import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
 
@@ -21,17 +22,26 @@ const TABS = {
   Probadas: tested.filter((s) => !isColombian(s.artist)),
   ...Object.fromEntries([...new Set(ytmusic.map((s) => s.genre))].map((g) => [g, songs.filter((s) => s.genre === g)])),
 };
-const CATALOGS = [HOUSE, ...ARTISTS];
-// Imágenes del menú de un artista: se piden antes de llegar a él, para que no aparezca a medias
-const preload = ({ id, menu }) => [...(id === HOUSE.id ? [] : ['menu-' + id]), id + '-banner', id + '-logo', ...PIECES.map((p) => `${menu.art ?? id}-${p}`)]
-  .forEach((name) => { new Image().src = arte(name); });
+const songsOf = (artist) => songs.filter((s) => artistsIn(s.artist + ' ' + s.title).includes(artist));
+/** Carga las imágenes del menú de un artista antes de entrar en él, para que no aparezca a medias. Como mucho espera un segundo. */
+function preload({ id, menu }) {
+  const names = ['menu-' + id, id + '-banner', id + '-logo', ...PIECES.map((p) => `${menu.art ?? id}-${p}`)];
+  const all = names.map((name) => new Promise((done) => {
+    const image = new Image();
+    image.onload = done;
+    image.onerror = done;
+    image.src = arte(name);
+  }));
+  return Promise.race([Promise.all(all), new Promise((done) => setTimeout(done, 1000))]);
+}
 const px = (n) => `calc(${n} * var(--u))`; // medidas de las maquetas
 export const NSOUND = 'https://n1x0321.github.io/Nsound/';
 
 export default function App() {
   const [id, setId] = useState(null);
   const [catalog, setCatalog] = useState(loadCatalog);
-  const swipe = useRef(0);
+  const [section, setSection] = useState('canciones'); // o 'artistas'
+  const [opening, setOpening] = useState(null);
   const [genre, setGenre] = useState(null); // null: la primera pestaña
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
@@ -41,11 +51,6 @@ export default function App() {
   const [art, setArt] = useState(loadArt);
 
   const theme = (art && ARTISTS.find((a) => a.id === catalog)) || HOUSE;
-  useEffect(() => {
-    if (id || !art) return;
-    const at = CATALOGS.indexOf(theme);
-    [1, CATALOGS.length - 1].forEach((step) => preload(CATALOGS[(at + step) % CATALOGS.length]));
-  }, [theme, art, id]);
 
   if (id) return <Game key={id} id={id} mode={mode} level={level} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
@@ -62,16 +67,23 @@ export default function App() {
   const record = (songId) => saved[recordKey(mode, level, songId)];
   // Buscar mira en todas las pestañas a la vez
   const searching = fold(query) !== '';
-  const tabs = theme === HOUSE ? TABS : { [theme.tab]: songs.filter((s) => artistsIn(s.artist + ' ' + s.title).includes(theme)), ...TABS };
+  const tabs = theme === HOUSE ? TABS : { [theme.tab]: songsOf(theme), ...TABS };
   const tab = tabs[genre] ? genre : Object.keys(tabs)[0];
   const shown = searching ? search(songs, query) : tabs[tab];
-  const turn = (step) => {
-    const next = CATALOGS[(CATALOGS.indexOf(theme) + step + CATALOGS.length) % CATALOGS.length].id;
-    setCatalog(next);
-    saveCatalog(next);
+  const enter = async (next) => {
+    if (next !== HOUSE) {
+      setOpening(next.id);
+      await preload(next);
+      setOpening(null);
+    }
+    setCatalog(next.id);
+    saveCatalog(next.id);
     setGenre(null);
     setQuery('');
+    setSection('artistas');
+    window.scrollTo(0, 0);
   };
+  const artists = art && theme === HOUSE && section === 'artistas' && !searching;
   const look = theme.menu;
   const kit = look.art ?? theme.id;
   const css = {
@@ -95,15 +107,12 @@ export default function App() {
         <a className="button small" href={NSOUND}>Nsound ↗</a>
       </div>
       {art && (
-        <div className="catalog" role="group" aria-label="Catálogo" onTouchStart={(e) => { swipe.current = e.touches[0].clientX; }}
-          onTouchEnd={(e) => { const moved = e.changedTouches[0].clientX - swipe.current; if (Math.abs(moved) > 50) turn(moved < 0 ? 1 : -1); }}>
-          <button onClick={() => turn(-1)} aria-label="Artista anterior">‹</button>
-          <div className="banner" aria-live="polite">
+        <div className="catalog">
+          {theme !== HOUSE && <button className="back" onClick={() => enter(HOUSE)}>‹ Artistas</button>}
+          <div className="banner">
             <img src={arte(theme.id + '-banner')} alt={theme === HOUSE ? 'Nsound Arcade' : 'Catálogo de ' + theme.name} style={{ width: px(look.banner[0]), aspectRatio: look.banner.join(' / ') }} />
-            {look.caption && <b>{look.caption}</b>}
             {look.sub && <span style={{ top: look.subY }}>{look.sub}</span>}
           </div>
-          <button onClick={() => turn(1)} aria-label="Artista siguiente">›</button>
         </div>
       )}
       <div className="segment modes" role="group" aria-label="Modo de juego">
@@ -121,7 +130,28 @@ export default function App() {
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" enterKeyHint="search" />
         <button className="dice" onClick={random} aria-label="Canción al azar" />
       </div>
-      {!searching && (
+      {art && theme === HOUSE && !searching && (
+        <div className="sections" role="group" aria-label="Apartado">
+          {[['canciones', 'Canciones'], ['artistas', 'Artistas']].map(([key, label]) => (
+            <button key={key} className={section === key ? 'on' : ''} aria-pressed={section === key} onClick={() => setSection(key)}>{label}</button>
+          ))}
+        </div>
+      )}
+      {artists && (
+        <div className="artists">
+          {ARTISTS.map((a) => {
+            const own = songsOf(a);
+            const won = own.reduce((sum, s) => sum + stars(record(s.id)?.ratio ?? 0), 0);
+            return (
+              <button key={a.id} className={opening === a.id ? 'artist opening' : 'artist'} style={{ '--c': a.color, '--c2': a.color2 }} onClick={() => enter(a)} aria-label={`${a.name}: ${own.length} canciones, ${won} de ${own.length * 3} estrellas`}>
+                <img src={arte('tarjeta-' + a.id)} alt="" width="520" height="250" loading="lazy" />
+                <span>{own.length} canciones<em><img src={`./estrellas/${won ? 'estrella' : 'hueco'}-${level}.svg`} alt="" />{won}/{own.length * 3}</em></span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {!searching && !artists && (
         <div className="chips">
           {Object.keys(tabs).map((g, i) => (
             <button key={g} className={g === tab ? 'chip on' : 'chip'} style={{ '--b': look.chips[i % look.chips.length] }} aria-pressed={g === tab} onClick={() => setGenre(g)}><span>{g}</span></button>
@@ -132,7 +162,7 @@ export default function App() {
       {searching && shown.length === 0 && <p className="hint">No está en el menú. Búscala en YouTube Music, copia el enlace y pégalo abajo.</p>}
       {searching && <a className="button" href={'https://music.youtube.com/search?q=' + encodeURIComponent(query)} target="_blank" rel="noreferrer">Buscar en YouTube Music ↗</a>}
       <div className="list">
-        {shown.map((s) => (
+        {!artists && shown.map((s) => (
           <button key={s.id} className="card" onClick={() => setId(s.id)}>
             <img src={thumb(s.id)} alt="" loading="lazy" />
             <span className="info">

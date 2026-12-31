@@ -168,13 +168,22 @@ main.menu.t-nsound { background: radial-gradient(80% 30% at 100% 0, rgba(29,99,2
 .lines i { width: calc(70 * var(--u)); height: 2px; border-radius: 2px; box-shadow: 0 0 6px currentColor; }
 .lines i:only-child { width: calc(210 * var(--u)); background: linear-gradient(90deg, #ffb02e, transparent) !important; }
 .menu a.button.small { min-height: 40px; padding: 4px calc(28 * var(--u)); font-size: max(12px, calc(25 * var(--u))); border: 1.5px solid color-mix(in srgb, var(--c) 70%, #6cf); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 18%, #0c1526cc), #0c1526cc); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 45%, transparent), inset 0 0 10px color-mix(in srgb, var(--c) 25%, transparent); border-radius: 999px; }
-.catalog { display: flex; align-items: center; justify-content: center; position: relative; min-height: 44px; }
-.catalog > button { position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; min-height: 0; margin-top: -22px; padding: 0 0 4px; border: 0; background: none; font: 700 30px/1 var(--display); color: #fff; text-shadow: 0 0 10px var(--c), 0 0 4px #000, 0 1px 3px #000; }
-.catalog > button:first-child { left: -13px; } .catalog > button:last-child { right: -13px; }
+.catalog { display: flex; flex-direction: column; align-items: center; gap: calc(6 * var(--u)); }
+.catalog .back { align-self: flex-start; min-height: 40px; margin: calc(-6 * var(--u)) 0 0; padding: 0 16px 0 12px; border-radius: 9px; border: 1.5px solid color-mix(in srgb, var(--c) 60%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--c) 24%, #0c1526e0), #0c1526d0); font: 700 15px var(--display); color: #fff; text-shadow: 0 1px 4px #000; }
+/* Apartados del menú general: canciones o artistas */
+.sections { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid #ffffff1c; }
+.sections button { position: relative; min-height: 48px; padding: 0; border: 0; border-radius: 0; background: none; font: 700 max(16px, calc(31 * var(--u))) var(--display); letter-spacing: .03em; color: #9aa5bd; }
+.sections .on { color: #fff; text-shadow: 0 0 14px var(--c); }
+.menu .sections .on::before { inset: auto 0 -2px; height: 3px; border-radius: 3px; background: linear-gradient(90deg, var(--c), var(--c2)); box-shadow: 0 0 12px var(--c); }
+.artists { display: grid; grid-template-columns: 1fr 1fr; gap: calc(22 * var(--u)); }
+.artist { min-width: 0; min-height: 0; padding: 0; overflow: hidden; border-radius: 12px; border: 1.5px solid color-mix(in srgb, var(--c) 75%, transparent); background: #0a0d18; box-shadow: 0 0 14px color-mix(in srgb, var(--c) 30%, transparent); text-align: left; }
+.artist > img { display: block; width: 100%; height: auto; }
+.artist > span { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px 8px; font: 600 max(12px, calc(22 * var(--u))) system-ui, sans-serif; color: #dbe2f0; white-space: nowrap; background: linear-gradient(90deg, color-mix(in srgb, var(--c) 26%, #0a0d18), color-mix(in srgb, var(--c2) 14%, #0a0d18)); }
+.artist em { display: flex; align-items: center; gap: 4px; font: 700 13px var(--display); color: #ffd76a; } .artist em img { width: 17px; height: 17px; }
+.artist.opening { animation: breathe .35s ease-in-out infinite alternate; }
 .banner { position: relative; }
 .banner img { display: block; margin: 0 auto; }
 .banner span { position: absolute; left: 0; right: 0; top: 59%; text-align: center; font: 500 max(10px, calc(20 * var(--u))) system-ui, sans-serif; color: #d9dde6; white-space: nowrap; }
-.banner b { display: block; margin-top: calc(-2 * var(--u)); text-align: center; font: 700 max(13px, calc(24 * var(--u))) var(--display); letter-spacing: .1em; text-transform: uppercase; color: #dfe6f5; text-shadow: 0 0 12px var(--c); }
 .menu .segment { gap: 0; padding: 0; border-radius: calc(16 * var(--u)); border: 1.5px solid color-mix(in srgb, var(--c) 28%, #5a6478aa); background: linear-gradient(180deg, #232a3bee, #131826f2); overflow: visible; }
 .menu.t-ryan-castro .segment { background: linear-gradient(180deg, #2a2723f0, #1a1815f5); }
 .menu .segment button, .menu .segment button.on, .menu .segment.thin button.on { position: relative; background: none; box-shadow: none; clip-path: none; padding: 0 2px; font: 700 calc(27 * var(--u)) var(--display); letter-spacing: .02em; min-height: max(44px, calc(var(--modo-alto) * var(--u))); border-radius: 0; }
@@ -237,7 +246,7 @@ main.menu.t-nsound { background: radial-gradient(80% 30% at 100% 0, rgba(29,99,2
   main.menu { box-shadow: 0 0 60px #000a; }
 }
 /* Con ratón no se puede arrastrar la fila de pestañas: se ven todas */
-@media (hover: hover) and (pointer: fine) { .menu .chips { flex-wrap: wrap; row-gap: 10px; } }
+@media (hover: hover) and (pointer: fine) { .artist:hover { filter: brightness(1.2); } .menu .chips { flex-wrap: wrap; row-gap: 10px; } }
 /* cqw: el ancho útil de la partida, para que la pista no se estire de más */
 main.playing { container-type: inline-size; }
 main.playing > .board { max-height: 116cqw; margin-top: auto; }
