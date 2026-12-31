@@ -38,7 +38,7 @@ export const ARTISTS = [
 /** El estilo de la casa: canciones sin estilo propio, o con los estilos de artista apagados. En el menú usa los marcos azules. */
 export const NSOUND = {
   id: 'nsound', name: 'Nsound', color: '#35c8ff', color2: '#c04bff', road: '#050817', page: '#08090e', extras: ['nota-azul', 'destello'], fuga: -0.02,
-  menu: { ...ARTISTS[2].menu, sub: undefined, art: 'blessd', lines: ['#1d63ff', '#ff4d62'], chips: ['#3d5a80'] },
+  menu: { ...ARTISTS[2].menu, logo: [126, 113], banner: [330, 308], sub: undefined, caption: 'Todas las canciones', art: 'blessd', lines: ['#1d63ff', '#ff4d62'], chips: ['#3d5a80'] },
 };
 
 /** Artistas de la lista que aparecen en el nombre o el título (colaboraciones incluidas), por orden de aparición. */
