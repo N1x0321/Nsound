@@ -7,9 +7,10 @@ import { arte } from './Track.jsx';
 import { PIECES, skin } from './skin.js';
 import { videoId } from './lyrics.js';
 import { fold, search } from './search.js';
-import { LEVELS, recordKey } from './levels.js';
+import { LEVELS, MODES, recordKey } from './levels.js';
 import Game from './Game.jsx';
 import Stars from './Stars.jsx';
+import Wall from './Wall.jsx';
 import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
@@ -82,11 +83,13 @@ export default function App() {
   const random = () => shown.length && setId(shown[Math.floor(Math.random() * shown.length)].id);
 
   return (
+    <>
+    <Wall theme={theme} />
     <main className={`menu t-${theme.id}`} style={css}>
       <div className="top">
         <img className="logo" src={theme === HOUSE ? logo : arte(kit + '-logo')} alt="" style={{ width: px(look.logo[0]) }} />
         <div className="brand">
-          <h1>{mode === 'ritmo' ? 'Al ritmo' : 'Atrapa la letra'}</h1>
+          <h1>{MODES[mode].name}</h1>
           <small>Nsound Arcade</small>
           <span className="lines" aria-hidden="true">{look.lines.map((l, i) => <i key={i} style={{ background: l }} />)}</span>
         </div>
@@ -103,9 +106,9 @@ export default function App() {
           <button onClick={() => turn(1)} aria-label="Artista siguiente">›</button>
         </div>
       )}
-      <div className="segment" role="group" aria-label="Modo de juego">
-        {[['letra', '🎤 Atrapa la letra'], ['ritmo', '🎸 Al ritmo']].map(([key, label]) => (
-          <button key={key} className={mode === key ? 'on' : ''} aria-pressed={mode === key} onClick={() => setMode(key)}><span>{label}</span></button>
+      <div className="segment modes" role="group" aria-label="Modo de juego">
+        {Object.entries(MODES).map(([key, m]) => (
+          <button key={key} className={mode === key ? 'on' : ''} aria-pressed={mode === key} aria-label={m.name} onClick={() => setMode(key)}><span>{m.tab}</span></button>
         ))}
       </div>
       <div className="segment thin" role="group" aria-label="Dificultad">
@@ -151,5 +154,6 @@ export default function App() {
       </form>
       {error && <p className="error" role="alert">{error}</p>}
     </main>
+    </>
   );
 }

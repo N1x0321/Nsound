@@ -11,12 +11,17 @@ import Bolt from './Bolt.jsx';
 import Backdrop from './Backdrop.jsx';
 import { themeFor } from './artists.js';
 import { skin } from './skin.js';
+import Wall from './Wall.jsx';
+import Speller from './Speller.jsx';
+import { buildSpelling } from './write.js';
 import { CHARGE, halve } from './boost.js';
 
 const EMPTY = { score: 0, streak: 0, best: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
 
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
+  const writing = mode === 'escribir';
+  const build = (list) => (writing ? buildSpelling : buildQuestions)(list, Math.random, level);
   const [round, setRound] = useState(0);
   const [art] = useState(loadArt);
   const player = useRef(null);
@@ -44,9 +49,9 @@ export default function Game({ id, song, mode, level, onExit }) {
         lines = pickSynced(await res.json(), duration);
       }
       if (mine !== request.current) return;
-      const questions = lines ? buildQuestions(lines, Math.random, level) : [];
+      const questions = lines ? build(lines) : [];
       setPlay(EMPTY);
-      setLyrics(questions.length ? { status: 'ok', lines, questions } : { status: 'none' });
+      setLyrics(questions.length ? { status: 'ok', lines, questions } : { status: lines && writing ? 'teclado' : 'none' });
     } catch {
       if (mine === request.current) setLyrics({ status: 'offline' });
     }
@@ -59,7 +64,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     try {
       const res = await fetch('https://lrclib.net/api/get/' + song.lrc);
       const lines = res.ok ? parseLrc((await res.json()).syncedLyrics) : [];
-      const questions = buildQuestions(lines, Math.random, level);
+      const questions = build(lines);
       if (!questions.length) return search(t, duration);
       setLyrics({ status: 'ok', lines, questions });
     } catch {
@@ -111,13 +116,13 @@ export default function Game({ id, song, mode, level, onExit }) {
     if (previous >= 0) setPlay((p) => (p.done[previous] ? p : { ...p, streak: 0 }));
   }, [index]);
 
-  const answer = (word) => {
+  const answer = (word, misses = 0) => {
     if (!question || answered || !playing) return;
     const moment = player.current.time();
     setPlay((p) => {
       if (p.done[index]) return p;
       if (word !== question.answer) return { ...p, streak: 0, done: { ...p.done, [index]: { word, ok: false } } };
-      const won = points(question, moment, p.streak);
+      const won = points(question, moment, p.streak, misses);
       const boosted = p.boosted === index;
       if (boosted) won.total *= 2;
       return { ...p, charge: boosted ? p.charge : Math.min(CHARGE.letra, p.charge + 1), score: p.score + won.total, streak: p.streak + 1, best: Math.max(p.best, p.streak + 1), hits: p.hits + 1, done: { ...p.done, [index]: { word, ok: true, ...won } } };
@@ -125,7 +130,7 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   const boosted = play.boosted === index && index >= 0;
-  const options = question ? (boosted ? halve(question.options, question.answer) : question.options) : [];
+  const options = question && !writing ? (boosted ? halve(question.options, question.answer) : question.options) : [];
   const useBolt = () => {
     if (question && !answered && playing) setPlay((p) => (p.charge < CHARGE.letra ? p : { ...p, charge: 0, boosted: index }));
   };
@@ -138,13 +143,14 @@ export default function Game({ id, song, mode, level, onExit }) {
     escape: onExit,
     ' ': begin,
     enter: begin,
-    ...(rhythm ? {} : { b: useBolt }),
+    // al escribir, la «b» es una letra: el boost va con el 1
+    ...(rhythm ? {} : { [writing ? '1' : 'b']: useBolt }),
     ...Object.fromEntries((!rhythm ? options : []).map((word, i) => [String(i + 1), () => answer(word)])),
   });
 
   const restart = () => {
     // Huecos nuevos: repetir no sirve para aprenderse las respuestas
-    setLyrics((l) => ({ ...l, questions: buildQuestions(l.lines, Math.random, level) }));
+    setLyrics((l) => ({ ...l, questions: build(l.lines) }));
     setPlay(EMPTY);
     setFinished(false);
     setRound((r) => r + 1);
@@ -154,7 +160,10 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
-    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''} t-${theme.id}`} style={skin(theme)}>
+    <>
+    <Wall theme={theme} />
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}${writing ? ' writing' : ''} t-${theme.id}`} style={skin(theme)}>
+      <div className="side">
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
@@ -169,10 +178,18 @@ export default function Game({ id, song, mode, level, onExit }) {
         )}
       </header>
       <div className="frame"><YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} /></div>
+      </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
       {!error && status === 'loading' && <p className="hint">{video ? 'Buscando la letra…' : 'Cargando el vídeo…'}</p>}
+
+      {!error && status === 'teclado' && (
+        <>
+          <p role="alert">Esta letra no se puede escribir con este teclado. Prueba con otra canción o con otro modo.</p>
+          <button className="primary" onClick={onExit}>Elegir otra canción</button>
+        </>
+      )}
 
       {!error && (status === 'none' || status === 'offline') && (
         <form onSubmit={(e) => { e.preventDefault(); search(track, video.duration); }}>
@@ -190,7 +207,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
-        <Result theme={theme} level={level} record={recordKey('letra', level, id)} name={name} score={play.score} ratio={play.hits / questions.length}
+        <Result theme={theme} level={level} record={recordKey(mode, level, id)} name={name} score={play.score} ratio={play.hits / questions.length}
           facts={[['Palabras', `${play.hits}/${questions.length}`], ['Racha máx.', play.best]]} onRestart={restart} onExit={onExit} />
       )}
 
@@ -218,7 +235,11 @@ export default function Game({ id, song, mode, level, onExit }) {
             </small>
           </div>
           {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
-          {playing && question && (
+          {writing && playing && (
+            <Speller key={index} question={question} lives={LEVELS[level].escribir.lives} boosted={boosted} answered={answered} active={Boolean(question)}
+              onDone={(ok, misses) => answer(ok ? question.answer : null, misses)} />
+          )}
+          {!writing && playing && question && (
             <div className={options.length > 4 ? 'options many' : 'options'}>
               {options.map((word, i) => (
                 <button key={word} disabled={Boolean(answered)} onClick={() => answer(word)}
@@ -231,5 +252,6 @@ export default function Game({ id, song, mode, level, onExit }) {
         </>
       )}
     </main>
+    </>
   );
 }

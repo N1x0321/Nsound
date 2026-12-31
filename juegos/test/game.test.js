@@ -9,6 +9,8 @@ import { halve } from '../src/boost.js';
 import { ARTISTS, artistsIn, isColombian } from '../src/artists.js';
 import { boost, buildNotes, expire, keep, release, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
+import { ROWS, buildSpelling, matches, reveal } from '../src/write.js';
+import { LEVELS } from '../src/levels.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
 const LRC = ['[00:05.00] caminando bajo la lluvia', '[00:09.00] buscando tu mirada', '[00:13.00] la noche trae silencio',
@@ -197,4 +199,39 @@ test('notas largas: suman mientras se mantienen, soltar antes no es fallo', () =
 test('la última sílaba de una frase con silencio detrás es larga', () => {
   const notes = buildNotes([{ time: 1, text: 'uno dos' }, { time: 6, text: 'tres' }, { time: 7, text: 'cuatro cinco' }], 'facil');
   assert.ok(notes.some((n) => n.hold > 1) && notes.every((n) => !n.hold || n.hold <= 1.8));
+});
+
+test('escribir: cada nivel da menos pistas, con huecos que dan tiempo y no se solapan', () => {
+  const lines = parseLrc(LRC);
+  for (const level of ['facil', 'medio', 'dificil']) {
+    const qs = buildSpelling(lines, () => 0.4, level);
+    const { min, max, pace } = LEVELS[level].escribir;
+    assert.ok(qs.length > 0, level);
+    qs.forEach((q, i) => {
+      const text = q.before + q.answer + q.after;
+      assert.ok(lines.some((l) => l.text.toLowerCase() === text.toLowerCase()), text);
+      assert.ok(q.answer.length >= min && q.answer.length <= max);
+      assert.ok(q.close - q.open > (q.answer.length - q.given.length) * pace);
+      assert.ok(i === 0 || q.open >= qs[i - 1].close);
+      if (q.keys) assert.ok([...q.answer].every((l) => q.keys.some((k) => matches(l, k))));
+    });
+  }
+  const [easy, mid, hard] = ['facil', 'medio', 'dificil'].map((l) => buildSpelling(lines, () => 0.4, l)[0]);
+  assert.ok(easy.given.length > 1 && easy.keys.length < 20);
+  assert.deepEqual([mid.given, mid.keys, hard.given], [[0], null, []]);
+});
+
+test('escribir: tildes y ñ no hacen falta, y lo que no cabe en el teclado se descarta', () => {
+  assert.ok(matches('ñ', 'n') && matches('ñ', 'ñ') && matches('á', 'a') && !matches('a', 'e'));
+  assert.equal(new Set(ROWS.join('')).size, 27);
+  assert.deepEqual(buildSpelling([{ time: 5, text: '안녕하세요 반갑습니다 여러분' }, { time: 12, text: '사랑해요 정말로 고마워요' }]), []);
+  assert.deepEqual(reveal([1, 2, 3, 4]), [2, 4]);
+  assert.deepEqual(reveal([3]), []); // siempre queda algo por escribir
+});
+
+test('escribir: los fallos restan puntos, sin bajar de 50', () => {
+  const q = { open: 0, time: 5, close: 10 };
+  assert.equal(points(q, 6, 0).total - points(q, 6, 0, 2).total, 50);
+  assert.equal(points(q, 10, 0, 9).total, 50);
+  assert.equal(recordKey('escribir', 'medio', 'x'), 'escribir:x');
 });
