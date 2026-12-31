@@ -160,7 +160,6 @@ main.menu { --u: calc(min(100vw, 480px) / 756); position: relative; z-index: 0; 
 main.menu.t-nsound { background: radial-gradient(80% 30% at 100% 0, rgba(29,99,255,.28), transparent), radial-gradient(70% 26% at 0 18%, rgba(192,75,255,.16), transparent); }
 .menu .top { display: grid; grid-template-columns: auto 1fr auto; gap: calc(14 * var(--u)); min-height: calc(112 * var(--u)); }
 .menu .top .logo { display: block; margin-left: calc(-4 * var(--u)); }
-.menu.t-nsound .logo { filter: drop-shadow(0 0 10px rgba(29,99,255,.7)); }
 .menu .brand { display: block; min-width: 0; }
 .menu h1 { font-size: calc(33 * var(--u)); letter-spacing: .02em; white-space: nowrap; text-shadow: 0 2px 10px #000a; }
 .menu .brand small { display: block; font: 700 max(11px, calc(23 * var(--u))) var(--display); letter-spacing: .08em; text-transform: uppercase; color: color-mix(in srgb, #4fa3ff 85%, #fff); }
@@ -173,9 +172,9 @@ main.menu.t-nsound { background: radial-gradient(80% 30% at 100% 0, rgba(29,99,2
 .catalog > button { position: absolute; top: 50%; z-index: 2; width: 44px; height: 44px; min-height: 0; margin-top: -22px; padding: 0 0 4px; border: 0; background: none; font: 700 30px/1 var(--display); color: #fff; text-shadow: 0 0 10px var(--c), 0 0 4px #000, 0 1px 3px #000; }
 .catalog > button:first-child { left: -13px; } .catalog > button:last-child { right: -13px; }
 .banner { position: relative; }
-.banner img { display: block; }
+.banner img { display: block; margin: 0 auto; }
 .banner span { position: absolute; left: 0; right: 0; top: 59%; text-align: center; font: 500 max(10px, calc(20 * var(--u))) system-ui, sans-serif; color: #d9dde6; white-space: nowrap; }
-.banner b { display: block; padding: 8px 26px; font: 700 calc(29 * var(--u)) var(--display); letter-spacing: .06em; text-transform: uppercase; border: 1px solid color-mix(in srgb, var(--c) 60%, transparent); border-radius: 8px; background: color-mix(in srgb, var(--c) 14%, #0a0f1ecc); box-shadow: 0 0 16px color-mix(in srgb, var(--c) 35%, transparent); }
+.banner b { display: block; margin-top: calc(-2 * var(--u)); text-align: center; font: 700 max(13px, calc(24 * var(--u))) var(--display); letter-spacing: .1em; text-transform: uppercase; color: #dfe6f5; text-shadow: 0 0 12px var(--c); }
 .menu .segment { gap: 0; padding: 0; border-radius: calc(16 * var(--u)); border: 1.5px solid color-mix(in srgb, var(--c) 28%, #5a6478aa); background: linear-gradient(180deg, #232a3bee, #131826f2); overflow: visible; }
 .menu.t-ryan-castro .segment { background: linear-gradient(180deg, #2a2723f0, #1a1815f5); }
 .menu .segment button, .menu .segment button.on, .menu .segment.thin button.on { position: relative; background: none; box-shadow: none; clip-path: none; padding: 0 2px; font: 700 calc(27 * var(--u)) var(--display); letter-spacing: .02em; min-height: max(44px, calc(var(--modo-alto) * var(--u))); border-radius: 0; }

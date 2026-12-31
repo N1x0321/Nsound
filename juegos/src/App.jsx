@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import tested from './songs.json';
 import ytmusic from './ytmusic.json';
-import logo from './logo.png';
 import { ARTISTS, NSOUND as HOUSE, artistsIn, isColombian } from './artists.js';
 import { arte } from './Track.jsx';
 import { PIECES, skin } from './skin.js';
@@ -24,7 +23,7 @@ const TABS = {
 };
 const CATALOGS = [HOUSE, ...ARTISTS];
 // Imágenes del menú de un artista: se piden antes de llegar a él, para que no aparezca a medias
-const preload = ({ id, menu }) => [...(id === HOUSE.id ? [] : ['menu-' + id, id + '-banner', id + '-logo']), ...PIECES.map((p) => `${menu.art ?? id}-${p}`)]
+const preload = ({ id, menu }) => [...(id === HOUSE.id ? [] : ['menu-' + id]), id + '-banner', id + '-logo', ...PIECES.map((p) => `${menu.art ?? id}-${p}`)]
   .forEach((name) => { new Image().src = arte(name); });
 const px = (n) => `calc(${n} * var(--u))`; // medidas de las maquetas
 export const NSOUND = 'https://n1x0321.github.io/Nsound/';
@@ -87,7 +86,7 @@ export default function App() {
     <Wall theme={theme} />
     <main className={`menu t-${theme.id}`} style={css}>
       <div className="top">
-        <img className="logo" src={theme === HOUSE ? logo : arte(kit + '-logo')} alt="" style={{ width: px(look.logo[0]) }} />
+        <img className="logo" src={arte(theme.id + '-logo')} alt="" style={{ width: px(look.logo[0]) }} />
         <div className="brand">
           <h1>{MODES[mode].name}</h1>
           <small>Nsound Arcade</small>
@@ -100,7 +99,8 @@ export default function App() {
           onTouchEnd={(e) => { const moved = e.changedTouches[0].clientX - swipe.current; if (Math.abs(moved) > 50) turn(moved < 0 ? 1 : -1); }}>
           <button onClick={() => turn(-1)} aria-label="Artista anterior">‹</button>
           <div className="banner" aria-live="polite">
-            {theme === HOUSE ? <b>Todas las canciones</b> : <img src={arte(theme.id + '-banner')} alt={'Catálogo de ' + theme.name} style={{ width: px(look.banner[0]) }} />}
+            <img src={arte(theme.id + '-banner')} alt={theme === HOUSE ? 'Nsound Arcade' : 'Catálogo de ' + theme.name} style={{ width: px(look.banner[0]), aspectRatio: look.banner.join(' / ') }} />
+            {look.caption && <b>{look.caption}</b>}
             {look.sub && <span style={{ top: look.subY }}>{look.sub}</span>}
           </div>
           <button onClick={() => turn(1)} aria-label="Artista siguiente">›</button>
