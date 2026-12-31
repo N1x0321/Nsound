@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
-import { loadArt, saveScore } from './storage.js';
+import { saveScore } from './storage.js';
 import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
@@ -17,7 +17,6 @@ const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 }
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
   const [round, setRound] = useState(0);
-  const [art] = useState(loadArt);
   const player = useRef(null);
   const [video, setVideo] = useState(null);
   const [track, setTrack] = useState({ artist: song?.artist ?? '', title: song?.title ?? '' });
@@ -188,7 +187,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       )}
 
       {!error && status === 'ok' && rhythm && (
-        <Rhythm key={round} art={art} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
+        <Rhythm key={round} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
@@ -205,7 +204,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       {!error && status === 'ok' && !rhythm && !over && (
         <>
           <div className="stage">
-            <Emblems artists={art ? artistsIn(name) : []} />
+            <Emblems artists={artistsIn(name)} />
             <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
             <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
             {question ? (

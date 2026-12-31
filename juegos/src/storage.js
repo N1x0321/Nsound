@@ -18,20 +18,3 @@ export function saveScore(id, name, score) {
   } catch { /* sin almacenamiento */ }
   return best;
 }
-
-// Interruptor de los emblemas de artista
-const ART = 'atrapa.emblemas';
-
-export function loadArt() {
-  try {
-    return localStorage.getItem(ART) !== 'no';
-  } catch {
-    return true;
-  }
-}
-
-export function saveArt(on) {
-  try {
-    localStorage.setItem(ART, on ? 'si' : 'no');
-  } catch { /* sin almacenamiento */ }
-}
