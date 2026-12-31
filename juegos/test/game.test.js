@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
 import { recordKey } from '../src/levels.js';
 import { rank } from '../src/brand.js';
-import { buildNotes, expire, start, tap } from '../src/rhythm.js';
+import { halve } from '../src/boost.js';
+import { artistsIn } from '../src/artists.js';
+import { boost, buildNotes, expire, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
@@ -98,4 +100,30 @@ test('niveles: opciones, tiempo, densidad de notas y margen', () => {
 test('rangos según los aciertos', () => {
   assert.equal(rank(1).icon, '👑');
   assert.equal(rank(0).name, 'Calentando altavoces');
+});
+
+test('rayo: se carga con aciertos, dobla puntos y no deja que se calle', () => {
+  const notes = Array.from({ length: 30 }, (_, i) => ({ time: i + 1, lane: 0 }));
+  let s = start();
+  assert.equal(boost(s, 0), s); // vacío no hace nada
+  for (let i = 0; i < 20; i++) s = tap(notes, s, 0, i + 1);
+  assert.equal(s.charge, 20);
+  s = boost(s, 20.5);
+  const before = s.score;
+  s = tap(notes, s, 0, 21);
+  assert.equal(s.score - before, 100 * 3 * 2); // racha ×3, rayo ×2
+  s = tap(notes, s, 1, 21.5); // fallo con rayo: sigue sonando
+  assert.deepEqual([s.muted, s.streak], [false, 0]);
+  assert.equal(tap(notes, s, 1, 40).muted, true); // ya sin rayo
+});
+
+test('rayo en la letra: quita la mitad y conserva la buena', () => {
+  assert.equal(halve(['a', 'b', 'c', 'd'], 'c').length, 2);
+  assert.ok(halve(['a', 'b', 'c', 'd', 'e', 'f'], 'f').includes('f'));
+});
+
+test('artistas con emblema, también en colaboraciones', () => {
+  assert.deepEqual(artistsIn('Feid · LUNA').map((a) => a.id), ['feid']);
+  assert.deepEqual(artistsIn('Bad Bunny · X (con J Balvin)').map((a) => a.id), ['j-balvin']);
+  assert.deepEqual(artistsIn('Shakira · Dai Dai'), []);
 });
