@@ -14,7 +14,7 @@ export function saveScore(id, name, score) {
   const list = loadRecent();
   const best = Math.max(score, list.find((r) => r.id === id)?.best ?? 0);
   try {
-    localStorage.setItem(KEY, JSON.stringify([{ id, name, best }, ...list.filter((r) => r.id !== id)].slice(0, 8)));
+    localStorage.setItem(KEY, JSON.stringify([{ id, name, best }, ...list.filter((r) => r.id !== id)].slice(0, 60)));
   } catch { /* sin almacenamiento */ }
   return best;
 }

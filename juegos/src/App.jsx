@@ -4,6 +4,7 @@ import ytmusic from './ytmusic.json';
 import logo from './logo.png';
 import { videoId } from './lyrics.js';
 import { fold, search } from './search.js';
+import { LEVELS, recordKey } from './levels.js';
 import Game from './Game.jsx';
 import { loadRecent } from './storage.js';
 
@@ -20,8 +21,9 @@ export default function App() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [mode, setMode] = useState('letra');
+  const [level, setLevel] = useState('medio');
 
-  if (id) return <Game key={id} id={id} mode={mode} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
+  if (id) return <Game key={id} id={id} mode={mode} level={level} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
   const start = (e) => {
     e.preventDefault();
@@ -33,7 +35,7 @@ export default function App() {
   };
   const recent = loadRecent();
   const best = Object.fromEntries(recent.map((r) => [r.id, r.best]));
-  const record = (songId) => best[mode === 'ritmo' ? 'ritmo:' + songId : songId];
+  const record = (songId) => best[recordKey(mode, level, songId)];
   // Buscar mira en todas las pestañas a la vez
   const searching = fold(query) !== '';
   const shown = searching ? search(songs, query) : songs.filter((s) => s.genre === genre);
@@ -51,6 +53,12 @@ export default function App() {
           <button key={key} className={mode === key ? 'chip on' : 'chip'} aria-pressed={mode === key} onClick={() => setMode(key)}>{label}</button>
         ))}
       </div>
+      <div className="levels" role="group" aria-label="Dificultad">
+        {Object.entries(LEVELS).map(([key, l]) => (
+          <button key={key} className={level === key ? 'chip on' : 'chip'} aria-pressed={level === key} onClick={() => setLevel(key)}>{l.label}</button>
+        ))}
+      </div>
+      <p className="hint">{LEVELS[level][mode].help}</p>
       <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" />
       {!searching && <>
       <div className="chips">

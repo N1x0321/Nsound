@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildNotes, expire, start, tap } from './rhythm.js';
 import { saveScore } from './storage.js';
+import { LEVELS, recordKey } from './levels.js';
 
-const AHEAD = 2; // segundos que tarda una nota en bajar
 const LINE = 0.86; // altura de la línea de toque dentro del tablero
 
-export default function Rhythm({ id, name, player, lines, playing, finished, onRestart, onExit }) {
-  const notes = useMemo(() => buildNotes(lines), [lines]);
+export default function Rhythm({ id, level, name, player, lines, playing, finished, onRestart, onExit }) {
+  const { lanes, ahead } = LEVELS[level].ritmo;
+  const width = 100 / lanes;
+  const notes = useMemo(() => buildNotes(lines, level), [lines, level]);
   const [state, setState] = useState(start);
   const [now, setNow] = useState(0);
   const [best, setBest] = useState(0);
@@ -27,7 +29,7 @@ export default function Rhythm({ id, name, player, lines, playing, finished, onR
     const loop = () => {
       const at = read();
       setNow(at);
-      setState((s) => expire(notes, s, at));
+      setState((s) => expire(notes, s, at, level));
       frame = requestAnimationFrame(loop);
     };
     loop();
@@ -42,14 +44,14 @@ export default function Rhythm({ id, name, player, lines, playing, finished, onR
   }, [state.muted, playing, over]);
 
   useEffect(() => {
-    if (over) setBest(saveScore('ritmo:' + id, name, state.score));
+    if (over) setBest(saveScore(recordKey('ritmo', level, id), name, state.score));
   }, [over, id, name, state.score]);
 
   const press = (lane) => (e) => {
     e.preventDefault();
     if (!playing) return;
     const at = read();
-    setState((s) => tap(notes, expire(notes, s, at), lane, at));
+    setState((s) => tap(notes, expire(notes, s, at, level), lane, at, level));
   };
 
   if (over) {
@@ -71,13 +73,13 @@ export default function Rhythm({ id, name, player, lines, playing, finished, onR
         <span role="status">{state.muted ? '🔇 ' : ''}{state.last}</span>
         <span>Racha {state.streak}</span>
       </div>
-      <div className={state.muted ? 'board muted' : 'board'}>
+      <div className={state.muted ? 'board muted' : 'board'} style={{ '--lane': `${width}%` }}>
         <div className="hitline" style={{ top: `${LINE * 100}%` }} />
-        {notes.map((n, i) => (n.time - now > AHEAD || n.time - now < -0.4 || state.results[i] ? null : (
-          <i key={i} className={`note lane${n.lane}`} style={{ left: `${n.lane * 25}%`, top: `${(LINE - ((n.time - now) / AHEAD) * LINE) * 100}%` }} />
+        {notes.map((n, i) => (n.time - now > ahead || n.time - now < -0.4 || state.results[i] ? null : (
+          <i key={i} className={`note lane${n.lane}`} style={{ left: `${n.lane * width}%`, top: `${(LINE - ((n.time - now) / ahead) * LINE) * 100}%` }} />
         )))}
-        {[0, 1, 2, 3].map((lane) => (
-          <button key={lane} className={`pad lane${lane}`} style={{ left: `${lane * 25}%` }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}`} />
+        {[0, 1, 2, 3].slice(0, lanes).map((lane) => (
+          <button key={lane} className={`pad lane${lane}`} style={{ left: `${lane * width}%` }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}`} />
         ))}
         {!playing && <button className="primary begin" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
       </div>
