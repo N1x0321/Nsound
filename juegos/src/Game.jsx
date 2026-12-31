@@ -11,6 +11,7 @@ import Bolt from './Bolt.jsx';
 import Backdrop from './Backdrop.jsx';
 import { themeFor } from './artists.js';
 import { skin } from './skin.js';
+import Wall from './Wall.jsx';
 import Speller from './Speller.jsx';
 import { buildSpelling } from './write.js';
 import { CHARGE, halve } from './boost.js';
@@ -159,7 +160,10 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
+    <>
+    <Wall theme={theme} />
     <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}${writing ? ' writing' : ''} t-${theme.id}`} style={skin(theme)}>
+      <div className="side">
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
@@ -174,6 +178,7 @@ export default function Game({ id, song, mode, level, onExit }) {
         )}
       </header>
       <div className="frame"><YouTubePlayer ref={player} id={id} onReady={onReady} onState={onState} onError={setError} /></div>
+      </div>
 
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
@@ -247,5 +252,6 @@ export default function Game({ id, song, mode, level, onExit }) {
         </>
       )}
     </main>
+    </>
   );
 }

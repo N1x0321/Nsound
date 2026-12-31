@@ -10,6 +10,7 @@ import { fold, search } from './search.js';
 import { LEVELS, MODES, recordKey } from './levels.js';
 import Game from './Game.jsx';
 import Stars from './Stars.jsx';
+import Wall from './Wall.jsx';
 import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
@@ -82,6 +83,8 @@ export default function App() {
   const random = () => shown.length && setId(shown[Math.floor(Math.random() * shown.length)].id);
 
   return (
+    <>
+    <Wall theme={theme} />
     <main className={`menu t-${theme.id}`} style={css}>
       <div className="top">
         <img className="logo" src={theme === HOUSE ? logo : arte(kit + '-logo')} alt="" style={{ width: px(look.logo[0]) }} />
@@ -151,5 +154,6 @@ export default function App() {
       </form>
       {error && <p className="error" role="alert">{error}</p>}
     </main>
+    </>
   );
 }
