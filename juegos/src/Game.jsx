@@ -154,6 +154,7 @@ export default function Game({ id, song, onExit }) {
           <p>{play.hits} de {questions.length} palabras · récord {best}</p>
           <button className="primary" onClick={restart}>Otra vez</button>
           <button onClick={onExit}>Otra canción</button>
+          <a className="button" href="https://n1x0321.github.io/Nsound/">Escuchar en Nsound ↗</a>
         </section>
       )}
 

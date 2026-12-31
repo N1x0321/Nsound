@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { search } from '../src/search.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
@@ -46,4 +47,11 @@ test('enlaces y títulos de YouTube', () => {
   assert.equal(videoId(''), null);
   assert.deepEqual(guessTrack('Artista - Canción (Official Video)', 'x'), { artist: 'Artista', title: 'Canción' });
   assert.deepEqual(guessTrack('Canción', 'Artista - Topic'), { artist: 'Artista', title: 'Canción' });
+});
+
+test('buscador: sin tildes, por artista y título, sin repetir', () => {
+  const songs = [{ id: '1', artist: 'Rosalía', title: 'Despechá' }, { id: '1', artist: 'Rosalía', title: 'Despechá' }, { id: '2', artist: 'Juanes', title: 'La camisa negra' }];
+  assert.deepEqual(search(songs, 'rosalia despecha').map((s) => s.id), ['1']);
+  assert.deepEqual(search(songs, 'CAMISA').map((s) => s.id), ['2']);
+  assert.deepEqual(search(songs, 'zzz'), []);
 });

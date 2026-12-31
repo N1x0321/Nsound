@@ -54,3 +54,5 @@ button.bad { background: #6b1f2a; border-color: #ff9a9a; }
 .feedback { text-align: center; min-height: 22px; font-weight: 700; }
 .result h2::before { display: none; }
 .result { text-align: center; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+a.button { display: flex; align-items: center; justify-content: center; color: inherit; text-decoration: none; border: 1px solid var(--line); background: rgba(255,255,255,.06); border-radius: 999px; padding: 10px 18px; min-height: 46px; }
