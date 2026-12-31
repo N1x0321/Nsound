@@ -218,6 +218,9 @@ td small { display: block; color: var(--mut); font-size: .8rem; font-weight: 400
 .dl .go { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: .92rem; color: var(--ac); white-space: nowrap; }
 .dl.me { border-color: color-mix(in srgb, var(--ac) 65%, var(--line)); background: color-mix(in srgb, var(--ac) 9%, var(--card)); order: -1; grid-column: 1 / -1; }
 .dl.me::after { content: 'Para tu dispositivo'; position: absolute; top: 12px; right: 16px; font-size: .72rem; font-weight: 700; color: var(--ac); }
+.fondo{padding:0;overflow:hidden;display:flex;flex-direction:column}
+.fondo img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}
+.fondo h3{margin:14px 0 0}.fondo .go{margin:10px 0 16px}
 .dls { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
 @media (max-width: 480px) { .dl { grid-template-columns: auto 1fr; } .dl .go { grid-column: 1 / -1; } }
 /* Instalación: pestañas y pasos con progreso */
@@ -741,7 +744,18 @@ h2::before{content:"";display:inline-block;width:26px;height:26px;margin-right:1
   </div>
   <h2 class="sec rv">Extra</h2>
   <div class="grid rv">
-    <a class="card" href="hq/"><div class="ic"><svg><use href="#i-cube"/></svg></div><h3>Nsound Private HQ 3D</h3><p>Un extra para curiosos: un estudio-garaje en 3D con la app funcionando en la pantalla gigante. Mejor en Chrome o Edge de ordenador. Coches y zapatillas son modelos de terceros no oficiales.</p></a>
+    <a class="card" href="hq/"><div class="ic"><svg><use href="#i-cube"/></svg></div>
+  <h2 class="sec rv">Fondos animados para Windows</h2>
+  <p class="sub rv">Cinco fondos de escritorio que se mueven al ritmo de tu música y enseñan la canción de Nsound en sus pantallas: carátula, artista, BPM y tiempo. Pausa, cambia de canción o guárdala con un clic en el propio fondo.</p>
+  <div class="grid rv">
+    <a class="card fondo" href="https://github.com/N1x0321/Nsound/releases/download/fondos-realistas-1/Nsound-HQ-Realista.zip"><img src="img/fondos/hq-garaje.webp" alt="Captura de Nsound HQ" loading="lazy" width="1920" height="1080"><h3>Nsound HQ</h3><p>El garaje-estudio con sofá, coches y pantallas</p><span class="go">Descargar · 80 MB <svg width="16" height="16"><use href="#i-arrow"/></svg></span></a>
+    <a class="card fondo" href="https://github.com/N1x0321/Nsound/releases/download/fondos-realistas-1/Nsound-Tokyo-Realista.zip"><img src="img/fondos/tokyo.webp" alt="Captura de Fusion Garage Tokyo" loading="lazy" width="1920" height="1080"><h3>Fusion Garage Tokyo</h3><p>Taller de coches en una noche de Tokio</p><span class="go">Descargar · 80 MB <svg width="16" height="16"><use href="#i-arrow"/></svg></span></a>
+    <a class="card fondo" href="https://github.com/N1x0321/Nsound/releases/download/fondos-realistas-1/Nsound-Medallo-Realista.zip"><img src="img/fondos/medallo.webp" alt="Captura de Medallo Exotics" loading="lazy" width="1920" height="1080"><h3>Medallo Exotics</h3><p>Salón de exóticos con el letrero LED</p><span class="go">Descargar · 80 MB <svg width="16" height="16"><use href="#i-arrow"/></svg></span></a>
+    <a class="card fondo" href="https://github.com/N1x0321/Nsound/releases/download/fondos-realistas-1/Nsound-Mansion-Realista.zip"><img src="img/fondos/mansion.webp" alt="Captura de La Mansión" loading="lazy" width="1920" height="1080"><h3>La Mansión</h3><p>Fachada y garaje de una mansión de noche</p><span class="go">Descargar · 80 MB <svg width="16" height="16"><use href="#i-arrow"/></svg></span></a>
+    <a class="card fondo" href="https://github.com/N1x0321/Nsound/releases/download/fondos-realistas-1/Nsound-Taller-Realista.zip"><img src="img/fondos/taller.webp" alt="Captura de Taller Medallo" loading="lazy" width="1920" height="1080"><h3>Taller Medallo</h3><p>El taller con sus pantallas y su letrero</p><span class="go">Descargar · 80 MB <svg width="16" height="16"><use href="#i-arrow"/></svg></span></a>
+  </div>
+  <p class="hint rv"><b>Cómo se usa:</b> descomprime la carpeta entera, abre el programa y listo; las opciones están en el icono junto al reloj. <b>Requisitos:</b> Windows 10 (2004) u 11 de 64 bits, WebView2 (Windows 11 ya lo trae) y Nsound abierto para ver la canción. Los programas no están firmados: SmartScreen avisará. Experimento sin soporte, probado con la beta 25.</p>
+  <p class="hint rv"><b>Créditos:</b> BMW M2 (G87) y Ferrari Purosangue, de Ddiaz Design (Sketchfab), licencia CC BY-NC-SA 4.0, solo uso no comercial. Ferrari 458 y Nissan GT-R son modelos de terceros con autor y licencia por confirmar: no son nuestros ni están licenciados, y se retirarán si su titular lo pide. Las zapatillas del HQ llevan los créditos de la página del <a href="hq/">Private HQ</a>.</p><h3>Nsound Private HQ 3D</h3><p>Un extra para curiosos: un estudio-garaje en 3D con la app funcionando en la pantalla gigante. Mejor en Chrome o Edge de ordenador. Coches y zapatillas son modelos de terceros no oficiales.</p></a>
   </div>
 </div></section>
 
