@@ -1,4 +1,5 @@
 // Modo «Al ritmo», sin pantalla. Las notas salen de los tiempos de la letra (una por sílaba, aproximada).
+import { BOOST_SECONDS, CHARGE } from './boost.js';
 import { LEVELS } from './levels.js';
 
 const SYLLABLE = 0.3; // lo que dura cantada, como mucho: evita estirar notas en los silencios
@@ -26,9 +27,15 @@ export function buildNotes(lines, level = 'medio') {
   return notes;
 }
 
-export const start = () => ({ results: {}, score: 0, streak: 0, best: 0, hits: 0, muted: false, last: '' });
+export const start = () => ({ results: {}, score: 0, streak: 0, best: 0, hits: 0, muted: false, last: '', charge: 0, boostUntil: 0 });
 
-const miss = (s, results) => ({ ...s, results, streak: 0, muted: true, last: 'Fallo' });
+// Con el rayo activo el fallo corta la racha, pero la canción sigue sonando
+const miss = (s, results, at) => ({ ...s, results, streak: 0, muted: !(at < s.boostUntil), last: 'Fallo' });
+
+export function boost(s, at) {
+  if (s.charge < CHARGE.ritmo) return s;
+  return { ...s, charge: 0, boostUntil: at + BOOST_SECONDS, muted: false, last: '⚡ ×2' };
+}
 
 /** Toque en un carril: acierta la nota más cercana de ese carril o, si no hay ninguna a tiempo, es fallo. */
 export function tap(notes, s, lane, at, level = 'medio') {
@@ -39,11 +46,14 @@ export function tap(notes, s, lane, at, level = 'medio') {
     if (n.lane !== lane || s.results[i] !== undefined || Math.abs(n.time - at) > margin) continue;
     if (found < 0 || Math.abs(n.time - at) < Math.abs(notes[found].time - at)) found = i;
   }
-  if (found < 0) return miss(s, s.results);
+  if (found < 0) return miss(s, s.results, at);
   const perfect = Math.abs(notes[found].time - at) <= exact;
   const streak = s.streak + 1;
-  const multiplier = Math.min(4, 1 + Math.floor(streak / 10));
+  const boosted = at < s.boostUntil;
+  const multiplier = Math.min(4, 1 + Math.floor(streak / 10)) * (boosted ? 2 : 1);
   return {
+    ...s,
+    charge: boosted ? 0 : Math.min(CHARGE.ritmo, s.charge + 1),
     results: { ...s.results, [found]: true },
     score: s.score + (perfect ? 100 : 60) * multiplier,
     streak,
@@ -63,5 +73,5 @@ export function expire(notes, s, at, level = 'medio') {
     results ??= { ...s.results };
     results[i] = false;
   }
-  return results ? miss(s, results) : s;
+  return results ? miss(s, results, at) : s;
 }

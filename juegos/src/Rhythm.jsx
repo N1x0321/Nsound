@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { buildNotes, expire, start, tap } from './rhythm.js';
+import { boost, buildNotes, expire, start, tap } from './rhythm.js';
+import { CHARGE } from './boost.js';
+import Bolt from './Bolt.jsx';
+import Emblems from './Emblems.jsx';
+import { artistsIn } from './artists.js';
 import { saveScore } from './storage.js';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
@@ -39,6 +43,8 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     return () => cancelAnimationFrame(frame);
   }, [playing, notes]);
 
+  const artists = artistsIn(name);
+  const sneakers = artists.some((a) => a.sneakers);
   const over = finished || (notes.length > 0 && now > notes[notes.length - 1].time + 2);
 
   // La canción se calla al fallar y vuelve al acertar; al parar o terminar, siempre suena
@@ -67,7 +73,10 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
   const begin = () => {
     if (!playing && !over) player.current.play();
   };
-  useKeys({ ...Object.fromEntries(KEYS.slice(0, lanes).map((key, lane) => [key, () => hit(lane)])), ' ': begin, enter: begin });
+  const useBolt = () => {
+    if (playing) setState((s) => boost(s, read()));
+  };
+  useKeys({ b: useBolt, ...Object.fromEntries(KEYS.slice(0, lanes).map((key, lane) => [key, () => hit(lane)])), ' ': begin, enter: begin });
 
   if (over) {
     return (
@@ -86,10 +95,12 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     <>
       <div className="stats">
         <b className="score" aria-label="Puntos">{state.score}</b>
+        <Bolt fill={state.charge / CHARGE.ritmo} active={now < state.boostUntil} onUse={useBolt} />
         <span role="status">{state.muted ? '🔇 ' : ''}{state.last}</span>
         <span className={state.streak >= 10 ? 'hot' : ''}>{state.streak >= 10 ? '⚡ ' : ''}Racha {state.streak}</span>
       </div>
-      <div className={state.muted ? 'board muted' : 'board'} style={{ '--lane': `${width}%` }}>
+      <div className={`board${state.muted ? ' muted' : ''}${now < state.boostUntil ? ' boosted' : ''}${sneakers ? ' sneakers' : ''}`} style={{ '--lane': `${width}%` }}>
+        <Emblems artists={artists} />
         <div className="hitline" style={{ top: `${LINE * 100}%` }} />
         {notes.map((n, i) => (n.time - now > ahead || n.time - now < -0.4 || state.results[i] ? null : (
           <i key={i} className={`note lane${n.lane}`} style={{ left: `${n.lane * width}%`, top: `${(LINE - ((n.time - now) / ahead) * LINE) * 100}%` }} />

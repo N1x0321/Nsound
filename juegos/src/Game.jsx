@@ -7,8 +7,12 @@ import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
+import Bolt from './Bolt.jsx';
+import Emblems from './Emblems.jsx';
+import { artistsIn } from './artists.js';
+import { CHARGE, halve } from './boost.js';
 
-const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
+const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
 
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
@@ -115,8 +119,16 @@ export default function Game({ id, song, mode, level, onExit }) {
       if (p.done[index]) return p;
       if (word !== question.answer) return { ...p, streak: 0, done: { ...p.done, [index]: { word, ok: false } } };
       const won = points(question, moment, p.streak);
-      return { score: p.score + won.total, streak: p.streak + 1, hits: p.hits + 1, done: { ...p.done, [index]: { word, ok: true, ...won } } };
+      const boosted = p.boosted === index;
+      if (boosted) won.total *= 2;
+      return { ...p, charge: boosted ? p.charge : Math.min(CHARGE.letra, p.charge + 1), score: p.score + won.total, streak: p.streak + 1, hits: p.hits + 1, done: { ...p.done, [index]: { word, ok: true, ...won } } };
     });
+  };
+
+  const boosted = play.boosted === index && index >= 0;
+  const options = question ? (boosted ? halve(question.options, question.answer) : question.options) : [];
+  const useBolt = () => {
+    if (question && !answered && playing) setPlay((p) => (p.charge < CHARGE.letra ? p : { ...p, charge: 0, boosted: index }));
   };
 
   // Teclado: 1-6 eligen palabra, espacio o Intro empiezan y Escape sale
@@ -127,7 +139,8 @@ export default function Game({ id, song, mode, level, onExit }) {
     escape: onExit,
     ' ': begin,
     enter: begin,
-    ...Object.fromEntries((!rhythm && question ? question.options : []).map((word, i) => [String(i + 1), () => answer(word)])),
+    ...(rhythm ? {} : { b: useBolt }),
+    ...Object.fromEntries((!rhythm ? options : []).map((word, i) => [String(i + 1), () => answer(word)])),
   });
 
   const restart = () => {
@@ -191,6 +204,8 @@ export default function Game({ id, song, mode, level, onExit }) {
       {!error && status === 'ok' && !rhythm && !over && (
         <>
           <div className="stage">
+            <Emblems artists={artistsIn(name)} />
+            <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
             <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
             {question ? (
               <p className="question">
@@ -208,8 +223,8 @@ export default function Game({ id, song, mode, level, onExit }) {
           <div className="bar"><i style={{ width: question ? `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` : 0 }} /></div>
           {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
           {playing && question && (
-            <div className={question.options.length > 4 ? 'options many' : 'options'}>
-              {question.options.map((word, i) => (
+            <div className={options.length > 4 ? 'options many' : 'options'}>
+              {options.map((word, i) => (
                 <button key={word} disabled={Boolean(answered)} onClick={() => answer(word)}
                   className={answered ? (word === question.answer ? 'ok' : word === answered.word ? 'bad' : '') : ''}>
                   <kbd>{i + 1}</kbd>{word}

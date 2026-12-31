@@ -10,7 +10,7 @@ import { loadRecent } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 // Primero las comprobadas (letra a tiempo); después las listas de YouTube Music, sin filtrar
-const songs = [...tested.map((s) => ({ ...s, genre: 'Probadas' })), ...ytmusic.filter((y) => !tested.some((s) => s.id === y.id))];
+const songs = [...tested.map((s) => ({ ...s, genre: s.genre === 'Medallo' ? 'Medallo' : 'Probadas' })), ...ytmusic.filter((y) => !tested.some((s) => s.id === y.id))];
 const GENRES = [...new Set(songs.map((s) => s.genre))];
 export const NSOUND = 'https://n1x0321.github.io/Nsound/';
 
