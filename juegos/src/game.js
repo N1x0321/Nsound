@@ -3,7 +3,9 @@
 const WORD = /[\p{L}\p{N}]+(?:['’][\p{L}\p{N}]+)*/gu;
 const FILLER = new Set(('que los las una unos unas del por con para como pero más mas sin sobre este esta eso esa ese ' +
   'the and you your that this with for from are was but not all yeah ooh uoh').split(' '));
-export const LEAD = 4; // segundos mínimos para pensar antes de que empiece la línea
+import { LEVELS } from './levels.js';
+
+export const LEAD = LEVELS.medio.letra.lead; // segundos mínimos para pensar antes de que empiece la línea
 
 const usable = (w) => w.length >= 3 && !FILLER.has(w.toLowerCase());
 
@@ -16,8 +18,9 @@ function shuffle(list, random) {
   return a;
 }
 
-/** Preguntas de una canción. Cada una: la línea con hueco, 4 opciones y su ventana de tiempo. No se solapan. */
-export function buildQuestions(lines, random = Math.random) {
+/** Preguntas de una canción. Cada una: la línea con hueco, sus opciones y su ventana de tiempo. No se solapan. */
+export function buildQuestions(lines, random = Math.random, level = 'medio') {
+  const { options, lead } = LEVELS[level].letra;
   const vocabulary = new Map();
   for (const l of lines) for (const w of l.text.match(WORD) || []) if (usable(w)) vocabulary.set(w.toLowerCase(), w.toLowerCase());
 
@@ -25,7 +28,8 @@ export function buildQuestions(lines, random = Math.random) {
   let freeFrom = 0;
   for (let i = 0; i < lines.length; i++) {
     const { time, text } = lines[i];
-    const open = Math.max(0, Math.min(i > 0 ? lines[i - 1].time : 0, time - LEAD));
+    const previous = level === 'dificil' ? time : i > 0 ? lines[i - 1].time : 0;
+    const open = Math.max(0, Math.min(previous, time - lead));
     const close = i + 1 < lines.length ? lines[i + 1].time : time + 5;
     if (open < freeFrom || close - time < 1) continue;
 
@@ -37,8 +41,8 @@ export function buildQuestions(lines, random = Math.random) {
     // Falsas: de la misma canción y de largo parecido, para que no canten
     const wrong = shuffle([...vocabulary.keys()].filter((w) => w !== answer), random)
       .sort((a, b) => (Math.abs(a.length - answer.length) > 2) - (Math.abs(b.length - answer.length) > 2))
-      .slice(0, 3);
-    if (wrong.length < 3) continue;
+      .slice(0, options - 1);
+    if (wrong.length < options - 1) continue;
 
     questions.push({
       time,

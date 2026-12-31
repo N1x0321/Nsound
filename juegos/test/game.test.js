@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
+import { recordKey } from '../src/levels.js';
 import { buildNotes, expire, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
@@ -74,4 +75,21 @@ test('al ritmo: fallar silencia y acertar devuelve el sonido', () => {
   assert.deepEqual([s.muted, s.hits, s.score], [false, 2, 160]);
   s = tap(notes, s, 3, 3.2); // tocar sin nota también es fallo
   assert.equal(s.muted, true);
+});
+
+test('niveles: opciones, tiempo, densidad de notas y margen', () => {
+  const lines = parseLrc(LRC);
+  for (const [level, n] of [['facil', 2], ['medio', 4], ['dificil', 6]]) {
+    const qs = buildQuestions(lines, () => 0.4, level);
+    assert.ok(qs.length > 0, level);
+    assert.ok(qs.every((q) => new Set(q.options).size === n && q.options.includes(q.answer)), level);
+  }
+  const [easy, mid, hard] = ['facil', 'medio', 'dificil'].map((l) => buildNotes(lines, l));
+  assert.ok(easy.length < mid.length && mid.length < hard.length);
+  assert.ok(easy.every((n) => n.lane < 3));
+  const one = [{ time: 1, lane: 0 }];
+  assert.equal(tap(one, start(), 0, 1.25, 'facil').hits, 1);
+  assert.equal(tap(one, start(), 0, 1.25, 'dificil').hits, 0);
+  assert.equal(recordKey('letra', 'medio', 'x'), 'x');
+  assert.equal(recordKey('ritmo', 'dificil', 'x'), 'ritmo:dificil:x');
 });

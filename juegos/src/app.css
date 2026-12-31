@@ -63,13 +63,19 @@ a.button { display: flex; align-items: center; justify-content: center; color: i
 .mode { font-weight: 800; }
 .stats { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-weight: 700; }
 .board { position: relative; height: clamp(240px, 43vh, 420px); border-radius: 18px; border: 1px solid var(--line); overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
-  background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 calc(25% - 1px), rgba(255,255,255,.12) calc(25% - 1px) 25%); }
+  background: repeating-linear-gradient(90deg, rgba(255,255,255,.04) 0 calc(var(--lane) - 1px), rgba(255,255,255,.12) calc(var(--lane) - 1px) var(--lane)); }
 .board.muted { border-color: var(--accent); filter: saturate(.5); }
 .hitline { position: absolute; left: 0; right: 0; height: 3px; margin-top: -1px; background: rgba(255,255,255,.7); }
-.note { position: absolute; width: 25%; height: 22px; margin-top: -11px; pointer-events: none; }
+.note { position: absolute; width: var(--lane); height: 22px; margin-top: -11px; pointer-events: none; }
 .note::after { content: ''; display: block; height: 100%; margin: 0 8px; border-radius: 11px; background: var(--c); box-shadow: 0 0 14px var(--c); }
-.pad { position: absolute; bottom: 0; width: 25%; height: 26%; border: 0; border-radius: 0; padding: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--c) 35%, transparent)); touch-action: none; }
+.pad { position: absolute; bottom: 0; width: var(--lane); height: 26%; border: 0; border-radius: 0; padding: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--c) 35%, transparent)); touch-action: none; }
 .pad:active:not(:disabled) { transform: none; background: color-mix(in srgb, var(--c) 60%, transparent); }
 .lane0 { --c: #ff4d62; } .lane1 { --c: #3b82f6; } .lane2 { --c: #5fe08a; } .lane3 { --c: #ffc247; }
 .begin { position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%); padding: 14px 36px; }
 .begin:active:not(:disabled) { transform: translate(-50%, -50%) scale(.96); }
+.levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.levels .chip { padding: 8px; }
+.options button:nth-child(n) { min-width: 0; }
+.options.many { gap: 6px; }
+.options.many button { min-height: 44px; padding: 6px 10px; }
+main.playing { gap: 8px; }

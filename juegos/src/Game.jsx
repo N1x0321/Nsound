@@ -3,11 +3,12 @@ import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
 import { saveScore } from './storage.js';
+import { recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
 
-export default function Game({ id, song, mode, onExit }) {
+export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
   const [round, setRound] = useState(0);
   const player = useRef(null);
@@ -35,7 +36,7 @@ export default function Game({ id, song, mode, onExit }) {
         lines = pickSynced(await res.json(), duration);
       }
       if (mine !== request.current) return;
-      const questions = lines ? buildQuestions(lines) : [];
+      const questions = lines ? buildQuestions(lines, Math.random, level) : [];
       setPlay(EMPTY);
       setLyrics(questions.length ? { status: 'ok', lines, questions } : { status: 'none' });
     } catch {
@@ -50,7 +51,7 @@ export default function Game({ id, song, mode, onExit }) {
     try {
       const res = await fetch('https://lrclib.net/api/get/' + song.lrc);
       const lines = res.ok ? parseLrc((await res.json()).syncedLyrics) : [];
-      const questions = buildQuestions(lines);
+      const questions = buildQuestions(lines, Math.random, level);
       if (!questions.length) return search(t, duration);
       setLyrics({ status: 'ok', lines, questions });
     } catch {
@@ -102,7 +103,7 @@ export default function Game({ id, song, mode, onExit }) {
 
   const [best, setBest] = useState(0);
   useEffect(() => {
-    if (over && status === 'ok' && !rhythm) setBest(saveScore(id, name, play.score));
+    if (over && status === 'ok' && !rhythm) setBest(saveScore(recordKey('letra', level, id), name, play.score));
   }, [over, status, id, name, play.score]);
 
   const answer = (word) => {
@@ -118,7 +119,7 @@ export default function Game({ id, song, mode, onExit }) {
 
   const restart = () => {
     // Huecos nuevos: repetir no sirve para aprenderse las respuestas
-    setLyrics((l) => ({ ...l, questions: buildQuestions(l.lines) }));
+    setLyrics((l) => ({ ...l, questions: buildQuestions(l.lines, Math.random, level) }));
     setPlay(EMPTY);
     setFinished(false);
     setRound((r) => r + 1);
@@ -155,7 +156,7 @@ export default function Game({ id, song, mode, onExit }) {
       )}
 
       {!error && status === 'ok' && rhythm && (
-        <Rhythm key={round} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
+        <Rhythm key={round} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
@@ -180,7 +181,7 @@ export default function Game({ id, song, mode, onExit }) {
                 {question.after}
               </p>
               <div className="bar"><i style={{ width: `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` }} /></div>
-              <div className="options">
+              <div className={question.options.length > 4 ? 'options many' : 'options'}>
                 {question.options.map((word) => (
                   <button key={word} disabled={Boolean(answered) || !playing} onClick={() => answer(word)}
                     className={answered ? (word === question.answer ? 'ok' : word === answered.word ? 'bad' : '') : ''}>
