@@ -3,6 +3,7 @@ import tested from './songs.json';
 import ytmusic from './ytmusic.json';
 import logo from './logo.png';
 import { videoId } from './lyrics.js';
+import { fold, search } from './search.js';
 import Game from './Game.jsx';
 import { loadRecent } from './storage.js';
 
@@ -10,12 +11,14 @@ const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 // Primero las comprobadas (letra a tiempo); después las listas de YouTube Music, sin filtrar
 const songs = [...tested.map((s) => ({ ...s, genre: 'Probadas' })), ...ytmusic.filter((y) => !tested.some((s) => s.id === y.id))];
 const GENRES = [...new Set(songs.map((s) => s.genre))];
+export const NSOUND = 'https://n1x0321.github.io/Nsound/';
 
 export default function App() {
   const [id, setId] = useState(null);
   const [genre, setGenre] = useState(GENRES[0]);
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
 
   if (id) return <Game key={id} id={id} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
@@ -29,13 +32,20 @@ export default function App() {
   };
   const recent = loadRecent();
   const best = Object.fromEntries(recent.map((r) => [r.id, r.best]));
-  const shown = songs.filter((s) => s.genre === genre);
-  const random = () => setId(shown[Math.floor(Math.random() * shown.length)].id);
+  // Buscar mira en todas las pestañas a la vez
+  const searching = fold(query) !== '';
+  const shown = searching ? search(songs, query) : songs.filter((s) => s.genre === genre);
+  const random = () => shown.length && setId(shown[Math.floor(Math.random() * shown.length)].id);
 
   return (
     <main>
-      <div className="brand"><img src={logo} alt="" width="34" height="34" />Nsound</div>
+      <div className="top">
+        <div className="brand"><img src={logo} alt="" width="34" height="34" />Nsound</div>
+        <a className="button" href={NSOUND}>Ir a Nsound ↗</a>
+      </div>
       <h1>Atrapa la letra</h1>
+      <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" />
+      {!searching && <>
       <div className="chips">
         {GENRES.map((g) => (
           <button key={g} className={g === genre ? 'chip on' : 'chip'} aria-pressed={g === genre} onClick={() => setGenre(g)}>{g}</button>
@@ -46,7 +56,10 @@ export default function App() {
         <b>¿Te la sabes?</b>
         <button className="primary" onClick={random}>▶ Al azar</button>
       </div>
-      <h2>{genre}</h2>
+      </>}
+      <h2>{searching ? `Resultados (${shown.length})` : genre}</h2>
+      {searching && shown.length === 0 && <p className="hint">No está en el menú. Búscala en YouTube Music, copia el enlace y pégalo abajo.</p>}
+      {searching && <a className="button" href={'https://music.youtube.com/search?q=' + encodeURIComponent(query)} target="_blank" rel="noreferrer">Buscar en YouTube Music ↗</a>}
       <div className="grid">
         {shown.map((s) => (
           <button key={s.id} className="card" onClick={() => setId(s.id)}>
