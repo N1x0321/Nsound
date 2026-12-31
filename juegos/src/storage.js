@@ -55,3 +55,20 @@ export function saveArt(on) {
     localStorage.setItem(ART, on ? 'si' : 'no');
   } catch { /* sin almacenamiento */ }
 }
+
+// «Escribe la letra»: con el teclado propio o con el del juego
+const KEYS = 'atrapa.teclado';
+
+export function loadOwnKeys() {
+  try {
+    return localStorage.getItem(KEYS) !== 'juego';
+  } catch {
+    return true;
+  }
+}
+
+export function saveOwnKeys(own) {
+  try {
+    localStorage.setItem(KEYS, own ? 'mio' : 'juego');
+  } catch { /* sin almacenamiento */ }
+}

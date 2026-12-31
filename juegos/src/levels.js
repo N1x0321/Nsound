@@ -3,7 +3,7 @@ export const LEVELS = {
   facil: {
     label: 'Fácil',
     letra: { options: 2, lead: 6, help: '2 palabras y más tiempo' },
-    escribir: { lead: 6, extra: 3, pace: 0.8, min: 3, max: 8, lives: 5, spare: 6, given: (i) => i % 2 === 0, help: 'Letras de pista y menos teclas' },
+    escribir: { lead: 6, extra: 3, pace: 0.8, min: 3, max: 8, lives: 5, spare: 6, given: (i) => i % 2 === 0, help: 'Letras de pista y más tiempo' },
     ritmo: { lanes: 3, gap: 0.65, window: 0.3, perfect: 0.13, ahead: 2.4, chords: 0, help: '3 carriles · pocas notas y alguna larga' },
   },
   medio: {
