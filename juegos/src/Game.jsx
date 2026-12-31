@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
-import { buildQuestions, points } from './game.js';
-import { saveScore } from './storage.js';
+import { buildQuestions, offsetFromTap, points } from './game.js';
+import { loadOffset, saveOffset, saveScore } from './storage.js';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
 
@@ -14,7 +14,8 @@ export default function Game({ id, song, onExit }) {
   const [playing, setPlaying] = useState(false);
   const [finished, setFinished] = useState(false);
   const [now, setNow] = useState(0);
-  const [offset, setOffset] = useState(0); // + si la letra llega antes de tiempo
+  const [offset, setOffset] = useState(() => loadOffset(id)); // + si la letra llega antes de tiempo
+  const [syncing, setSyncing] = useState(false);
   const [play, setPlay] = useState(EMPTY);
   const [error, setError] = useState('');
   const request = useRef(0);
@@ -109,6 +110,24 @@ export default function Game({ id, song, onExit }) {
     });
   };
 
+  const adjust = (seconds) => {
+    const next = Math.round(seconds * 10) / 10;
+    setOffset(next);
+    saveOffset(id, next);
+  };
+
+  const firstLine = lines.find((l) => l.text && l.text !== '♪');
+  const startSync = () => {
+    setSyncing(true);
+    restart();
+  };
+  const tapSync = () => {
+    adjust(offsetFromTap(firstLine, player.current.time()));
+    setPlay(EMPTY);
+    last.current = -1;
+    setSyncing(false);
+  };
+
   const restart = () => {
     setPlay(EMPTY);
     setFinished(false);
@@ -142,7 +161,7 @@ export default function Game({ id, song, onExit }) {
         </form>
       )}
 
-      {!error && status === 'ok' && over && (
+      {!error && status === 'ok' && over && !syncing && (
         <section className="result">
           <h2>{play.score} puntos</h2>
           <p>{play.hits} de {questions.length} palabras · récord {best}</p>
@@ -151,7 +170,18 @@ export default function Game({ id, song, onExit }) {
         </section>
       )}
 
-      {!error && status === 'ok' && !over && (
+      {!error && status === 'ok' && syncing && (
+        <section className="result">
+          <p className="hint">Toca el botón justo cuando oigas cantar:</p>
+          <p className="question">{firstLine.text}</p>
+          {playing
+            ? <button className="primary tap" onClick={tapSync}>¡Ahora!</button>
+            : <button className="primary" onClick={() => player.current.play()}>Poner la canción</button>}
+          <button onClick={() => setSyncing(false)}>Cancelar</button>
+        </section>
+      )}
+
+      {!error && status === 'ok' && !over && !syncing && (
         <>
           {!playing && <button className="primary" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
           <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
@@ -178,10 +208,11 @@ export default function Game({ id, song, onExit }) {
           ) : (
             <p className="question waiting">Atento a la siguiente…</p>
           )}
+          <button onClick={startSync}>⏱ Probar y sincronizar</button>
           <div className="sync">
-            <span>¿Letra desajustada?</span>
-            <button onClick={() => setOffset((o) => o - 0.5)}>Va tarde</button>
-            <button onClick={() => setOffset((o) => o + 0.5)}>Va pronto</button>
+            <span>Ajuste fino</span>
+            <button onClick={() => adjust(offset - 0.5)}>Va tarde</button>
+            <button onClick={() => adjust(offset + 0.5)}>Va pronto</button>
             <span>{offset > 0 ? '+' : ''}{offset} s</span>
           </div>
         </>

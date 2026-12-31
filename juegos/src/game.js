@@ -62,3 +62,10 @@ export function points(question, answeredAt, streak) {
   const multiplier = Math.min(4, 1 + Math.floor(streak / 3));
   return { total: base * multiplier, early, multiplier };
 }
+
+const REACTION = 0.25; // lo que se tarda en tocar desde que se oye
+
+/** Ajuste a partir de un toque: `tappedAt` es el segundo del vídeo en el que se oyó empezar `line`. */
+export function offsetFromTap(line, tappedAt) {
+  return Math.round((tappedAt - REACTION - line.time) * 10) / 10;
+}
