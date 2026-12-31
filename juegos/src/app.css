@@ -132,10 +132,9 @@ button.ok { background: #1f6b3a; } button.bad { background: #6b1f2a; }
 .eq i:nth-child(3) { animation-delay: -.5s; }
 @keyframes eq { to { height: 11px; } }
 .rank { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.rank img { filter: drop-shadow(0 0 22px rgba(29,99,255,.7)); }
 .rank b { font-size: 20px; letter-spacing: .08em; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .live .eq i { animation: none; } }
-@media (max-height: 700px) { .result .rank img { width: 64px; height: 64px; } .result { gap: 6px; } }
+@media (max-height: 700px) { .result { gap: 6px; } }
 h1 { font-size: 17px; white-space: nowrap; }
 .segment button { font-size: 13px; white-space: nowrap; }
 @media (max-width: 370px) { .menu a.button.small { padding: 8px 10px; font-size: 12px; } h1 { font-size: 15px; } }

@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
 import { recordKey } from '../src/levels.js';
-import { rank } from '../src/brand.js';
+import { rank, stars } from '../src/brand.js';
+import { loadRecent, saveScore } from '../src/storage.js';
 import { halve } from '../src/boost.js';
 import { ARTISTS, artistsIn, isColombian } from '../src/artists.js';
 import { boost, buildNotes, expire, start, tap } from '../src/rhythm.js';
@@ -155,4 +156,21 @@ test('pulso del fondo: salta al sonar una nota y se apaga en los silencios', () 
   assert.equal(beat(notes, 10).kick, 1);
   assert.ok(beat(notes, 10.5).kick < 0.1);
   assert.equal(beat(notes, 20).energy, 0);
+});
+
+test('estrellas: mismos cortes que el rango', () => {
+  assert.deepEqual([0, 0.29, 0.3, 0.6, 0.85, 1].map(stars), [0, 0, 1, 2, 3, 3]);
+});
+
+test('se guarda lo mejor de cada nivel: una partida peor no quita estrellas y los récords antiguos siguen', () => {
+  const store = { 'atrapa.recent': JSON.stringify([{ id: 'vieja', name: 'v', best: 900 }]) };
+  globalThis.localStorage = { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
+  saveScore('a', 'A', 500, 0.9);
+  saveScore('a', 'A', 700, 0.4);
+  saveScore('dificil:a', 'A', 100, 0.35);
+  saveScore('vieja', 'v', 300, 0.7);
+  const get = (id) => loadRecent().find((r) => r.id === id);
+  assert.deepEqual([get('a').best, get('a').ratio, get('dificil:a').ratio], [700, 0.9, 0.35]);
+  assert.deepEqual([get('vieja').best, get('vieja').ratio], [900, 0.7]);
+  delete globalThis.localStorage;
 });

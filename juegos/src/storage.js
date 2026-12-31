@@ -10,11 +10,14 @@ export function loadRecent() {
   }
 }
 
-export function saveScore(id, name, score) {
+/** Guarda lo mejor de cada canción, modo y nivel: puntos y parte acertada (0-1), de la que salen las estrellas. */
+export function saveScore(id, name, score, hit = 0) {
   const list = loadRecent();
-  const best = Math.max(score, list.find((r) => r.id === id)?.best ?? 0);
+  const before = list.find((r) => r.id === id);
+  const best = Math.max(score, before?.best ?? 0);
+  const ratio = Math.max(hit, before?.ratio ?? 0);
   try {
-    localStorage.setItem(KEY, JSON.stringify([{ id, name, best }, ...list.filter((r) => r.id !== id)].slice(0, 60)));
+    localStorage.setItem(KEY, JSON.stringify([{ id, name, best, ratio }, ...list.filter((r) => r.id !== id)].slice(0, 1500)));
   } catch { /* sin almacenamiento */ }
   return best;
 }
