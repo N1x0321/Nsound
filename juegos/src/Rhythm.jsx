@@ -94,7 +94,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
   if (over) {
     return (
       <section className="result">
-        <Rank ratio={notes.length ? state.hits / notes.length : 0} />
+        <Rank ratio={notes.length ? state.hits / notes.length : 0} level={level} />
         <h2>{state.score} puntos</h2>
         <p>{state.hits} de {notes.length} notas · racha máxima {state.best} · récord {best}</p>
         <button className="primary" onClick={onRestart}>Otra vez</button>

@@ -195,7 +195,7 @@ export default function Game({ id, song, mode, level, onExit }) {
 
       {!error && status === 'ok' && !rhythm && over && (
         <section className="result">
-          <Rank ratio={play.hits / questions.length} />
+          <Rank ratio={play.hits / questions.length} level={level} />
           <h2>{play.score} puntos</h2>
           <p>{play.hits} de {questions.length} palabras · récord {best}</p>
           <button className="primary" onClick={restart}>Otra vez</button>

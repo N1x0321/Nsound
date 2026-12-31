@@ -8,6 +8,7 @@ import { videoId } from './lyrics.js';
 import { fold, search } from './search.js';
 import { LEVELS, recordKey } from './levels.js';
 import Game from './Game.jsx';
+import Stars from './Stars.jsx';
 import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
@@ -57,8 +58,8 @@ export default function App() {
     setId(found);
   };
   const recent = loadRecent();
-  const best = Object.fromEntries(recent.map((r) => [r.id, r.best]));
-  const record = (songId) => best[recordKey(mode, level, songId)];
+  const saved = Object.fromEntries(recent.map((r) => [r.id, r]));
+  const record = (songId) => saved[recordKey(mode, level, songId)];
   // Buscar mira en todas las pestañas a la vez
   const searching = fold(query) !== '';
   const tabs = theme === HOUSE ? TABS : { [theme.tab]: songs.filter((s) => artistsIn(s.artist + ' ' + s.title).includes(theme)), ...TABS };
@@ -135,7 +136,7 @@ export default function App() {
             <img src={thumb(s.id)} alt="" loading="lazy" />
             <span className="info">
               <b>{s.title}</b>
-              <span>{s.artist}{record(s.id) > 0 && ` · ⭐ ${record(s.id)}`}</span>
+              <span className="line"><span>{s.artist}</span><Stars ratio={record(s.id)?.ratio ?? 0} level={level} />{record(s.id) && <em>{record(s.id).best}</em>}</span>
             </span>
           </button>
         ))}
