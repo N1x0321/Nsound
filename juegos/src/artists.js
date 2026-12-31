@@ -10,7 +10,7 @@ export const ARTISTS = [
     menu: { logo: [108, 106], banner: [402, 118], row: [700, 120], tabs: 72, lines: ['#7dff5a', '#3ddc84', '#3ddc84'], chips: ['#2f6b55'], modo: '-21.9% -7.4% -15.6% -4.4%', nivel: '-13.6% -9.1% -11.9% -7.3%', dado: '-21.2% -21.3% -21.2% -15.7%', chip: '-27.4% -12.1% -27.4% -9.1%' },
   },
   {
-    id: 'blessd', zapatillas: true, match: /\bblessd\b/i, name: 'Blessd', tab: 'Blessd 🪽', color: '#5cb8ff', color2: '#a56bff', road: '#050a1c', page: '#0c1124', extras: ['estrella', 'nota'], fuga: 0.12,
+    id: 'blessd', zapatillas: true, match: /\bblessd\b/i, name: 'Blessd', tab: 'Blessd 😇', color: '#5cb8ff', color2: '#a56bff', road: '#050a1c', page: '#0c1124', extras: ['estrella', 'nota'], fuga: 0.12,
     menu: { logo: [108, 110], banner: [464, 112], sub: 'Barrio & Colombia Hits 🇨🇴', row: [700, 125], tabs: 84, lines: ['#ffd23f', '#2f7bff', '#ff3b4e'], chips: ['#7a5cff', '#3d5a80'], modo: '-17.6% -6.5% -12.2% -5%', nivel: '-16.1% -9% -23.2% -6.8%', dado: '-24.7% -15.6% -21% -13.3%', chip: '-27.3% -6.9% -27.3% -7.9%' },
   },
   {

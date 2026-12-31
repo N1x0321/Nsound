@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
-import { loadArt, loadOwnKeys, saveOwnKeys } from './storage.js';
+import { loadArt, loadOwnKeys, loadRecent, saveOwnKeys } from './storage.js';
 import { useRoom, useScreen } from './useRoom.js';
 import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
@@ -15,6 +15,7 @@ import { skin } from './skin.js';
 import Wall from './Wall.jsx';
 import Speller from './Speller.jsx';
 import Pips from './Pips.jsx';
+import Cabin from './Cabin.jsx';
 import { COST, EVERY, fail } from './penalty.js';
 import { buildSpelling } from './write.js';
 import { CHARGE, halve } from './boost.js';
@@ -29,7 +30,7 @@ export default function Game({ id, song, mode, level, onExit }) {
   const [art] = useState(loadArt);
   const player = useRef(null);
   // Teclado propio al escribir. En un móvil en horizontal no quedaría sitio para el vídeo: ahí, el del juego
-  const { touch, wide } = useScreen();
+  const { touch, wide, big } = useScreen();
   const [mine, setMine] = useState(loadOwnKeys);
   const own = mine && !(touch && wide);
   const ink = useRef(null);
@@ -133,6 +134,11 @@ export default function Game({ id, song, mode, level, onExit }) {
   const [combo, setCombo] = useState(1);
   const over = finished || (status === 'ok' && at >= questions[questions.length - 1].close + 2);
 
+  // En pantallas anchas los marcadores van en grande a los lados del vídeo, en vez de en la cabecera
+  const best = useMemo(() => loadRecent().find((r) => r.id === recordKey(mode, level, id))?.best ?? 0, [mode, level, id, round]);
+  const cabin = big ? (data) => <Cabin theme={theme} track={track} mode={mode} level={level} best={best} touch={touch} onExit={onExit} {...data} /> : null;
+  const heat = rhythm ? combo : Math.min(4, 1 + Math.floor(play.streak / 3));
+
   // Una pregunta que se cierra sin respuesta corta la racha
   const last = useRef(-1);
   useEffect(() => {
@@ -189,10 +195,10 @@ export default function Game({ id, song, mode, level, onExit }) {
 
   return (
     <>
-    <Wall theme={theme} />
-    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}${writing ? ' writing' : ''}${room && !over ? (room.height < 326 ? ' typing tight' : ' typing') : ''} t-${theme.id}`} style={{ ...skin(theme), ...(room && { '--libre': `${room.height}px`, '--desde': `${room.top}px` }) }}>
+    <Wall theme={theme} near={big} />
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}${writing ? ' writing' : ''}${big ? ` cabin heat${Math.min(4, heat)}` : ''}${big && status === 'ok' && !error ? ' set' : ''}${big && writing && !own ? ' keyed' : ''}${room && !over ? (room.height < 326 ? ' typing tight' : ' typing') : ''} t-${theme.id}`} style={{ ...skin(theme), ...(room && { '--libre': `${room.height}px`, '--desde': `${room.top}px` }) }}>
       <div className="side">
-      <header>
+      {!big && <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
           <b><span className="eq" aria-hidden="true"><i /><i /><i /></span>{track.title || 'Cargando…'}</b>
@@ -205,10 +211,11 @@ export default function Game({ id, song, mode, level, onExit }) {
             {play.lost > 0 && <em key={play.fails} className="lost" role="status">−{play.lost}</em>}
           </span>
         )}
-      </header>
+      </header>}
       <div className="frame"><YouTubePlayer key={turn} ref={player} id={source.id} onReady={onReady} onState={onState} onError={onError} /></div>
       </div>
 
+      {(!rhythm || status !== 'ok' || error) && cabin?.(status !== 'ok' || error || over ? {} : { total: questions.length, hits: play.hits, score: play.score, lost: play.lost, streak: play.streak, step: 3, times: heat * (boosted ? 2 : 1), fails: play.fails, charge: play.charge / CHARGE.letra, boosted, onBoost: useBolt })}
       {error && <p className="error" role="alert">{error}</p>}
       {error && <button className="primary" onClick={onExit}>Elegir otra canción</button>}
       {!error && status === 'loading' && <p className="hint">{video ? 'Buscando la letra…' : turn > 1 ? 'Ese vídeo no está disponible. Probando otra versión…' : 'Cargando el vídeo…'}</p>}
@@ -232,7 +239,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       )}
 
       {!error && status === 'ok' && rhythm && (
-        <Rhythm key={round} theme={theme} onStreak={setCombo} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
+        <Rhythm key={round} cabin={cabin} theme={theme} onStreak={setCombo} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
@@ -246,7 +253,7 @@ export default function Game({ id, song, mode, level, onExit }) {
             <Backdrop theme={theme} lines={lines} player={player} playing={playing} boost={boosted} />
             {!question && <p className="now">{line || '♪'}</p>}
             {question ? (
-              <p className="question">
+              <p className={(question.before + question.after).length > 48 ? 'question long' : 'question'}>
                 {question.before}
                 <mark className={answered ? (answered.ok ? 'ok' : 'bad') : ''}>{answered ? question.answer : '_____'}</mark>
                 {question.after}

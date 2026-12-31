@@ -10,6 +10,11 @@ export const LANE_COLORS = ['#ff2d4b', '#1f9bff', '#2fe06a', '#ffb91f', '#b04dff
 /** Encaja el fondo en el hueco que haya sin deformarlo apenas. Lo que sobre o falte va por arriba, o por abajo si interesa el título. */
 export function fit(width, height, theme, fromTop = false) {
   const natural = width * ART;
+  if (height / natural < 0.62) { // hueco apaisado, bajo el vídeo: solo la carretera, desde donde nacen las notas
+    const top = theme.fuga + FAR * (HIT - theme.fuga) - 0.02;
+    const stretch = fromTop ? Math.min(1 - top, height / natural / 0.72) : 1 - top;
+    return { top, stretch, hit: (HIT - top) / stretch, vanish: (theme.fuga - top) / stretch };
+  }
   const stretch = height / (natural * Math.min(1.16, Math.max(0.84, height / natural)));
   const top = fromTop ? 0 : 1 - stretch;
   return { top, stretch, hit: (HIT - top) / stretch, vanish: (theme.fuga - top) / stretch };

@@ -12,6 +12,7 @@ import Game from './Game.jsx';
 import Stars from './Stars.jsx';
 import { stars } from './brand.js';
 import Wall from './Wall.jsx';
+import Label from './Label.jsx';
 import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
@@ -114,6 +115,8 @@ export default function App() {
     <>
     <Wall theme={theme} />
     <main className={`menu t-${theme.id}`} style={css}>
+      <div className="panel">
+      <div className="first">
       <div className="top">
         <img className="logo" src={arte(theme.id + '-logo')} alt="" style={{ width: px(look.logo[0]) }} />
         <div className="brand">
@@ -128,7 +131,7 @@ export default function App() {
           {theme !== HOUSE && <button className="back" onClick={() => enter(HOUSE)}>‹ Artistas</button>}
           <div className="banner">
             <img src={arte(theme.id + '-banner')} alt={theme === HOUSE ? 'Nsound Arcade' : 'Catálogo de ' + theme.name} style={{ width: px(look.banner[0]), aspectRatio: look.banner.join(' / ') }} />
-            {look.sub && <span style={{ top: look.subY }}>{look.sub}</span>}
+            {look.sub && <span style={{ top: look.subY }}><Label text={look.sub} /></span>}
           </div>
         </div>
       )}
@@ -147,6 +150,22 @@ export default function App() {
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar canción o artista" aria-label="Buscar canción o artista" enterKeyHint="search" />
         <button className="dice" onClick={random} aria-label="Canción al azar" />
       </div>
+      </div>
+      <div className="last">
+      <label className="switch">
+        <input type="checkbox" checked={art} onChange={(e) => { setArt(e.target.checked); saveArt(e.target.checked); }} />
+        Estilo de cada artista en el menú y la pista
+      </label>
+      <h2>Otra canción</h2>
+      <form onSubmit={start}>
+        <label htmlFor="link">Pega un enlace de YouTube o YouTube Music</label>
+        <input id="link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/…" inputMode="url" autoComplete="off" />
+        <button className="primary">Jugar</button>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+      </div>
+      </div>
+      <div className="songs">
       {art && theme === HOUSE && !searching && (
         <div className="sections" role="group" aria-label="Apartado">
           {[['canciones', 'Canciones'], ['artistas', 'Artistas']].map(([key, label]) => (
@@ -171,12 +190,12 @@ export default function App() {
       {!searching && !artists && (
         <div className="chips">
           {Object.keys(tabs).map((g, i) => (
-            <button key={g} className={g === tab ? 'chip on' : 'chip'} style={{ '--b': look.chips[i % look.chips.length] }} aria-pressed={g === tab} onClick={() => setGenre(g)}><span>{g}</span></button>
+            <button key={g} className={g === tab ? 'chip on' : 'chip'} style={{ '--b': look.chips[i % look.chips.length] }} aria-pressed={g === tab} onClick={() => setGenre(g)}><span><Label text={g} /></span></button>
           ))}
         </div>
       )}
       {searching && <h2>Resultados ({shown.length})</h2>}
-      {searching && shown.length === 0 && <p className="hint">No está en el menú. Búscala en YouTube Music, copia el enlace y pégalo abajo.</p>}
+      {searching && shown.length === 0 && <p className="hint">No está en el menú. Búscala en YouTube Music, copia el enlace y pégalo en «Otra canción».</p>}
       {searching && <a className="button" href={'https://music.youtube.com/search?q=' + encodeURIComponent(query)} target="_blank" rel="noreferrer">Buscar en YouTube Music ↗</a>}
       <div className="list">
         {!artists && shown.slice(0, rows).map((s) => (
@@ -190,17 +209,7 @@ export default function App() {
         ))}
         {!artists && shown.length > rows && <i ref={end} className="end" />}
       </div>
-      <label className="switch">
-        <input type="checkbox" checked={art} onChange={(e) => { setArt(e.target.checked); saveArt(e.target.checked); }} />
-        Estilo de cada artista en el menú y la pista
-      </label>
-      <h2>Otra canción</h2>
-      <form onSubmit={start}>
-        <label htmlFor="link">Pega un enlace de YouTube o YouTube Music</label>
-        <input id="link" value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://youtu.be/…" inputMode="url" autoComplete="off" />
-        <button className="primary">Jugar</button>
-      </form>
-      {error && <p className="error" role="alert">{error}</p>}
+      </div>
     </main>
     </>
   );

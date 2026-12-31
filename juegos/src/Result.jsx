@@ -51,17 +51,21 @@ export default function Result({ theme, level, record, name, score, ratio, facts
           <img key={i} src={arte('extra-' + theme.extras[i % theme.extras.length])} alt="" style={{ left: `${(i * 37 + 6) % 94}%`, width: 20 + ((i * 7) % 16), animationDelay: `${((i * 0.43) % 2.6).toFixed(2)}s`, animationDuration: `${(2.8 + ((i * 5) % 7) / 4).toFixed(2)}s` }} />
         ))}
       </div>
+      <div className="podium">
       <Stars ratio={ratio} level={level} big />
       <b className="rankname">{icon} {title}</b>
-      <p className="total" aria-label={`${score} puntos`}><b>{shown}</b> puntos{score > before && <em>¡Nuevo récord!</em>}</p>
+      <p className="total" aria-label={`${score} puntos`}><b>{shown.toLocaleString('es')}</b> puntos{score > before && <em>¡Nuevo récord!</em>}</p>
+      </div>
+      <div className="sheet">
       <dl>
-        {[...facts, ['Récord', Math.max(before, score)]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+        {[...facts, ['Récord', Math.max(before, score).toLocaleString('es')]].map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
       <div className="actions">
         <button className="again" onClick={onRestart}><span>Otra vez</span></button>
         <button className="other" onClick={onExit}>Otra canción</button>
       </div>
       <a className="listen" href="https://n1x0321.github.io/Nsound/">Escuchar en Nsound ↗</a>
+      </div>
     </section>
   );
 }
