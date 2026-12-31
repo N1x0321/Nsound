@@ -26,6 +26,7 @@ export default forwardRef(function YouTubePlayer({ id, onReady, onState, onError
 
   useImperativeHandle(ref, () => ({
     time: () => player.current?.getCurrentTime?.() ?? 0,
+    duration: () => player.current?.getDuration?.() ?? 0,
     play: () => player.current?.playVideo?.(),
     pause: () => player.current?.pauseVideo?.(),
     restart: () => {
@@ -44,7 +45,8 @@ export default forwardRef(function YouTubePlayer({ id, onReady, onState, onError
         width: '100%',
         height: '100%',
         videoId: id,
-        playerVars: { playsinline: 1, rel: 0, origin: window.location.origin },
+        // Sin barra de avance ni teclado: rebobinar permitiría oír la palabra y contestar
+        playerVars: { controls: 0, disablekb: 1, playsinline: 1, rel: 0, origin: window.location.origin },
         events: {
           onReady: (e) => handlers.current.onReady({ ...e.target.getVideoData(), duration: e.target.getDuration() }),
           onStateChange: (e) => handlers.current.onState(e.data),

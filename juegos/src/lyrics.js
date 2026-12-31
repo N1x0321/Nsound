@@ -22,17 +22,23 @@ export function lineIndexAt(lines, position) {
   return index;
 }
 
-/** Mejor letra sincronizada de una respuesta de LRCLIB: la de duración más parecida. */
+export const MAX_DIFF = 2; // segundos: con más diferencia es otra versión y la letra iría desajustada
+
+/** Letra sincronizada de LRCLIB cuya duración coincide con la del vídeo. */
 export function pickSynced(results, durationSec) {
-  if (!Array.isArray(results)) return null;
+  const entry = pickEntry(results, durationSec);
+  return entry ? parseLrc(entry.syncedLyrics) : null;
+}
+
+export function pickEntry(results, durationSec) {
+  if (!Array.isArray(results) || !(durationSec > 0)) return null;
   let best = null;
-  let bestDiff = Infinity;
+  let bestDiff = MAX_DIFF;
   for (const e of results) {
-    const lines = parseLrc(e?.syncedLyrics);
-    if (!lines.length) continue;
-    const diff = durationSec > 0 && e.duration > 0 ? Math.abs(e.duration - durationSec) : 30;
-    if (diff < bestDiff) {
-      best = lines;
+    if (!parseLrc(e?.syncedLyrics).length) continue;
+    const diff = Math.abs(e.duration - durationSec);
+    if (diff <= bestDiff) {
+      best = e;
       bestDiff = diff;
     }
   }

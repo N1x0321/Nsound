@@ -46,6 +46,7 @@ for (const [genre, query] of [['Reggaetón', 'hot reggaeton'], ['Latino', 'éxit
 }
 
 // Si YouTube Music falla o cambia, se deja la última lista buena
-if (songs.length < 30) throw new Error(`Solo ${songs.length} canciones: no se guarda`);
+const genres = new Set(songs.map((s) => s.genre)).size;
+if (genres < 5) throw new Error(`Solo ${songs.length} canciones de ${genres} listas: no se guarda`);
 writeFileSync(new URL('../src/ytmusic.json', import.meta.url), '[\n' + songs.map((s) => '  ' + JSON.stringify(s)).join(',\n') + '\n]\n');
 console.log('total', songs.length);
