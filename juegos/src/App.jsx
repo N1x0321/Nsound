@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import tested from './songs.json';
+import catalogo from './catalogo.json';
 import ytmusic from './ytmusic.json';
 import { ARTISTS, NSOUND as HOUSE, artistsIn, isColombian } from './artists.js';
 import { arte } from './Track.jsx';
@@ -14,15 +15,20 @@ import Wall from './Wall.jsx';
 import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
-// Primero las comprobadas (letra a tiempo); después las listas de YouTube Music, sin filtrar
-const songs = [...tested, ...ytmusic.filter((y) => !tested.some((s) => s.id === y.id))];
+// Primero las comprobadas (letra a tiempo): las sueltas y el catálogo de los artistas con estilo propio.
+// Después, las listas de YouTube Music, sin filtrar y sin repetir las de arriba
+const checked = [...tested, ...catalogo];
+const plain = (s) => fold(s.title.replace(/\s*[([].*?[)\]]/g, '')) + '|' + (artistsIn(s.artist)[0]?.id ?? fold(s.artist));
+const known = new Set(checked.flatMap((s) => [s.id, plain(s)]));
+const songs = [...checked, ...ytmusic.filter((y) => !known.has(y.id) && !known.has(plain(y)))];
 // Una canción puede estar en varias pestañas
 const TABS = {
   'Colombia 🇨🇴': songs.filter((s) => isColombian(s.artist)),
   Probadas: tested.filter((s) => !isColombian(s.artist)),
   ...Object.fromEntries([...new Set(ytmusic.map((s) => s.genre))].map((g) => [g, songs.filter((s) => s.genre === g)])),
 };
-const songsOf = (artist) => songs.filter((s) => artistsIn(s.artist + ' ' + s.title).includes(artist));
+const OF = new Map(ARTISTS.map((a) => [a, songs.filter((s) => a.match.test(s.artist + ' ' + s.title))]));
+const PAGE = 40; // filas que se añaden cada vez al bajar por la lista
 /** Carga las imágenes del menú de un artista antes de entrar en él, para que no aparezca a medias. Como mucho espera un segundo. */
 function preload({ id, menu }) {
   const names = ['menu-' + id, id + '-banner', id + '-logo', ...PIECES.map((p) => `${menu.art ?? id}-${p}`)];
@@ -42,6 +48,8 @@ export default function App() {
   const [catalog, setCatalog] = useState(loadCatalog);
   const [section, setSection] = useState('canciones'); // o 'artistas'
   const [opening, setOpening] = useState(null);
+  const [rows, setRows] = useState(PAGE);
+  const end = useRef(null);
   const [genre, setGenre] = useState(null); // null: la primera pestaña
   const [link, setLink] = useState('');
   const [error, setError] = useState('');
@@ -51,6 +59,15 @@ export default function App() {
   const [art, setArt] = useState(loadArt);
 
   const theme = (art && ARTISTS.find((a) => a.id === catalog)) || HOUSE;
+
+  // Al llegar al final de la lista se añaden más filas; al cambiar de lista se empieza de nuevo
+  useEffect(() => setRows(PAGE), [catalog, section, genre, query]);
+  useEffect(() => {
+    if (!end.current) return undefined;
+    const watch = new IntersectionObserver(([e]) => e.isIntersecting && setRows((n) => n + PAGE), { rootMargin: '600px' });
+    watch.observe(end.current);
+    return () => watch.disconnect();
+  });
 
   if (id) return <Game key={id} id={id} mode={mode} level={level} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
@@ -67,7 +84,7 @@ export default function App() {
   const record = (songId) => saved[recordKey(mode, level, songId)];
   // Buscar mira en todas las pestañas a la vez
   const searching = fold(query) !== '';
-  const tabs = theme === HOUSE ? TABS : { [theme.tab]: songsOf(theme), ...TABS };
+  const tabs = theme === HOUSE ? TABS : { [theme.tab]: OF.get(theme), ...TABS };
   const tab = tabs[genre] ? genre : Object.keys(tabs)[0];
   const shown = searching ? search(songs, query) : tabs[tab];
   const enter = async (next) => {
@@ -140,7 +157,7 @@ export default function App() {
       {artists && (
         <div className="artists">
           {ARTISTS.map((a) => {
-            const own = songsOf(a);
+            const own = OF.get(a);
             const won = own.reduce((sum, s) => sum + stars(record(s.id)?.ratio ?? 0), 0);
             return (
               <button key={a.id} className={opening === a.id ? 'artist opening' : 'artist'} style={{ '--c': a.color, '--c2': a.color2 }} onClick={() => enter(a)} aria-label={`${a.name}: ${own.length} canciones, ${won} de ${own.length * 3} estrellas`}>
@@ -162,7 +179,7 @@ export default function App() {
       {searching && shown.length === 0 && <p className="hint">No está en el menú. Búscala en YouTube Music, copia el enlace y pégalo abajo.</p>}
       {searching && <a className="button" href={'https://music.youtube.com/search?q=' + encodeURIComponent(query)} target="_blank" rel="noreferrer">Buscar en YouTube Music ↗</a>}
       <div className="list">
-        {!artists && shown.map((s) => (
+        {!artists && shown.slice(0, rows).map((s) => (
           <button key={s.id} className="card" onClick={() => setId(s.id)}>
             <img src={thumb(s.id)} alt="" loading="lazy" />
             <span className="info">
@@ -171,6 +188,7 @@ export default function App() {
             </span>
           </button>
         ))}
+        {!artists && shown.length > rows && <i ref={end} className="end" />}
       </div>
       <label className="switch">
         <input type="checkbox" checked={art} onChange={(e) => { setArt(e.target.checked); saveArt(e.target.checked); }} />
