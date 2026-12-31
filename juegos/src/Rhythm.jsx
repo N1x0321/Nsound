@@ -44,8 +44,7 @@ export default function Rhythm({ id, art, level, name, player, lines, playing, f
   }, [playing, notes]);
 
   const artists = art ? artistsIn(name) : [];
-  const sneakers = artists.some((a) => a.sneakers);
-  const flowers = artists.some((a) => a.doodles?.includes('girasol'));
+  const note = artists[0]?.note ?? ''; // la forma de las notas es la del primer artista
   const over = finished || (notes.length > 0 && now > notes[notes.length - 1].time + 2);
 
   // La canción se calla al fallar y vuelve al acertar; al parar o terminar, siempre suena
@@ -100,7 +99,7 @@ export default function Rhythm({ id, art, level, name, player, lines, playing, f
         <span role="status">{state.muted ? '🔇 ' : ''}{state.last}</span>
         <span className={state.streak >= 10 ? 'hot' : ''}>{state.streak >= 10 ? '⚡ ' : ''}Racha {state.streak}</span>
       </div>
-      <div className={`board${state.muted ? ' muted' : ''}${now < state.boostUntil ? ' boosted' : ''}${sneakers ? ' sneakers' : ''}${flowers ? ' flowers' : ''}`} style={{ '--lane': `${width}%` }}>
+      <div className={`board${state.muted ? ' muted' : ''}${now < state.boostUntil ? ' boosted' : ''}${note ? ' ' + note : ''}`} style={{ '--lane': `${width}%` }}>
         <Emblems artists={artists} />
         <div className="hitline" style={{ top: `${LINE * 100}%` }} />
         {notes.map((n, i) => (n.time - now > ahead || n.time - now < -0.4 || state.results[i] ? null : (
