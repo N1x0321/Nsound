@@ -18,3 +18,20 @@ export function saveScore(id, name, score) {
   } catch { /* sin almacenamiento */ }
   return best;
 }
+
+// Ajuste de letra de cada canción
+const SYNC = 'atrapa.sync.';
+
+export function loadOffset(id) {
+  try {
+    return Number(localStorage.getItem(SYNC + id)) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+export function saveOffset(id, seconds) {
+  try {
+    localStorage.setItem(SYNC + id, String(seconds));
+  } catch { /* sin almacenamiento */ }
+}

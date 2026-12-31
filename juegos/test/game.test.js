@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildQuestions, points, LEAD } from '../src/game.js';
+import { buildQuestions, offsetFromTap, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
 const LRC = ['[00:05.00] caminando bajo la lluvia', '[00:09.00] buscando tu mirada', '[00:13.00] la noche trae silencio',
@@ -43,4 +43,9 @@ test('enlaces y títulos de YouTube', () => {
   assert.equal(videoId(''), null);
   assert.deepEqual(guessTrack('Artista - Canción (Official Video)', 'x'), { artist: 'Artista', title: 'Canción' });
   assert.deepEqual(guessTrack('Canción', 'Artista - Topic'), { artist: 'Artista', title: 'Canción' });
+});
+
+test('sincronizar con un toque: intro más larga o más corta que la de la letra', () => {
+  assert.equal(offsetFromTap({ time: 5 }, 12.25), 7);
+  assert.equal(offsetFromTap({ time: 20 }, 14.25), -6);
 });
