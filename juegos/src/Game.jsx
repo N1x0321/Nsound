@@ -8,7 +8,8 @@ import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
 import Bolt from './Bolt.jsx';
-import Stage from './Stage.jsx';
+import Scene from './Scene.jsx';
+import { themeFor } from './artists.js';
 import { CHARGE, halve } from './boost.js';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
@@ -96,6 +97,8 @@ export default function Game({ id, song, mode, level, onExit }) {
   const answered = question ? play.done[index] : undefined;
   const line = lines[lineIndexAt(lines, at)]?.text;
   const name = [track.artist, track.title].filter(Boolean).join(' · ');
+  const theme = themeFor(name, art);
+  const [combo, setCombo] = useState(0);
   const over = finished || (status === 'ok' && at >= questions[questions.length - 1].close + 2);
 
   // Una pregunta que se cierra sin respuesta corta la racha
@@ -155,14 +158,14 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
-    <main className={playing ? 'playing live' : 'playing'}>
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''}`} style={{ '--c': theme.color, '--c2': theme.color2 }}>
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
           <b><span className="eq" aria-hidden="true"><i /><i /><i /></span>{track.title || 'Cargando…'}</b>
           <span>{track.artist}</span>
         </p>
-        {rhythm ? <span className="hud">{LEVELS[level].label}</span> : (
+        {rhythm ? <span className="hud"><span className="pill">{LEVELS[level].label}</span><span className="streak">Combo ×{combo}</span></span> : (
           <span className="hud">
             <b className="score" aria-label="Puntos">{play.score}</b>
             <span className={play.streak >= 3 ? 'streak hot' : 'streak'}>{play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
@@ -187,7 +190,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       )}
 
       {!error && status === 'ok' && rhythm && (
-        <Rhythm key={round} art={art} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
+        <Rhythm key={round} theme={theme} onStreak={setCombo} level={level} id={id} name={name} player={player} lines={lines} playing={playing} finished={finished} onRestart={restart} onExit={onExit} />
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
@@ -204,7 +207,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       {!error && status === 'ok' && !rhythm && !over && (
         <>
           <div className="stage">
-            {art && <Stage name={name} hits={play.hits} boost={boosted} compact />}
+            {art && theme.id !== 'nsound' && <Scene theme={theme} compact />}
             <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
             <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
             {question ? (

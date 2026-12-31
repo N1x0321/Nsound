@@ -7,7 +7,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 const SIDE = Math.PI / 2; // de perfil
 
 /** Zapatilla en 3D: se balancea, salta con cada acierto y da vueltas con el rayo. */
-export default function Shoe3D({ model, color, hits, boost }) {
+export default function Shoe3D({ model, color, hits, boost, flip = false }) {
   const box = useRef(null);
   const live = useRef({ hits, boost });
   live.current = { hits, boost };
@@ -83,7 +83,8 @@ export default function Shoe3D({ model, color, hits, boost }) {
       jump = Math.max(0, jump - dt * 4);
       spin = live.current.boost ? spin + dt * 5 : 0;
       const t = now / 1000;
-      shoe.rotation.set(0, SIDE + (still ? -0.35 : Math.sin(t * 0.8) * 0.65) + spin, still ? 0 : -jump * 0.12);
+      const turn = flip ? -1 : 1;
+      shoe.rotation.set(0, turn * (SIDE + (still ? -0.3 : Math.sin(t * 0.8) * 0.4 - 0.2) + spin), still ? 0 : -jump * 0.12);
       shoe.position.y = still ? 0 : Math.sin(t * 1.6) * 0.025 + jump * 0.07;
       shoe.scale.setScalar(1 + jump * 0.1);
       renderer.render(scene, camera);
@@ -108,8 +109,8 @@ export default function Shoe3D({ model, color, hits, boost }) {
       renderer.forceContextLoss();
       renderer.domElement.remove();
     };
-  }, [model, color]);
+  }, [model, color, flip]);
 
-  if (failed) return <img className="shoe" src={`./artistas/${model}.png`} alt="" />;
+  if (failed) return <img className={flip ? 'flip' : ''} src={`./artistas/${model}.png`} alt="" />;
   return <div className="shoe3d" ref={box} />;
 }

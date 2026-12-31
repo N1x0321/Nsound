@@ -1,3 +1,4 @@
+import { beat, laneX, project } from '../src/track.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
@@ -126,4 +127,18 @@ test('artistas con emblema, también en colaboraciones', () => {
   assert.deepEqual(artistsIn('Feid · LUNA').map((a) => a.id), ['feid']);
   assert.deepEqual(artistsIn('Bad Bunny · X (con J Balvin)').map((a) => a.id), ['j-balvin']);
   assert.deepEqual(artistsIn('Shakira · Dai Dai'), []);
+});
+
+test('pista en perspectiva: en la línea de toque la nota está en su carril y al fondo es pequeña y centrada', () => {
+  const hit = project(laneX(0, 4), 0, 84, 14);
+  assert.deepEqual([hit.x, hit.y, hit.scale], [10.5, 84, 1]);
+  const far = project(laneX(0, 4), 1, 84, 14);
+  assert.ok(far.scale < 0.4 && far.x > 30 && far.y < 40);
+});
+
+test('pulso del fondo: salta al sonar una nota y se apaga en los silencios', () => {
+  const notes = [{ time: 10, lane: 0 }];
+  assert.equal(beat(notes, 10).kick, 1);
+  assert.ok(beat(notes, 10.5).kick < 0.1);
+  assert.equal(beat(notes, 20).energy, 0);
 });
