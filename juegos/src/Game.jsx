@@ -8,8 +8,7 @@ import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
 import Rank from './Rank.jsx';
 import Bolt from './Bolt.jsx';
-import Emblems from './Emblems.jsx';
-import { artistsIn } from './artists.js';
+import Stage from './Stage.jsx';
 import { CHARGE, halve } from './boost.js';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
@@ -205,7 +204,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       {!error && status === 'ok' && !rhythm && !over && (
         <>
           <div className="stage">
-            <Emblems artists={art ? artistsIn(name) : []} />
+            {art && <Stage name={name} hits={play.hits} boost={boosted} compact />}
             <Bolt fill={play.charge / CHARGE.letra} active={boosted} onUse={useBolt} />
             <p className="now">{question && at >= question.time ? '♪ Sonando' : line || '♪'}</p>
             {question ? (

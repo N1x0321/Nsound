@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { boost, buildNotes, expire, start, tap } from './rhythm.js';
 import { CHARGE } from './boost.js';
 import Bolt from './Bolt.jsx';
-import Emblems from './Emblems.jsx';
+import Stage from './Stage.jsx';
 import { artistsIn } from './artists.js';
 import { saveScore } from './storage.js';
 import useKeys from './useKeys.js';
@@ -100,7 +100,7 @@ export default function Rhythm({ id, art, level, name, player, lines, playing, f
         <span className={state.streak >= 10 ? 'hot' : ''}>{state.streak >= 10 ? '⚡ ' : ''}Racha {state.streak}</span>
       </div>
       <div className={`board${state.muted ? ' muted' : ''}${now < state.boostUntil ? ' boosted' : ''}${note ? ' ' + note : ''}`} style={{ '--lane': `${width}%` }}>
-        <Emblems artists={artists} />
+        {art && <Stage name={name} hits={state.hits} boost={now < state.boostUntil} />}
         <div className="hitline" style={{ top: `${LINE * 100}%` }} />
         {notes.map((n, i) => (n.time - now > ahead || n.time - now < -0.4 || state.results[i] ? null : (
           <i key={i} className={`note lane${n.lane}`} style={{ left: `${n.lane * width}%`, top: `${(LINE - ((n.time - now) / ahead) * LINE) * 100}%` }} />
