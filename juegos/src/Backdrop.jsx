@@ -4,7 +4,6 @@ import { buildNotes } from './rhythm.js';
 import { beat } from './track.js';
 import useClock from './useClock.js';
 
-const COLORS = ['#ff2d4b', '#1f9bff', '#2fe06a', '#ffb91f'];
 const REST = { kick: 0, since: 9, side: 1, energy: 0.25 };
 
 /** El escenario del artista, latiendo con la canción, detrás de la letra. */
@@ -18,5 +17,5 @@ export default memo(function Backdrop({ theme, lines, player, playing, boost }) 
     const song = read();
     return { ...rest, song, pulse: rest.playing ? beat(list, song) : REST };
   }, [read]);
-  return <div className="backdrop"><Track theme={theme} lanes={0} colors={COLORS} live={live} /></div>;
+  return <div className="backdrop"><Track theme={theme} lanes={0} live={live} /></div>;
 });

@@ -4,7 +4,8 @@ export const HIT = 0.86; // altura de la línea de toque dentro del fondo
 const ART = 1004 / 1080; // alto del fondo respecto a su ancho
 
 /** Centro de cada carril en la línea de toque (0-1 del ancho). Con cuatro, queda el hueco del boost en medio. */
-export const laneX = (lane, lanes) => (lanes === 3 ? [0.18, 0.5, 0.82] : [0.132, 0.311, 0.689, 0.868])[lane];
+export const laneX = (lane, lanes) => ({ 3: [0.18, 0.5, 0.82], 4: [0.132, 0.311, 0.689, 0.868], 5: [0.1, 0.3, 0.5, 0.7, 0.9] })[lanes]?.[lane];
+export const LANE_COLORS = ['#ff2d4b', '#1f9bff', '#2fe06a', '#ffb91f', '#b04dff'];
 
 /** Encaja el fondo en el hueco que haya sin deformarlo apenas. Lo que sobre o falte va por arriba, o por abajo si interesa el título. */
 export function fit(width, height, theme, fromTop = false) {

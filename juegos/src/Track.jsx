@@ -1,9 +1,9 @@
 import { memo, useEffect, useRef } from 'react';
-import { FAR, fit, laneX } from './track.js';
+import { FAR, LANE_COLORS, fit, laneX } from './track.js';
 
 // Dirección completa: dentro de una variable de CSS, una relativa se buscaría junto a la hoja de estilos
 export const arte = (name) => new URL(`./arte/${name}.webp`, document.baseURI).href;
-const TRAILS = 20;
+const TRAILS = 28;
 
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 uv; void main() { uv = vec2(p.x * .5 + .5, .5 - p.y * .5); gl_Position = vec4(p, 0., 1.); }`;
@@ -14,7 +14,7 @@ const FRAGMENT = `#version 300 es
 precision highp float;
 in vec2 uv; out vec4 o;
 uniform sampler2D art; uniform vec2 size; uniform float top, stretch, hit, vanish, time, song, kick, since, side, energy, boost, muted, pace, play;
-uniform vec3 c, c2, road; uniform int lanes; uniform vec4 laneX, flash; uniform vec3 lane[4]; uniform vec2 trail[${TRAILS}]; uniform int trails; uniform float sneakers;
+uniform vec3 c, c2, road; uniform int lanes; uniform float laneX[5], flash[5]; uniform vec3 lane[5]; uniform vec4 trail[${TRAILS}]; uniform int trails; uniform float sneakers;
 const float FAR = ${FAR};
 float spot(vec2 p, vec2 at, vec2 r) { return 1. - smoothstep(.55, 1., length((p - at) / r)); }
 vec2 move(vec2 p) {
@@ -57,22 +57,31 @@ void main() {
     float near = clamp(s, 0., 1.1);
     vec3 ground = road * (.8 + .5 * near) + halo * .1 + c * (.02 + kick * .05);
     for (int i = 0; i < lanes; i++) {
-      float half_ = lanes == 3 ? .125 : .072;
+      float half_ = lanes == 3 ? .125 : lanes == 5 ? .08 : .072;
       float m = 1. - smoothstep(half_ - px, half_ + px * 2., abs(X - laneX[i]));
       ground = mix(ground, lane[i], m * (.1 + .3 * near * near + flash[i] * .55 * smoothstep(1.2, 0., d * 2.)));
       ground += lane[i] * flash[i] * m * .25;
     }
     float gd = (d + song / pace) * 7., gw = fwidth(gd);
     float grid = 1. - smoothstep(gw * .6, gw * 1.6, abs(fract(gd) - .5) * 1.);
-    float gx = lanes == 3 ? min(abs(X - .34), abs(X - .66)) : min(min(abs(X - .221), abs(X - .779)), min(min(abs(X - .4), abs(X - .6)), abs(X - .5)));
+    float gx = lanes == 3 ? min(abs(X - .34), abs(X - .66)) : lanes == 5 ? min(min(abs(X - .2), abs(X - .4)), min(abs(X - .6), abs(X - .8))) : min(min(abs(X - .221), abs(X - .779)), min(min(abs(X - .4), abs(X - .6)), abs(X - .5)));
     grid = max(grid * step(gw, .5), 1. - smoothstep(px * .5, px * 1.5, gx));
     ground += mix(vec3(.55, .65, .85), c, .4) * grid * (.16 + .22 * near + kick * .15);
     for (int i = 0; i < trails; i++) {
-      int l = int(trail[i].x); float t = (d - trail[i].y) / .2;
-      if (t < 0. || t > 1. || d > 1.02) continue;
+      int l = int(trail[i].x); float from = trail[i].y, len = trail[i].z, on = trail[i].w;
+      if (d < from || d > 1.02) continue;
+      if (d < from + len) { // nota larga: una barra hasta donde hay que soltar
+        float x = abs(X - laneX[l]), bar = 1. - smoothstep(.026, .03, x), rim = bar * smoothstep(.016, .026, x);
+        float flow = .5 + .5 * sin((d + song / pace) * 60. + time * on * 14.);
+        ground = mix(ground, lane[l] * (.75 + .3 * flow * on) + vec3(.25) * on, bar * .82);
+        ground += (lane[l] * .5 + .35) * rim * (.7 + .5 * on) + lane[l] * exp(-x / .05) * (.18 + .5 * on);
+        continue;
+      }
+      float t = (d - from - len) / .2;
+      if (t > 1.) continue;
       float w = mix(.03, .012, t), x = abs(X - laneX[l]);
       float core = 1. - smoothstep(w * .55, w, x), glow = exp(-x / w * 1.1);
-      float a = (1. - t); vec3 tone = sneakers > 1.5 ? mix(vec3(1., .85, .3), vec3(1., .3, .05), t) : lane[l];
+      float a = (1. - t) * (len > 0. ? .4 : 1.); vec3 tone = sneakers > 1.5 ? mix(vec3(1., .85, .3), vec3(1., .3, .05), t) : lane[l];
       if (sneakers > 1.5) core *= .75 + .25 * sin(t * 30. + time * 26. + x * 200.);
       ground = mix(ground, tone * 1.15 + core * .25, max(core * .85, glow * .35) * a);
     }
@@ -113,7 +122,7 @@ function setup(gl) {
 }
 
 /** live() da el estado del momento: { song, pulse, boost, muted, playing, flash, trails }. lanes = 0: solo el escenario. */
-function Track({ theme, lanes, pace = 2, colors, live }) {
+function Track({ theme, lanes, pace = 2, live }) {
   const canvas = useRef(null);
   const source = useRef(live);
   source.current = live;
@@ -143,8 +152,8 @@ function Track({ theme, lanes, pace = 2, colors, live }) {
       gl.uniform3fv(at('c'), rgb(theme.color));
       gl.uniform3fv(at('c2'), rgb(theme.color2));
       gl.uniform3fv(at('road'), rgb(theme.road));
-      gl.uniform3fv(at('lane'), colors.flatMap(rgb));
-      gl.uniform4fv(at('laneX'), [0, 1, 2, 3].map((l) => laneX(l, lanes) ?? 0));
+      gl.uniform3fv(at('lane'), LANE_COLORS.flatMap(rgb));
+      gl.uniform1fv(at('laneX'), LANE_COLORS.map((_, l) => laneX(l, lanes) ?? 0));
       gl.uniform1i(at('lanes'), lanes);
       gl.uniform1f(at('pace'), pace);
       gl.uniform1f(at('sneakers'), theme.id === 'ryan-castro' ? 2 : theme.zapatillas ? 1 : 0);
@@ -189,10 +198,10 @@ function Track({ theme, lanes, pace = 2, colors, live }) {
       f('time', calm ? 0 : now / 1000); f('song', s.song);
       f('kick', calm ? 0 : s.pulse.kick); f('since', calm ? 9 : s.pulse.since); f('side', s.pulse.side); f('energy', s.pulse.energy);
       f('boost', s.boost ? 1 : 0); f('muted', s.muted ? 1 : 0); f('play', s.playing ? 1 : 0);
-      gl.uniform4fv(at('flash'), s.flash ?? [0, 0, 0, 0]);
+      gl.uniform1fv(at('flash'), s.flash ?? [0, 0, 0, 0, 0]);
       const trails = (s.trails ?? []).slice(0, TRAILS);
       gl.uniform1i(at('trails'), trails.length);
-      if (trails.length) gl.uniform2fv(at('trail'), trails.flat());
+      if (trails.length) gl.uniform4fv(at('trail'), trails.flat());
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     frame = requestAnimationFrame(draw);
@@ -202,7 +211,7 @@ function Track({ theme, lanes, pace = 2, colors, live }) {
       image.onload = null;
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, [theme, lanes, pace, colors]);
+  }, [theme, lanes, pace]);
 
   return <canvas key={theme.id + lanes} ref={canvas} className="track3d" aria-hidden="true" />;
 }

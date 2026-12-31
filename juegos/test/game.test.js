@@ -7,7 +7,7 @@ import { rank, stars } from '../src/brand.js';
 import { loadRecent, saveScore } from '../src/storage.js';
 import { halve } from '../src/boost.js';
 import { ARTISTS, artistsIn, isColombian } from '../src/artists.js';
-import { boost, buildNotes, expire, start, tap } from '../src/rhythm.js';
+import { boost, buildNotes, expire, keep, release, start, tap } from '../src/rhythm.js';
 import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
@@ -66,7 +66,11 @@ test('buscador: sin tildes, por artista y título, sin repetir', () => {
 test('al ritmo: notas en orden y separadas', () => {
   const notes = buildNotes(parseLrc(LRC));
   assert.ok(notes.length > 10);
-  for (let i = 1; i < notes.length; i++) assert.ok(notes[i].time - notes[i - 1].time >= 0.31);
+  // o van a la vez en carriles distintos (doble) o separadas, también después de una larga
+  for (let i = 1; i < notes.length; i++) {
+    const [a, b] = [notes[i - 1], notes[i]];
+    assert.ok(a.time === b.time ? a.lane !== b.lane : b.time - a.time - (a.hold ?? 0) >= 0.31);
+  }
   assert.ok(notes.every((n) => n.lane >= 0 && n.lane < 4));
 });
 
@@ -91,7 +95,9 @@ test('niveles: opciones, tiempo, densidad de notas y margen', () => {
   }
   const [easy, mid, hard] = ['facil', 'medio', 'dificil'].map((l) => buildNotes(lines, l));
   assert.ok(easy.length < mid.length && mid.length < hard.length);
-  assert.ok(easy.every((n) => n.lane < 3));
+  assert.deepEqual([easy, mid, hard].map((list) => new Set(list.map((n) => n.lane)).size), [3, 4, 5]);
+  const doubles = (list) => list.filter((n, i) => n.time === list[i - 1]?.time).length;
+  assert.ok(doubles(easy) === 0 && doubles(mid) > 0 && doubles(hard) > doubles(mid));
   const one = [{ time: 1, lane: 0 }];
   assert.equal(tap(one, start(), 0, 1.25, 'facil').hits, 1);
   assert.equal(tap(one, start(), 0, 1.25, 'dificil').hits, 0);
@@ -173,4 +179,22 @@ test('se guarda lo mejor de cada nivel: una partida peor no quita estrellas y lo
   assert.deepEqual([get('a').best, get('a').ratio, get('dificil:a').ratio], [700, 0.9, 0.35]);
   assert.deepEqual([get('vieja').best, get('vieja').ratio], [900, 0.7]);
   delete globalThis.localStorage;
+});
+
+test('notas largas: suman mientras se mantienen, soltar antes no es fallo', () => {
+  const notes = [{ time: 1, lane: 0, hold: 2 }];
+  const held = tap(notes, start(), 0, 1);
+  assert.equal(held.score, 100);
+  assert.equal(keep(held, 2).score, 200);
+  const done = keep(keep(held, 2), 5);
+  assert.deepEqual([done.score, done.holds], [300, {}]);
+  const early = release(keep(held, 1.5), 0, 2);
+  assert.deepEqual([early.score, early.holds, early.muted, early.streak], [200, {}, false, 1]);
+  assert.equal(keep(early, 3).score, 200);
+  assert.equal(release(start(), 0, 1).score, 0);
+});
+
+test('la última sílaba de una frase con silencio detrás es larga', () => {
+  const notes = buildNotes([{ time: 1, text: 'uno dos' }, { time: 6, text: 'tres' }, { time: 7, text: 'cuatro cinco' }], 'facil');
+  assert.ok(notes.some((n) => n.hold > 1) && notes.every((n) => !n.hold || n.hold <= 1.8));
 });

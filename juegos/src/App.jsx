@@ -4,6 +4,7 @@ import ytmusic from './ytmusic.json';
 import logo from './logo.png';
 import { ARTISTS, NSOUND as HOUSE, artistsIn, isColombian } from './artists.js';
 import { arte } from './Track.jsx';
+import { PIECES, skin } from './skin.js';
 import { videoId } from './lyrics.js';
 import { fold, search } from './search.js';
 import { LEVELS, recordKey } from './levels.js';
@@ -21,7 +22,6 @@ const TABS = {
   ...Object.fromEntries([...new Set(ytmusic.map((s) => s.genre))].map((g) => [g, songs.filter((s) => s.genre === g)])),
 };
 const CATALOGS = [HOUSE, ...ARTISTS];
-const PIECES = ['modo', 'nivel', 'dado', 'chip', 'buscar', 'fila'];
 // Imágenes del menú de un artista: se piden antes de llegar a él, para que no aparezca a medias
 const preload = ({ id, menu }) => [...(id === HOUSE.id ? [] : ['menu-' + id, id + '-banner', id + '-logo']), ...PIECES.map((p) => `${menu.art ?? id}-${p}`)]
   .forEach((name) => { new Image().src = arte(name); });
@@ -75,10 +75,8 @@ export default function App() {
   const look = theme.menu;
   const kit = look.art ?? theme.id;
   const css = {
-    '--c': theme.color, '--c2': theme.color2, '--page': theme.page,
+    ...skin(theme),
     '--fondo': theme === HOUSE ? 'none' : `url(${arte('menu-' + theme.id)})`,
-    ...Object.fromEntries(PIECES.map((p) => ['--' + p, `url(${arte(kit + '-' + p)})`])),
-    ...Object.fromEntries(['modo', 'nivel', 'dado', 'chip'].map((p) => [`--${p}-in`, look[p]])),
     '--fila-alto': look.row[1], '--modo-alto': look.tabs,
   };
   const random = () => shown.length && setId(shown[Math.floor(Math.random() * shown.length)].id);

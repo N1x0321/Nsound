@@ -2,17 +2,18 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
 import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
-import { loadArt, saveScore } from './storage.js';
+import { loadArt } from './storage.js';
 import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
-import Rank from './Rank.jsx';
+import Result from './Result.jsx';
 import Bolt from './Bolt.jsx';
 import Backdrop from './Backdrop.jsx';
 import { themeFor } from './artists.js';
+import { skin } from './skin.js';
 import { CHARGE, halve } from './boost.js';
 
-const EMPTY = { score: 0, streak: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
+const EMPTY = { score: 0, streak: 0, best: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
 
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
@@ -98,7 +99,7 @@ export default function Game({ id, song, mode, level, onExit }) {
   const line = lines[lineIndexAt(lines, at)]?.text;
   const name = [track.artist, track.title].filter(Boolean).join(' · ');
   const theme = themeFor(name, art);
-  const [combo, setCombo] = useState(0);
+  const [combo, setCombo] = useState(1);
   const over = finished || (status === 'ok' && at >= questions[questions.length - 1].close + 2);
 
   // Una pregunta que se cierra sin respuesta corta la racha
@@ -110,11 +111,6 @@ export default function Game({ id, song, mode, level, onExit }) {
     if (previous >= 0) setPlay((p) => (p.done[previous] ? p : { ...p, streak: 0 }));
   }, [index]);
 
-  const [best, setBest] = useState(0);
-  useEffect(() => {
-    if (over && status === 'ok' && !rhythm) setBest(saveScore(recordKey('letra', level, id), name, play.score, play.hits / questions.length));
-  }, [over, status, id, name, play.score]);
-
   const answer = (word) => {
     if (!question || answered || !playing) return;
     const moment = player.current.time();
@@ -124,7 +120,7 @@ export default function Game({ id, song, mode, level, onExit }) {
       const won = points(question, moment, p.streak);
       const boosted = p.boosted === index;
       if (boosted) won.total *= 2;
-      return { ...p, charge: boosted ? p.charge : Math.min(CHARGE.letra, p.charge + 1), score: p.score + won.total, streak: p.streak + 1, hits: p.hits + 1, done: { ...p.done, [index]: { word, ok: true, ...won } } };
+      return { ...p, charge: boosted ? p.charge : Math.min(CHARGE.letra, p.charge + 1), score: p.score + won.total, streak: p.streak + 1, best: Math.max(p.best, p.streak + 1), hits: p.hits + 1, done: { ...p.done, [index]: { word, ok: true, ...won } } };
     });
   };
 
@@ -158,7 +154,7 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
-    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''} t-${theme.id}`} style={{ '--c': theme.color, '--c2': theme.color2, '--page': theme.page }}>
+    <main className={`playing${playing ? ' live' : ''}${rhythm ? ' rhythm' : ''} t-${theme.id}`} style={skin(theme)}>
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
@@ -194,14 +190,8 @@ export default function Game({ id, song, mode, level, onExit }) {
       )}
 
       {!error && status === 'ok' && !rhythm && over && (
-        <section className="result">
-          <Rank ratio={play.hits / questions.length} level={level} />
-          <h2>{play.score} puntos</h2>
-          <p>{play.hits} de {questions.length} palabras · récord {best}</p>
-          <button className="primary" onClick={restart}>Otra vez</button>
-          <button onClick={onExit}>Otra canción</button>
-          <a className="button" href="https://n1x0321.github.io/Nsound/">Escuchar en Nsound ↗</a>
-        </section>
+        <Result theme={theme} level={level} record={recordKey('letra', level, id)} name={name} score={play.score} ratio={play.hits / questions.length}
+          facts={[['Palabras', `${play.hits}/${questions.length}`], ['Racha máx.', play.best]]} onRestart={restart} onExit={onExit} />
       )}
 
       {!error && status === 'ok' && !rhythm && !over && (
