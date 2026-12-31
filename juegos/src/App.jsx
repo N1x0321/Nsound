@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import tested from './songs.json';
 import ytmusic from './ytmusic.json';
 import logo from './logo.png';
@@ -20,6 +20,10 @@ const TABS = {
   ...Object.fromEntries([...new Set(ytmusic.map((s) => s.genre))].map((g) => [g, songs.filter((s) => s.genre === g)])),
 };
 const CATALOGS = [HOUSE, ...ARTISTS];
+const PIECES = ['modo', 'nivel', 'dado', 'chip', 'buscar', 'fila'];
+// Imágenes del menú de un artista: se piden antes de llegar a él, para que no aparezca a medias
+const preload = ({ id, menu }) => [...(id === HOUSE.id ? [] : ['menu-' + id, id + '-banner', id + '-logo']), ...PIECES.map((p) => `${menu.art ?? id}-${p}`)]
+  .forEach((name) => { new Image().src = arte(name); });
 const px = (n) => `calc(${n} * var(--u))`; // medidas de las maquetas
 export const NSOUND = 'https://n1x0321.github.io/Nsound/';
 
@@ -34,6 +38,13 @@ export default function App() {
   const [mode, setMode] = useState('letra');
   const [level, setLevel] = useState('medio');
   const [art, setArt] = useState(loadArt);
+
+  const theme = (art && ARTISTS.find((a) => a.id === catalog)) || HOUSE;
+  useEffect(() => {
+    if (id || !art) return;
+    const at = CATALOGS.indexOf(theme);
+    [1, CATALOGS.length - 1].forEach((step) => preload(CATALOGS[(at + step) % CATALOGS.length]));
+  }, [theme, art, id]);
 
   if (id) return <Game key={id} id={id} mode={mode} level={level} song={songs.find((s) => s.id === id)} onExit={() => setId(null)} />;
 
@@ -50,7 +61,6 @@ export default function App() {
   const record = (songId) => best[recordKey(mode, level, songId)];
   // Buscar mira en todas las pestañas a la vez
   const searching = fold(query) !== '';
-  const theme = (art && ARTISTS.find((a) => a.id === catalog)) || HOUSE;
   const tabs = theme === HOUSE ? TABS : { [theme.tab]: songs.filter((s) => artistsIn(s.artist + ' ' + s.title).includes(theme)), ...TABS };
   const tab = tabs[genre] ? genre : Object.keys(tabs)[0];
   const shown = searching ? search(songs, query) : tabs[tab];
@@ -66,7 +76,7 @@ export default function App() {
   const css = {
     '--c': theme.color, '--c2': theme.color2, '--page': theme.page,
     '--fondo': theme === HOUSE ? 'none' : `url(${arte('menu-' + theme.id)})`,
-    ...Object.fromEntries(['modo', 'nivel', 'dado', 'chip', 'buscar', 'fila'].map((p) => ['--' + p, `url(${arte(kit + '-' + p)})`])),
+    ...Object.fromEntries(PIECES.map((p) => ['--' + p, `url(${arte(kit + '-' + p)})`])),
     ...Object.fromEntries(['modo', 'nivel', 'dado', 'chip'].map((p) => [`--${p}-in`, look[p]])),
     '--fila-alto': look.row[1], '--modo-alto': look.tabs,
   };
