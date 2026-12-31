@@ -112,7 +112,7 @@ export default function Game({ id, song, mode, level, onExit }) {
 
   const [best, setBest] = useState(0);
   useEffect(() => {
-    if (over && status === 'ok' && !rhythm) setBest(saveScore(recordKey('letra', level, id), name, play.score));
+    if (over && status === 'ok' && !rhythm) setBest(saveScore(recordKey('letra', level, id), name, play.score, play.hits / questions.length));
   }, [over, status, id, name, play.score]);
 
   const answer = (word) => {

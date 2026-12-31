@@ -47,7 +47,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
   }, [state.muted, playing, over]);
 
   useEffect(() => {
-    if (over) setBest(saveScore(recordKey('ritmo', level, id), name, state.score));
+    if (over) setBest(saveScore(recordKey('ritmo', level, id), name, state.score, notes.length ? state.hits / notes.length : 0));
   }, [over, id, name, state.score]);
 
   useEffect(() => onStreak(state.streak), [state.streak]);
