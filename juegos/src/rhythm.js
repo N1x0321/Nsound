@@ -1,6 +1,7 @@
 // Modo «Al ritmo», sin pantalla. Las notas salen de los tiempos de la letra (una por sílaba, aproximada).
 import { BOOST_SECONDS, CHARGE } from './boost.js';
 import { LEVELS } from './levels.js';
+import { fail } from './penalty.js';
 
 const SYLLABLE = 0.3; // lo que dura cantada, como mucho: evita estirar notas en los silencios
 
@@ -40,13 +41,17 @@ export function buildNotes(lines, level = 'medio') {
   return notes;
 }
 
-export const start = () => ({ results: {}, score: 0, streak: 0, best: 0, hits: 0, muted: false, last: '', charge: 0, boostUntil: 0, holds: {} });
+export const start = () => ({ results: {}, score: 0, streak: 0, best: 0, hits: 0, muted: false, last: '', charge: 0, boostUntil: 0, holds: {}, fails: 0, lost: 0 });
 
 /** Por cuánto se multiplican los puntos: sube cada 10 seguidas, hasta ×4, y el rayo lo dobla. */
 export const multiplier = (streak, boosted) => Math.min(4, 1 + Math.floor(streak / 10)) * (boosted ? 2 : 1);
 
-// Con el rayo activo el fallo corta la racha, pero la canción sigue sonando
-const miss = (s, results, at) => ({ ...s, results, streak: 0, muted: !(at < s.boostUntil), last: 'Fallo' });
+// Con el rayo activo el fallo corta la racha, pero la canción sigue sonando y no cuenta para restar
+function miss(s, results, at) {
+  if (at < s.boostUntil) return { ...s, results, streak: 0, muted: false, last: 'Fallo' };
+  const next = fail(s, 'ritmo');
+  return { ...next, results, streak: 0, muted: true, last: next.lost ? `−${next.lost}` : 'Fallo' };
+}
 
 export function boost(s, at) {
   if (s.charge < CHARGE.ritmo) return s;

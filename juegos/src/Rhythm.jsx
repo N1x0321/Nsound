@@ -4,6 +4,8 @@ import { CHARGE } from './boost.js';
 import Track, { arte } from './Track.jsx';
 import useKeys from './useKeys.js';
 import Result from './Result.jsx';
+import Pips from './Pips.jsx';
+import { COST, EVERY } from './penalty.js';
 import { LEVELS, recordKey } from './levels.js';
 import { LANE_COLORS, beat, fit, laneX, project } from './track.js';
 import useClock from './useClock.js';
@@ -120,7 +122,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
           <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M15 0 3 18h7l-2 14 13-20h-7z" /></svg>
           <span><i /><small>{boosted ? 'BOOST ×2 ACTIVO' : ready ? 'BOOST ×2 LISTO' : 'BOOST ×2'}</small></span>
         </button>
-        <span className="racha">{state.muted ? '🔇 ' : ''}Racha {state.streak}</span>
+        <span className="racha">{state.muted ? '🔇 ' : ''}Racha {state.streak}<Pips fails={state.fails} /></span>
       </div>
       <div ref={board} className={boosted ? 'board boosted' : 'board'} onContextMenu={(e) => e.preventDefault()} style={{ '--hit': percent(box.hit), '--below': ((1.24 - box.hit) * 100).toFixed(2) }}>
         <Track theme={theme} lanes={lanes} pace={ahead} live={live} />
@@ -146,7 +148,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
             </span>
           );
         })}
-        {state.last && <b key={`${state.hits}:${state.last}`} className={state.last === 'Fallo' ? 'judge bad' : 'judge'} role="status">{state.last === 'Bien' ? '¡Bien!' : state.last}</b>}
+        {state.last && <b key={`${state.hits}:${state.fails}:${state.last}`} className={state.last === 'Fallo' ? 'judge bad' : state.last.startsWith('−') ? 'judge bad minus' : 'judge'} role="status">{state.last === 'Bien' ? '¡Bien!' : state.last}</b>}
         {state.hits > 0 && !state.muted && <span key={state.hits} className="burst" style={{ '--l': LANE_COLORS[state.lane ?? 0], left: percent(laneX(state.lane ?? 0, lanes)) }} />}
         {lanes === 4 && (
           <button className={`core${ready ? ' ready' : ''}${boosted ? ' active' : ''}`} style={{ '--fill': `${Math.round((boosted ? 1 : charge) * 100)}%` }} {...bolt}>
@@ -154,6 +156,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
           </button>
         )}
         {!playing && <button className="primary begin" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
+        {!playing && !now && <p className="rule">Cada {EVERY} fallos, −{COST.ritmo} puntos</p>}
       </div>
     </>
   );

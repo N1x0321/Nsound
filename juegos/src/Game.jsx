@@ -13,10 +13,12 @@ import { themeFor } from './artists.js';
 import { skin } from './skin.js';
 import Wall from './Wall.jsx';
 import Speller from './Speller.jsx';
+import Pips from './Pips.jsx';
+import { COST, EVERY, fail } from './penalty.js';
 import { buildSpelling } from './write.js';
 import { CHARGE, halve } from './boost.js';
 
-const EMPTY = { score: 0, streak: 0, best: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
+const EMPTY = { fails: 0, lost: 0, score: 0, streak: 0, best: 0, hits: 0, done: {}, charge: 0, boosted: -1 };
 
 export default function Game({ id, song, mode, level, onExit }) {
   const rhythm = mode === 'ritmo';
@@ -126,7 +128,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     const previous = last.current;
     if (previous === index) return;
     last.current = index;
-    if (previous >= 0) setPlay((p) => (p.done[previous] ? p : { ...p, streak: 0 }));
+    if (previous >= 0) setPlay((p) => (p.done[previous] ? p : { ...fail(p, mode), streak: 0 }));
   }, [index]);
 
   const answer = (word, misses = 0) => {
@@ -134,7 +136,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     const moment = player.current.time();
     setPlay((p) => {
       if (p.done[index]) return p;
-      if (word !== question.answer) return { ...p, streak: 0, done: { ...p.done, [index]: { word, ok: false } } };
+      if (word !== question.answer) return { ...fail(p, mode), streak: 0, done: { ...p.done, [index]: { word, ok: false } } };
       const won = points(question, moment, p.streak, misses);
       const boosted = p.boosted === index;
       if (boosted) won.total *= 2;
@@ -186,7 +188,8 @@ export default function Game({ id, song, mode, level, onExit }) {
         {rhythm ? <span className="hud"><span className="pill">{LEVELS[level].label}</span><span className="streak">Combo ×{combo}</span></span> : (
           <span className="hud">
             <b className="score" aria-label="Puntos">{play.score}</b>
-            <span className={play.streak >= 3 ? 'streak hot' : 'streak'}>{play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
+            <span className={play.streak >= 3 ? 'streak hot' : 'streak'}><Pips fails={play.fails} /> {play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
+            {play.lost > 0 && <em key={play.fails} className="lost" role="status">−{play.lost}</em>}
           </span>
         )}
       </header>
@@ -248,6 +251,7 @@ export default function Game({ id, song, mode, level, onExit }) {
             </small>
           </div>
           {!playing && <button className="primary wide" onClick={() => player.current.play()}>▶ {now > 0 ? 'Seguir' : 'Empezar'}</button>}
+          {!playing && !now && <p className="rule">Cada {EVERY} fallos, −{COST[mode]} puntos</p>}
           {writing && playing && (
             <Speller key={index} question={question} lives={LEVELS[level].escribir.lives} boosted={boosted} answered={answered} active={Boolean(question)}
               onDone={(ok, misses) => answer(ok ? question.answer : null, misses)} />

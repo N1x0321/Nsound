@@ -28,6 +28,17 @@ main.playing { position: relative; z-index: 0; }
 .boostbar.ready, .boostbar.active { animation: breathe .6s ease-in-out infinite alternate; }
 .boostbar.ready svg, .boostbar.active svg { fill: #fff; background: var(--c); }
 
+/* Avisos de fallo: al tercero se restan puntos */
+.pips { display: inline-flex; gap: 3px; font: 700 11px/1 system-ui, sans-serif; }
+.pips i { font-style: normal; color: #ffffff38; } .pips i.lit { color: #ff4d62; text-shadow: 0 0 7px #ff4d62; }
+.pips.hit { animation: shake .3s; }
+.racha .pips { display: flex; justify-content: flex-end; margin-top: 3px; }
+.hud { position: relative; } .hud .pips { margin-right: 5px; } .hud .streak { white-space: nowrap; }
+.lost { position: absolute; right: 100%; top: 0; margin-right: 10px; white-space: nowrap; font: 700 22px var(--display); font-style: normal; color: #ff6b7d; text-shadow: 0 0 10px #ff2d4b, 0 1px 3px #000; animation: judge 1.6s ease-out forwards; }
+.judge.minus { font-size: 34px; }
+.rule { text-align: center; font-size: 13px; color: color-mix(in srgb, var(--c) 40%, #dfe4ee); text-shadow: 0 1px 4px #000; }
+.board .rule { position: absolute; left: 0; right: 0; top: calc(45% + 38px); z-index: 5; }
+
 /* Pista: el dibujo (Track.jsx) va debajo; discos y botones son recortes de la maqueta */
 .board { position: relative; flex: 1; min-height: 270px; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; isolation: isolate; container-type: inline-size;
   -webkit-mask: linear-gradient(transparent, #000 22px); mask: linear-gradient(transparent, #000 22px); }
