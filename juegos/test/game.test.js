@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildQuestions, offsetFromTap, points, LEAD } from '../src/game.js';
+import { buildQuestions, points, LEAD } from '../src/game.js';
 import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
 
 const LRC = ['[00:05.00] caminando bajo la lluvia', '[00:09.00] buscando tu mirada', '[00:13.00] la noche trae silencio',
@@ -34,6 +34,9 @@ test('letra: elige la de duración más parecida y solo sincronizada', () => {
   const r = [{ duration: 300, syncedLyrics: '[00:01.00] a' }, { duration: 201, syncedLyrics: '[00:01.00] b' }, { duration: 200 }];
   assert.equal(pickSynced(r, 200)[0].text, 'b');
   assert.equal(pickSynced([{ plainLyrics: 'x' }], 200), null);
+  // otra versión (diferencia de más de 2 s) o duración desconocida: no vale
+  assert.equal(pickSynced(r, 250), null);
+  assert.equal(pickSynced(r, 0), null);
 });
 
 test('enlaces y títulos de YouTube', () => {
@@ -43,9 +46,4 @@ test('enlaces y títulos de YouTube', () => {
   assert.equal(videoId(''), null);
   assert.deepEqual(guessTrack('Artista - Canción (Official Video)', 'x'), { artist: 'Artista', title: 'Canción' });
   assert.deepEqual(guessTrack('Canción', 'Artista - Topic'), { artist: 'Artista', title: 'Canción' });
-});
-
-test('sincronizar con un toque: intro más larga o más corta que la de la letra', () => {
-  assert.equal(offsetFromTap({ time: 5 }, 12.25), 7);
-  assert.equal(offsetFromTap({ time: 20 }, 14.25), -6);
 });

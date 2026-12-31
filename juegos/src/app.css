@@ -54,6 +54,3 @@ button.bad { background: #6b1f2a; border-color: #ff9a9a; }
 .feedback { text-align: center; min-height: 22px; font-weight: 700; }
 .result h2::before { display: none; }
 .result { text-align: center; }
-.sync { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 13px; color: var(--muted); }
-.sync button { min-height: 36px; padding: 6px 14px; }
-.tap { min-height: 120px; font-size: 28px; border-radius: 26px; }
