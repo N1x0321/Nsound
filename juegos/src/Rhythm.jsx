@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildNotes, expire, start, tap } from './rhythm.js';
 import { saveScore } from './storage.js';
 import useKeys from './useKeys.js';
+import Rank from './Rank.jsx';
 import { LEVELS, recordKey } from './levels.js';
 
 const KEYS = ['d', 'f', 'j', 'k'];
@@ -71,6 +72,7 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
   if (over) {
     return (
       <section className="result">
+        <Rank ratio={notes.length ? state.hits / notes.length : 0} />
         <h2>{state.score} puntos</h2>
         <p>{state.hits} de {notes.length} notas · racha máxima {state.best} · récord {best}</p>
         <button className="primary" onClick={onRestart}>Otra vez</button>
@@ -85,7 +87,7 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
       <div className="stats">
         <b className="score" aria-label="Puntos">{state.score}</b>
         <span role="status">{state.muted ? '🔇 ' : ''}{state.last}</span>
-        <span>Racha {state.streak}</span>
+        <span className={state.streak >= 10 ? 'hot' : ''}>{state.streak >= 10 ? '⚡ ' : ''}Racha {state.streak}</span>
       </div>
       <div className={state.muted ? 'board muted' : 'board'} style={{ '--lane': `${width}%` }}>
         <div className="hitline" style={{ top: `${LINE * 100}%` }} />

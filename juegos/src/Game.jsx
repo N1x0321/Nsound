@@ -6,6 +6,7 @@ import { saveScore } from './storage.js';
 import { LEVELS, recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
 import useKeys from './useKeys.js';
+import Rank from './Rank.jsx';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
 
@@ -141,17 +142,17 @@ export default function Game({ id, song, mode, level, onExit }) {
   };
 
   return (
-    <main className="playing">
+    <main className={playing ? 'playing live' : 'playing'}>
       <header>
         <button className="round" onClick={onExit} aria-label="Volver">‹</button>
         <p className="track">
-          <b>{track.title || 'Cargando…'}</b>
+          <b><span className="eq" aria-hidden="true"><i /><i /><i /></span>{track.title || 'Cargando…'}</b>
           <span>{track.artist}</span>
         </p>
         {rhythm ? <span className="hud">{LEVELS[level].label}</span> : (
           <span className="hud">
             <b className="score" aria-label="Puntos">{play.score}</b>
-            <span className="streak">Racha {play.streak}</span>
+            <span className={play.streak >= 3 ? 'streak hot' : 'streak'}>{play.streak >= 3 ? '⚡ ' : ''}Racha {play.streak}</span>
           </span>
         )}
       </header>
@@ -178,6 +179,7 @@ export default function Game({ id, song, mode, level, onExit }) {
 
       {!error && status === 'ok' && !rhythm && over && (
         <section className="result">
+          <Rank ratio={play.hits / questions.length} />
           <h2>{play.score} puntos</h2>
           <p>{play.hits} de {questions.length} palabras · récord {best}</p>
           <button className="primary" onClick={restart}>Otra vez</button>
