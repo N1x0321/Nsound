@@ -5,6 +5,7 @@ import { buildQuestions, points } from './game.js';
 import { saveScore } from './storage.js';
 import { recordKey } from './levels.js';
 import Rhythm from './Rhythm.jsx';
+import useKeys from './useKeys.js';
 
 const EMPTY = { score: 0, streak: 0, hits: 0, done: {} };
 
@@ -117,6 +118,17 @@ export default function Game({ id, song, mode, level, onExit }) {
     });
   };
 
+  // Teclado: 1-6 eligen palabra, espacio o Intro empiezan y Escape sale
+  const begin = () => {
+    if (!rhythm && status === 'ok' && !over && !playing) player.current.play();
+  };
+  useKeys({
+    escape: onExit,
+    ' ': begin,
+    enter: begin,
+    ...Object.fromEntries((!rhythm && question ? question.options : []).map((word, i) => [String(i + 1), () => answer(word)])),
+  });
+
   const restart = () => {
     // Huecos nuevos: repetir no sirve para aprenderse las respuestas
     setLyrics((l) => ({ ...l, questions: buildQuestions(l.lines, Math.random, level) }));
@@ -182,10 +194,10 @@ export default function Game({ id, song, mode, level, onExit }) {
               </p>
               <div className="bar"><i style={{ width: `${Math.max(0, (question.close - at) / (question.close - question.open)) * 100}%` }} /></div>
               <div className={question.options.length > 4 ? 'options many' : 'options'}>
-                {question.options.map((word) => (
+                {question.options.map((word, i) => (
                   <button key={word} disabled={Boolean(answered) || !playing} onClick={() => answer(word)}
                     className={answered ? (word === question.answer ? 'ok' : word === answered.word ? 'bad' : '') : ''}>
-                    {word}
+                    <kbd>{i + 1}</kbd>{word}
                   </button>
                 ))}
               </div>

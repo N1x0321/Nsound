@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { buildNotes, expire, start, tap } from './rhythm.js';
 import { saveScore } from './storage.js';
+import useKeys from './useKeys.js';
 import { LEVELS, recordKey } from './levels.js';
 
+const KEYS = ['d', 'f', 'j', 'k'];
 const LINE = 0.86; // altura de la línea de toque dentro del tablero
 
 export default function Rhythm({ id, level, name, player, lines, playing, finished, onRestart, onExit }) {
@@ -47,12 +49,19 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
     if (over) setBest(saveScore(recordKey('ritmo', level, id), name, state.score));
   }, [over, id, name, state.score]);
 
-  const press = (lane) => (e) => {
-    e.preventDefault();
-    if (!playing) return;
+  const hit = (lane) => {
+    if (!playing || over) return;
     const at = read();
     setState((s) => tap(notes, expire(notes, s, at, level), lane, at, level));
   };
+  const press = (lane) => (e) => {
+    e.preventDefault();
+    hit(lane);
+  };
+  const begin = () => {
+    if (!playing && !over) player.current.play();
+  };
+  useKeys({ ...Object.fromEntries(KEYS.slice(0, lanes).map((key, lane) => [key, () => hit(lane)])), ' ': begin, enter: begin });
 
   if (over) {
     return (
@@ -79,7 +88,9 @@ export default function Rhythm({ id, level, name, player, lines, playing, finish
           <i key={i} className={`note lane${n.lane}`} style={{ left: `${n.lane * width}%`, top: `${(LINE - ((n.time - now) / ahead) * LINE) * 100}%` }} />
         )))}
         {[0, 1, 2, 3].slice(0, lanes).map((lane) => (
-          <button key={lane} className={`pad lane${lane}`} style={{ left: `${lane * width}%` }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}`} />
+          <button key={lane} className={`pad lane${lane}`} style={{ left: `${lane * width}%` }} onPointerDown={press(lane)} aria-label={`Carril ${lane + 1}, tecla ${KEYS[lane]}`}>
+            <kbd>{KEYS[lane].toUpperCase()}</kbd>
+          </button>
         ))}
         {!playing && <button className="primary begin" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
       </div>
