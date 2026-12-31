@@ -27,7 +27,11 @@ export default forwardRef(function YouTubePlayer({ id, onReady, onState, onError
   useImperativeHandle(ref, () => ({
     time: () => player.current?.getCurrentTime?.() ?? 0,
     duration: () => player.current?.getDuration?.() ?? 0,
-    play: () => player.current?.playVideo?.(),
+    play: () => {
+      player.current?.unMute?.();
+      player.current?.playVideo?.();
+    },
+    mute: (on) => (on ? player.current?.mute?.() : player.current?.unMute?.()),
     pause: () => player.current?.pauseVideo?.(),
     restart: () => {
       player.current?.seekTo?.(0, true);
