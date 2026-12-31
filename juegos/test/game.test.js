@@ -1,5 +1,6 @@
 import { beat, fit, laneX, project } from '../src/track.js';
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { search } from '../src/search.js';
 import { recordKey } from '../src/levels.js';
@@ -253,4 +254,12 @@ test('al ritmo: los fallos restan al tercero, y con el boost no cuentan', () => 
   assert.deepEqual([s.score, s.fails], [2000, 2]);
   s = tap([], s, 0, 20);
   assert.deepEqual([s.score, s.fails, s.last], [1500, 3, '−500']);
+});
+
+test('catálogo: más de 40 canciones por artista con estilo propio, completas y sin repetir', () => {
+  const read = (name) => JSON.parse(readFileSync(new URL(`../src/${name}.json`, import.meta.url)));
+  const all = [...read('songs'), ...read('catalogo')];
+  for (const a of ARTISTS) assert.ok(all.filter((s) => a.match.test(s.artist)).length > 40, a.name);
+  assert.equal(new Set(all.map((s) => s.id)).size, all.length);
+  for (const s of all) assert.ok(/^[\w-]{11}$/.test(s.id) && s.title && s.artist && s.lrc > 0, s.title);
 });
