@@ -37,6 +37,7 @@
   {"id":"EJdbZIgaSHg","artist":"Grupo Niche","title":"Sin Sentimiento","genre":"Colombia","lrc":14202708},
   {"id":"ALgronDt7Go","artist":"Shakira","title":"Antología","genre":"En español","lrc":31340224,"otros":[{"id":"jnGVm4h8jQk","lrc":31023941}]},
   {"id":"v9T_MGfzq7I","artist":"Bad Bunny","title":"DtMF","genre":"En español","lrc":30492881},
+  {"id":"Y2ESxHKuSOk","artist":"Rosalía","title":"Despechá","genre":"En español","lrc":32242795,"desfase":0.8,"otros":[{"id":"5g2hT4GmAGU","lrc":32242795,"desfase":0.8}]},
   {"id":"JGwWNGJdvx8","artist":"Ed Sheeran","title":"Shape of You","genre":"Pop","lrc":7951409,"desfase":6.0},
   {"id":"TUVcZfQe-Kw","artist":"Dua Lipa","title":"Levitating","genre":"Pop","lrc":7135902,"desfase":0.8,"otros":[{"id":"f4VhJJJQNug","lrc":7135902,"desfase":0.7}]},
   {"id":"H5v3kku4y6Q","artist":"Harry Styles","title":"As It Was","genre":"Pop","lrc":7802387,"otros":[{"id":"V1Z586zoeeE","lrc":8767887}]},
