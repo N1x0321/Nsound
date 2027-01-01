@@ -1,0 +1,7 @@
+{
+  "name": "nsound-guia-pantallas",
+  "private": true,
+  "type": "module",
+  "scripts": { "pantallas": "node ../../app/build.mjs && node pantallas.mjs" },
+  "devDependencies": { "@fontsource/inter": "5.2.8", "@fontsource/roboto": "5.2.9", "@fontsource/selawik": "6.0.0" }
+}
