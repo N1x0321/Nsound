@@ -6,6 +6,7 @@
   {"id":"JZMLhm2MZew","artist":"J Balvin","title":"In Da Getto","genre":"Colombia","lrc":27830718,"desfase":-0.8,"otros":[{"id":"MjlTKXujfwE","lrc":33773428},{"id":"J7yY9KnUP9Y","lrc":35434166},{"id":"3JuA2nDfNek","lrc":27830718}]},
   {"id":"_tG70FWd1Ds","artist":"J Balvin","title":"Rojo","genre":"Colombia","lrc":16452050,"desfase":-0.7,"otros":[{"id":"FddRpavjEaQ","lrc":36177565,"desfase":-0.7},{"id":"kstg8zZ1ceE","lrc":36177565},{"id":"xQ-VKX477fQ","lrc":36177565}]},
   {"id":"jFKuUeWjo6o","artist":"Feid","title":"Normal","genre":"Colombia","lrc":36508189,"otros":[{"id":"RjI0V5c5ip0","lrc":36508189},{"id":"oD5f55ohsc4","lrc":35309805},{"id":"UcRnsy-gFl0","lrc":35309805}]},
+  {"id":"t6ZodHSfYVw","artist":"Feid","title":"LUNA","genre":"Colombia","lrc":19124156,"otros":[{"id":"Le91P87RzZE","lrc":19124156},{"id":"mBH3Qkwn3Bk","lrc":19124156},{"id":"x2oUajHp8pg","lrc":19124156}]},
   {"id":"hMhR6T7EEfQ","artist":"Blessd","title":"Medallo","genre":"Colombia","lrc":8995216,"otros":[{"id":"FmkqZGQYg5s","lrc":11443117},{"id":"YruZ_ZpSgFI","lrc":19136157},{"id":"pC4-qOy81MI","lrc":41846133}]},
   {"id":"Qz-6KDRnTtc","artist":"Ryan Castro","title":"Jordan","genre":"Colombia","lrc":42997563,"otros":[{"id":"hcSsXGTQLas","lrc":42997563},{"id":"oFKu8wm7RcA","lrc":21245314},{"id":"2WuHCzqWZSc","lrc":10868261}]},
   {"id":"SAvVnVNSvDk","artist":"Ryan Castro","title":"Mujeriego","genre":"Colombia","lrc":17850364,"otros":[{"id":"F901z3dpIdo","lrc":11194250},{"id":"sL0o5JTuPXM","lrc":13499924},{"id":"sY8B_Il_xj4","lrc":11194250}]},
@@ -48,10 +49,12 @@
   {"id":"v9T_MGfzq7I","artist":"Bad Bunny","title":"DtMF","genre":"En español","lrc":30492881,"otros":[{"id":"4X4uckVyk9o","lrc":30492881},{"id":"ES60TsyqrAA","lrc":30878685},{"id":"6qw9NX8x90E","lrc":30878685}]},
   {"id":"JGwWNGJdvx8","artist":"Ed Sheeran","title":"Shape of You","genre":"Pop","lrc":7951409,"desfase":6.0,"otros":[{"id":"_dK2tDK9grQ","lrc":3792410},{"id":"liTfD88dbCo","lrc":4421787},{"id":"nQrwTHTfhto","lrc":3776776}]},
   {"id":"WHuBW3qKm9g","artist":"Dua Lipa","title":"Levitating","genre":"Pop","lrc":7800994,"otros":[{"id":"TUVcZfQe-Kw","lrc":7135902,"desfase":0.8},{"id":"ovG2QwiObhk","lrc":4425451},{"id":"f4VhJJJQNug","lrc":7135902,"desfase":0.7}]},
+  {"id":"H5v3kku4y6Q","artist":"Harry Styles","title":"As It Was","genre":"Pop","lrc":7802387,"otros":[{"id":"Qfm6nfz1QNQ","lrc":7802387},{"id":"BCYDWn2cPfI","lrc":7802387},{"id":"V1Z586zoeeE","lrc":8767887}]},
   {"id":"fJ9rUzIMcZQ","artist":"Queen","title":"Bohemian Rhapsody","genre":"Rock y clásicos","lrc":7359105,"desfase":1.3,"otros":[{"id":"axAtWjn3MfI","lrc":7953185},{"id":"sBspSJWRT2E","lrc":7772981},{"id":"LlPcnOjSByU","lrc":7525003}]},
   {"id":"bx1Bh8ZvH84","artist":"Oasis","title":"Wonderwall","genre":"Rock y clásicos","lrc":3765731,"otros":[{"id":"2AwgAisWCAU","lrc":3405185},{"id":"vU05Eksc_iM","lrc":3765731},{"id":"FVdjZYfDuLE","lrc":3405185}]},
   {"id":"gGdGFtwCNBE","artist":"The Killers","title":"Mr. Brightside","genre":"Rock y clásicos","lrc":5594667,"otros":[{"id":"dDeTpOguVFw","lrc":5594667,"desfase":-3.5},{"id":"ySj7wWx9lbk","lrc":5594666},{"id":"LsHC8Hwnh30","lrc":5594666}]},
   {"id":"dQw4w9WgXcQ","artist":"Rick Astley","title":"Never Gonna Give You Up","genre":"Rock y clásicos","lrc":7295391,"otros":[{"id":"5SZYz7lZRRI","lrc":7865660},{"id":"LQ4w9xiHkrY","lrc":7865660},{"id":"3BFTio5296w","lrc":7865661}]},
   {"id":"djV11Xbc914","artist":"a-ha","title":"Take On Me","genre":"Rock y clásicos","lrc":7974626,"desfase":2.6,"otros":[{"id":"xQSfEs5Aw9I","lrc":7079736,"desfase":-2.6},{"id":"kmDBDn8Ju6w","lrc":7079736},{"id":"AXrDXYSkkUo","lrc":7079736}]},
-  {"id":"yKNxeF4KMsY","artist":"Coldplay","title":"Yellow","genre":"Rock y clásicos","lrc":7756144,"desfase":2.5,"otros":[{"id":"q7mlB-adMBc","lrc":3667822},{"id":"ejgHw50M_Ck","lrc":4671993},{"id":"tdVAqxNLXiw","lrc":4671993}]}
+  {"id":"yKNxeF4KMsY","artist":"Coldplay","title":"Yellow","genre":"Rock y clásicos","lrc":7756144,"desfase":2.5,"otros":[{"id":"q7mlB-adMBc","lrc":3667822},{"id":"ejgHw50M_Ck","lrc":4671993},{"id":"tdVAqxNLXiw","lrc":4671993}]},
+  {"id":"8zWnouuhyE4","artist":"Miley Cyrus","title":"Flowers","genre":"Pop","lrc":7227123,"desfase":-3.4,"otros":[{"id":"7V3jqsIe8c0","lrc":7227123},{"id":"G7KNmW9a75Y","lrc":6503799},{"id":"fQemUin8g-I","lrc":6303516}]}
 ]
