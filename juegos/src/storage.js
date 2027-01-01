@@ -72,3 +72,20 @@ export function saveOwnKeys(own) {
     localStorage.setItem(KEYS, own ? 'mio' : 'juego');
   } catch { /* sin almacenamiento */ }
 }
+
+// Aviso del inicio sobre los anuncios: cerrado, no vuelve a salir
+const TIP = 'atrapa.aviso';
+
+export function loadTip() {
+  try {
+    return localStorage.getItem(TIP) !== 'visto';
+  } catch {
+    return true;
+  }
+}
+
+export function closeTip() {
+  try {
+    localStorage.setItem(TIP, 'visto');
+  } catch { /* sin almacenamiento */ }
+}
