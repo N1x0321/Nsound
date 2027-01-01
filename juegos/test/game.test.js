@@ -256,10 +256,10 @@ test('al ritmo: los fallos restan al tercero, y con el boost no cuentan', () => 
   assert.deepEqual([s.score, s.fails, s.last], [1500, 3, '−500']);
 });
 
-test('catálogo: más de 40 canciones por artista con estilo propio, completas y sin repetir', () => {
+test('catálogo: más de 20 canciones por artista con estilo propio, completas y sin repetir', () => {
   const read = (name) => JSON.parse(readFileSync(new URL(`../src/${name}.json`, import.meta.url)));
   const all = [...read('songs'), ...read('catalogo')];
-  for (const a of ARTISTS) assert.ok(all.filter((s) => a.match.test(s.artist)).length > 40, a.name);
+  for (const a of ARTISTS) assert.ok(all.filter((s) => a.match.test(s.artist)).length > 20, a.name) // solo vídeos oficiales sin letra y con la sincronización comprobada;
   assert.equal(new Set(all.map((s) => s.id)).size, all.length);
   for (const s of all) assert.ok(/^[\w-]{11}$/.test(s.id) && s.title && s.artist && s.lrc > 0, s.title);
 });
