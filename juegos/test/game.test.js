@@ -13,7 +13,7 @@ import { buildQuestions, points, LEAD } from '../src/game.js';
 import { ROWS, buildSpelling, matches, reveal } from '../src/write.js';
 import { LEVELS } from '../src/levels.js';
 import { fail } from '../src/penalty.js';
-import { guessTrack, parseLrc, pickSynced, shift, skipIntro, videoId } from '../src/lyrics.js';
+import { guessTrack, parseLrc, pickSynced, shift, showsLyrics, skipIntro, videoId } from '../src/lyrics.js';
 
 const LRC = ['[00:05.00] caminando bajo la lluvia', '[00:09.00] buscando tu mirada', '[00:13.00] la noche trae silencio',
   '[00:17.00] y el viento canta despacio', '[00:21.00] mañana sale dorado', '[00:25.00] volvemos juntos a casa'].join('\n');
@@ -291,4 +291,9 @@ test('la pregunta no sale en la intro ni a mitad de un solo: pocos segundos ante
       for (const q of made) assert.ok(q.open >= q.time - LEVELS[level][mode].lead - 3.01 && q.open <= q.time, `${mode} ${level}: sale a ${q.open} y se canta a ${q.time}`);
     }
   }
+});
+
+test('los vídeos que enseñan la letra no valen', () => {
+  for (const t of ['TQG (Letra/Lyrics)', 'Flowers (Official Lyric Video)', 'Gypsy [Sub. Español]', 'Normal (Versión Karaoke)', 'LETRA - Jordan']) assert.ok(showsLyrics(t), t);
+  for (const t of ['Provenza (Official Video)', 'Mi Gente', 'SENDÉ (Visualizer)', 'Deletreando', 'Submarino']) assert.ok(!showsLyrics(t), t);
 });

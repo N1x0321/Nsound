@@ -84,6 +84,9 @@ export function guessTrack(videoTitle, channel) {
   return { artist, title: clean };
 }
 
+/** ¿El vídeo enseña la letra? Entonces no vale para jugar: se vería la respuesta. */
+export const showsLyrics = (title) => /\b(letras?|lyrics?|liryc|subtitulad[oa]s?|sub\.? (español|espanol|ingl[eé]s)|karaoke|traducid[oa])\b/i.test(title);
+
 /** Id de vídeo a partir de un enlace de YouTube (o del propio id). */
 export function videoId(input) {
   const s = String(input || '').trim();

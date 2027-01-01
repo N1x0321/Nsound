@@ -5,7 +5,7 @@ import ytmusic from './ytmusic.json';
 import { ARTISTS, NSOUND as HOUSE, artistsIn, isColombian } from './artists.js';
 import { arte } from './Track.jsx';
 import { PIECES, skin } from './skin.js';
-import { videoId } from './lyrics.js';
+import { videoId, showsLyrics } from './lyrics.js';
 import { fold, search } from './search.js';
 import { LEVELS, MODES, recordKey } from './levels.js';
 import Game from './Game.jsx';
@@ -21,7 +21,7 @@ const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 const checked = [...tested, ...catalogo];
 const plain = (s) => fold(s.title.replace(/\s*[([].*?[)\]]/g, '')) + '|' + (artistsIn(s.artist)[0]?.id ?? fold(s.artist));
 const known = new Set(checked.flatMap((s) => [s.id, plain(s)]));
-const songs = [...checked, ...ytmusic.filter((y) => !known.has(y.id) && !known.has(plain(y)))];
+const songs = [...checked, ...ytmusic.filter((y) => !showsLyrics(y.title) && !known.has(y.id) && !known.has(plain(y)))];
 // Una canción puede estar en varias pestañas
 const TABS = {
   'Colombia 🇨🇴': songs.filter((s) => isColombian(s.artist)),
