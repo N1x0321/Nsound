@@ -13,7 +13,7 @@ import Stars from './Stars.jsx';
 import { stars } from './brand.js';
 import Wall from './Wall.jsx';
 import Label from './Label.jsx';
-import { loadArt, loadCatalog, loadRecent, saveArt, saveCatalog } from './storage.js';
+import { closeTip, loadArt, loadCatalog, loadRecent, loadTip, saveArt, saveCatalog } from './storage.js';
 
 const thumb = (id) => `https://i.ytimg.com/vi/${id}/mqdefault.jpg`;
 // Primero las comprobadas (letra a tiempo): las sueltas y el catálogo de los artistas con estilo propio.
@@ -58,6 +58,7 @@ export default function App() {
   const [mode, setMode] = useState('letra');
   const [level, setLevel] = useState('medio');
   const [art, setArt] = useState(loadArt);
+  const [tip, setTip] = useState(loadTip);
 
   const theme = (art && ARTISTS.find((a) => a.id === catalog)) || HOUSE;
 
@@ -166,6 +167,12 @@ export default function App() {
       </div>
       </div>
       <div className="songs">
+      {tip && theme === HOUSE && !artists && !searching && ( // solo al inicio: ni con un artista ni en su apartado
+        <p className="tip-ads">
+          <span>Al ser web, usa <a href="https://brave.com/" target="_blank" rel="noreferrer">Brave</a> o un bloqueador de anuncios</span>
+          <button onClick={() => { setTip(false); closeTip(); }} aria-label="Cerrar el aviso">✕</button>
+        </p>
+      )}
       {art && theme === HOUSE && !searching && (
         <div className="sections" role="group" aria-label="Apartado">
           {[['canciones', 'Canciones'], ['artistas', 'Artistas']].map(([key, label]) => (

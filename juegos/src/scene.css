@@ -385,3 +385,9 @@ main.cabin .sheet { position: absolute; top: calc(16 * var(--k)); right: calc(50
 main.cabin .result dl { display: grid; grid-template-columns: 1fr; gap: calc(12 * var(--k)); } main.cabin .result dl div { display: flex; justify-content: space-between; align-items: center; padding: calc(16 * var(--k)) calc(22 * var(--k)); background: #080b16dc; } main.cabin .result dt { font-size: max(12px, calc(20 * var(--k))); } main.cabin .result dd { font-size: calc(36 * var(--k)); }
 main.cabin .actions { display: flex; flex-direction: column; gap: calc(16 * var(--k)); } main.cabin .actions button { min-height: calc(92 * var(--k)); font-size: calc(28 * var(--k)); } main.cabin .actions .other { min-height: calc(72 * var(--k)); font-size: calc(23 * var(--k)); } main.cabin .listen { font-size: max(12px, calc(19 * var(--k))); text-align: center; }
 @media (prefers-reduced-motion: reduce) { .combo, .combo > b, .goal img { animation: none !important; } }
+
+/* Aviso pequeño del inicio */
+.tip-ads { align-self: center; margin: 0; display: flex; align-items: center; gap: 2px; padding-left: 12px; border-radius: 99px; border: 1px solid #ffffff24; background: #0a0d18b0; font-size: min(12px, 3.1vw); line-height: 1.25; color: #aeb8cf; }
+.tip-ads a { color: #dfe7ff; } .tip-ads button { flex: none; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: #aeb8cf; font-size: 12px; }
+@media (min-width: 900px) and (orientation: landscape) { .tip-ads { align-self: flex-start; font-size: 13px; } }
+@media (min-width: 1400px) and (orientation: landscape) { .songs { position: relative; } .tip-ads { position: absolute; right: 0; top: 26px; } } /* al lado de los apartados, sin mover la lista */
