@@ -13,7 +13,7 @@ import { buildQuestions, points, LEAD } from '../src/game.js';
 import { ROWS, buildSpelling, matches, reveal } from '../src/write.js';
 import { LEVELS } from '../src/levels.js';
 import { fail } from '../src/penalty.js';
-import { guessTrack, parseLrc, pickSynced, videoId } from '../src/lyrics.js';
+import { guessTrack, parseLrc, pickSynced, shift, skipIntro, videoId } from '../src/lyrics.js';
 
 const LRC = ['[00:05.00] caminando bajo la lluvia', '[00:09.00] buscando tu mirada', '[00:13.00] la noche trae silencio',
   '[00:17.00] y el viento canta despacio', '[00:21.00] mañana sale dorado', '[00:25.00] volvemos juntos a casa'].join('\n');
@@ -262,4 +262,33 @@ test('catálogo: más de 40 canciones por artista con estilo propio, completas y
   for (const a of ARTISTS) assert.ok(all.filter((s) => a.match.test(s.artist)).length > 40, a.name);
   assert.equal(new Set(all.map((s) => s.id)).size, all.length);
   for (const s of all) assert.ok(/^[\w-]{11}$/.test(s.id) && s.title && s.artist && s.lrc > 0, s.title);
+});
+
+test('desfase: mueve la letra con el vídeo y descarta lo que quede antes de empezar', () => {
+  const lines = parseLrc('[00:02.00] uno\n[00:10.00] dos');
+  assert.deepEqual(shift(lines, 15.5).map((l) => l.time), [17.5, 25.5]);
+  assert.deepEqual(shift(lines, -5).map((l) => l.text), ['dos']);
+  assert.equal(shift(lines, undefined), lines);
+});
+
+test('intro: no se juega con saludos sueltos, pero una estrofa de verdad se respeta', () => {
+  const song = (head) => parseLrc([...head, ...Array.from({ length: 10 }, (_, i) => `[00:${30 + i * 3}.00] esta parte ya es la canción ${i}`)].join('\n'));
+  const starts = (head) => skipIntro(song(head))[0].time;
+  assert.equal(starts(['[00:00.04] Rudeboyz']), 30); // sello y silencio
+  assert.equal(starts(['[00:04.00] La vida es buena', '[00:06.00] Te lo dice Carlos']), 30);
+  assert.equal(starts(['[00:20.00] (Capital music)']), 30); // entre paréntesis
+  assert.equal(starts(['[00:05.00] perteneciste a una raza antigua', '[00:08.00] de pies descalzos y de sueños blancos', '[00:11.00] fuiste polvo polvo eres piénsalo']), 5); // estrofa
+  assert.equal(starts(['[00:01.00] arranca cantando sin avisar', '[00:04.00] y sigue con la primera estrofa', '[00:08.00] que no para hasta el estribillo entero', '[00:13.00] y todavía queda un poco más de letra']), 4); // da tiempo a prepararse
+  assert.equal(skipIntro(song([])).length, 10);
+});
+
+test('la pregunta no sale en la intro ni a mitad de un solo: pocos segundos antes de su frase', () => {
+  const song = parseLrc(['[00:20.00] caminando bajo la lluvia intensa', '[00:25.00] despierto cantando otra mañana', '[01:10.00] corazones buscando nuevas estrellas', '[01:15.00] volvemos juntos hasta la montaña'].join('\n'));
+  for (const level of Object.keys(LEVELS)) {
+    for (const [mode, build] of [['letra', buildQuestions], ['escribir', buildSpelling]]) {
+      const made = build(song, () => 0.3, level);
+      assert.ok(made.length, mode + level);
+      for (const q of made) assert.ok(q.open >= q.time - LEVELS[level][mode].lead - 3.01 && q.open <= q.time, `${mode} ${level}: sale a ${q.open} y se canta a ${q.time}`);
+    }
+  }
 });

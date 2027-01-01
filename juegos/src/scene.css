@@ -391,3 +391,8 @@ main.cabin .actions { display: flex; flex-direction: column; gap: calc(16 * var(
 .tip-ads a { color: #dfe7ff; } .tip-ads button { flex: none; width: 32px; height: 32px; min-height: 0; padding: 0; border: 0; background: none; color: #aeb8cf; font-size: 12px; }
 @media (min-width: 900px) and (orientation: landscape) { .tip-ads { align-self: flex-start; font-size: 13px; } }
 @media (min-width: 1400px) and (orientation: landscape) { .songs { position: relative; } .tip-ads { position: absolute; right: 0; top: 26px; } } /* al lado de los apartados, sin mover la lista */
+
+/* Cuenta atrás durante la intro */
+.intro { display: inline-flex; flex-direction: column; align-items: center; font-family: var(--display); line-height: 1; text-shadow: 0 2px 8px #000, 0 0 22px var(--c); } .intro small { font-size: 15px; letter-spacing: .2em; text-transform: uppercase; color: color-mix(in srgb, var(--c) 55%, #fff); } .intro b { font-size: 54px; color: #fff; font-variant-numeric: tabular-nums; }
+.board .intro { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 5; pointer-events: none; }
+main.cabin .intro small { font-size: max(14px, calc(22 * var(--k))); } main.cabin .intro b { font-size: calc(96 * var(--k)); } main.cabin .stage .intro b { font-size: calc(64 * var(--k)); }
