@@ -77,7 +77,9 @@ export function damage(n, dmg) {
     if (n.hp <= 0) { n.state = 'dead'; G.penalty += 15000; say('Era un civil: −$15.000', 3); } else panic(n);
   } else if (n.hp <= 0) { n.state = 'dead'; G.kills++; } else if (n.state !== 'combat') { n.state = 'combat'; n.t = 3; }
 }
+/** Dentro del coche, la chapa se lleva casi todo. */
 export function hurt(dmg) {
+  if (G.p.car) { G.p.car.hp = Math.max(0, G.p.car.hp - dmg * 0.8); dmg *= 0.3; }
   const p = G.p, soak = Math.min(p.armor, dmg);
   p.armor -= soak; p.hp -= dmg - soak; p.hurt = 0;
   sfx('dolor');

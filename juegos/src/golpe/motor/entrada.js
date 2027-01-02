@@ -1,17 +1,19 @@
 // Teclado y ratón. Los botones táctiles son de React y llaman a press().
-import { audio } from './sonido.js';
+import { audio, radio, radioNow } from './sonido.js';
 import { clamp } from './util.js';
 import { G, mode, yaw, keys, mouse, stick, setView, turn, pitch, zoom } from './estado.js';
 import { reload, swap } from './tiros.js';
 import { shout, toggleMask, crouch } from './acciones.js';
 import { closePanel, notebook } from './entorno.js';
+import { say } from './gente.js';
 
 /** Acciones con nombre, para teclas y botones por igual. */
 export const ACTIONS = {
   fire: (on) => { mouse.down = on; }, use: (on) => { keys.KeyE = on; },
   alt: (on) => { keys.KeyT = on; }, low: (on) => on && crouch(), notes: (on) => on && notebook(),
-  mask: (on) => on && toggleMask(), reload: (on) => on && reload(), shout: (on) => on && shout(), swap: (on) => on && swap(G.p.gun + 1), mute: (on) => { if (on) audio.muted = !audio.muted; },
+  mask: (on) => on && toggleMask(), reload: (on) => on && (G.p.car ? tune() : reload()), shout: (on) => on && shout(), swap: (on) => on && (G.p.car ? tune() : swap(G.p.gun + 1)), mute: (on) => { if (on) audio.muted = !audio.muted; },
 };
+const tune = () => { const n = radio(radioNow() + 1); say(n ? `📻 ${n}` : 'Radio apagada', 2); };
 export const press = (name, on) => { if (mode === 'play' || !on) ACTIONS[name](on); };
 const KEYS = { KeyG: 'mask', KeyR: 'reload', KeyF: 'shout', KeyM: 'mute', KeyX: 'low', KeyN: 'notes' };
 

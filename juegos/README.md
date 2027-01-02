@@ -38,6 +38,8 @@ Cómo se alarga y se piensa el juego:
 
 - **Contratos** (`datos/contratos.js`): once golpes encadenados con pasos, estrellas y objetos que hacen falta para el final.
 - **Entorno** (`datos/seguridad.js` y `motor/entorno.js`): pistas con la clave de cada local, tarjetas, ordenadores, luz, música, uniformes y cerraduras. La clave cambia en cada partida.
+- **Coches** (`motor/conducir.js`, `mundo/coches/` y `datos/coches.js`): todos los de la calle se conducen. Salir de la ciudad con el botín en el maletero es escapar.
+- **Calle** (`datos/calle.js` y `mundo/calle/`): mobiliario, semáforos que regulan el tráfico y objetos sueltos que los coches mandan volando.
 - **Plantas** (`datos/interiores.js`): cada sala es una receta de muebles; las pruebas comprueban que se llega a todo.
 
 `motor/avisos.js` es el puente: el motor publica lo que pasa y React lo pinta. Para cambiar un precio, un botín o un conjunto basta con tocar `datos/`.

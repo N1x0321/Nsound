@@ -15,7 +15,7 @@ export function startSound() {
   ac.resume();
   if (!timer) { next = ac.currentTime; timer = setInterval(beat, 50); }
 }
-export function stopSound() { clearInterval(timer); timer = null; }
+export function stopSound() { engine.stop(); station = 0; clearInterval(timer); timer = null; }
 export function intensity(n) { level = n; }
 
 function tone(freq, dur, vol, type = 'sine', when = ac.currentTime, to = freq) {
@@ -30,8 +30,45 @@ function burst(dur, vol, freq, when = ac.currentTime) {
   g.gain.setValueAtTime(vol, when); g.gain.exponentialRampToValueAtTime(0.001, when + dur);
   s.connect(f).connect(g).connect(out); s.start(when, Math.random() * 0.5); s.stop(when + dur);
 }
+/** Emisoras del coche: ritmo, bajo y melodía en dieciseisavos. */
+export const STATIONS = [
+  null,
+  { name: 'Nsound FM · dembow', bpm: 94, kick: [0, 4, 8, 12], snare: [3, 6, 11, 14], hat: 2, bass: [55, 55, 65.4, 49], lead: [440, 0, 0, 523, 0, 0, 440, 0, 392, 0, 0, 440, 0, 330, 0, 0], wave: 'square' },
+  { name: 'Fusion Drift · phonk', bpm: 132, kick: [0, 3, 8, 10, 11], snare: [4, 12], hat: 1, bass: [41.2, 41.2, 49, 36.7], lead: [830, 0, 830, 740, 0, 830, 0, 988, 0, 830, 740, 0, 622, 0, 740, 0], wave: 'triangle' },
+  { name: 'Medallo Lo-fi', bpm: 76, kick: [0, 7, 10], snare: [4, 12], hat: 2, bass: [65.4, 55, 73.4, 49], lead: [523, 0, 0, 0, 659, 0, 0, 0, 784, 0, 659, 0, 0, 0, 587, 0], wave: 'sine' },
+  { name: 'Neón 80 · synthwave', bpm: 112, kick: [0, 4, 8, 12], snare: [4, 12], hat: 2, bass: [55, 65.4, 43.7, 49], lead: [880, 0, 659, 0, 523, 0, 659, 0, 784, 0, 659, 0, 494, 0, 587, 0], wave: 'sawtooth', run: true },
+];
+let station = 0;
+export const radio = (i) => { station = ((i % STATIONS.length) + STATIONS.length) % STATIONS.length; return STATIONS[station]?.name || ''; };
+export const radioNow = () => station;
+/** Motor del coche: dos osciladores que suben con las vueltas, más el ruido de la goma. */
+export const engine = {
+  on: null,
+  start(idle, model) {
+    if (!ac) return; this.stop();
+    const o = ac.createOscillator(), b = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), s = ac.createBufferSource(), sf = ac.createBiquadFilter(), sg = ac.createGain();
+    o.type = 'sawtooth'; b.type = model === 'rolls' ? 'sine' : 'square'; f.type = 'lowpass'; f.Q.value = 2; g.gain.value = 0; s.buffer = noise; s.loop = true; sf.type = 'bandpass'; sf.frequency.value = 1900; sf.Q.value = 3; sg.gain.value = 0;
+    o.connect(f); b.connect(f); f.connect(g).connect(out); s.connect(sf).connect(sg).connect(out); o.start(); b.start(); s.start(); this.on = { o, b, f, g, s, sg, idle, quiet: model === 'rolls' ? 0.45 : 1 }; burst(0.5, 0.25, 700);
+  },
+  set(rev, load, skid) { const e = this.on; if (!e) return; const t = ac.currentTime, hz = e.idle * (0.55 + rev * 2.6), mute = audio.muted ? 0 : 1; e.o.frequency.setTargetAtTime(hz, t, 0.06); e.b.frequency.setTargetAtTime(hz / 2, t, 0.06); e.f.frequency.setTargetAtTime(240 + rev * 900 + load * 900, t, 0.08); e.g.gain.setTargetAtTime((0.05 + rev * 0.05 + load * 0.06) * e.quiet * mute * (rev ? 1 : 0), t, 0.08); e.sg.gain.setTargetAtTime(skid * 0.22 * mute, t, 0.05); },
+  stop() { const e = this.on; if (!e) return; this.on = null; e.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); e.sg.gain.setTargetAtTime(0, ac.currentTime, 0.05); for (const n of [e.o, e.b, e.s]) n.stop(ac.currentTime + 0.5); },
+};
 function beat() {
   if (!ac || audio.muted) { if (ac) next = ac.currentTime; return; }
+  const r = STATIONS[station];
+  if (r) {
+    const len = 60 / r.bpm / 4;
+    while (next < ac.currentTime + 0.15) {
+      const i = step % 16, bar = (step >> 4) % 4, n = r.lead[i];
+      if (r.kick.includes(i)) tone(120, 0.2, 0.55, 'sine', next, 38);
+      if (r.snare.includes(i)) burst(0.12, 0.2, 3200, next);
+      if (i % r.hat === 0) burst(0.025, 0.06, 11000, next);
+      if (r.run ? i % 2 === 0 : i % 8 === 0) tone(r.bass[bar] * (r.run && i % 4 ? 2 : 1), r.run ? 0.14 : 0.55, 0.2, r.run ? 'sawtooth' : 'triangle', next);
+      if (n && ((step >> 6) % 2 || i % 4 === 0)) tone(n * (bar === 3 ? 0.89 : 1), 0.22, 0.05, r.wave, next);
+      next += len; step++;
+    }
+    return;
+  }
   const len = 60 / [90, 96, 104][level] / 4;
   while (next < ac.currentTime + 0.15) {
     const i = step % 16;
@@ -58,6 +95,10 @@ export function sfx(name) {
   else if (name === 'botin') [660, 880, 1320].forEach((f, i) => tone(f, 0.15, 0.2, 'triangle', t + i * 0.07));
   else if (name === 'alarma') for (let i = 0; i < 6; i++) tone(i % 2 ? 660 : 880, 0.22, 0.18, 'square', t + i * 0.22);
   else if (name === 'sirena') for (let i = 0; i < 5; i++) { tone(560, 0.45, 0.07, 'sawtooth', t + i * 0.9, 980); tone(980, 0.45, 0.07, 'sawtooth', t + i * 0.9 + 0.45, 560); }
+  else if (name === 'claxon') for (const f of [392, 494]) tone(f, 0.45, 0.13, 'sawtooth', t, f);
+  else if (name === 'choque') { burst(0.5, 0.9, 1400); burst(0.3, 0.3, 9000, t + 0.03); tone(70, 0.3, 0.5, 'square', t, 32); }
+  else if (name === 'roce') burst(0.16, 0.35, 2600);
+  else if (name === 'puerta') { burst(0.06, 0.4, 500); burst(0.04, 0.2, 3000, t + 0.05); }
   else if (name === 'grito') tone(320, 0.25, 0.25, 'sawtooth', t, 180);
   else if (name === 'ladrido') { tone(520, 0.08, 0.12, 'square', t, 300); tone(560, 0.08, 0.12, 'square', t + 0.13, 320); }
 }

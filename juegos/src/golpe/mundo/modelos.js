@@ -1,6 +1,6 @@
 // Objetos reales del HQ (arte/objetos): tenis, portátil y móvil.
 import * as THREE from 'three';
-import { meshFrom } from './coches.js';
+import { meshFrom } from './malla.js';
 
 const DATA = import.meta.glob('../arte/objetos/*.json', { eager: true, import: 'default' });
 const TEX = import.meta.glob('../arte/objetos/*.webp', { eager: true, query: '?url', import: 'default' });

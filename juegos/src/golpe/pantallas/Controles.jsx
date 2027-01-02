@@ -7,12 +7,14 @@ const BUTTONS = [
   ['reload', '🔄', 'Recargar'], ['use', '✋', 'Usar'], ['fire', '🎯', 'Disparar'],
 ];
 
-/** Botones para el móvil. */
-export default function Controles() {
+const DRIVE = [['reload', '📻', 'Radio'], ['shout', '📯', 'Claxon'], ['low', '💡', 'Luces'], ['use', '🚪', 'Bajar'], ['fire', '🅿️', 'Freno de mano']];
+
+/** Botones para el móvil; cambian al volante. */
+export default function Controles({ driving }) {
   const hold = (name) => ({
     onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); press(name, true); },
     onPointerUp: () => press(name, false),
     onPointerCancel: () => press(name, false),
   });
-  return <div className="touch">{BUTTONS.map(([name, icon, label]) => <button key={name} className={name} aria-label={label} {...hold(name)}>{icon}</button>)}</div>;
+  return <div className="touch">{(driving ? DRIVE : BUTTONS).map(([name, icon, label]) => <button key={name} className={name} aria-label={label} {...hold(name)}>{icon}</button>)}</div>;
 }

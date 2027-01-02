@@ -11,4 +11,8 @@ export const stick = { x: 0, y: 0 };
 export const setGame = (g) => { G = g; };
 export const setMode = (m) => { mode = m; };
 export const setView = (y, p = pitch, z = zoom) => { yaw = y; pitch = clamp(p, -0.22, 0.75); zoom = clamp(z, 0.6, 1.9); };
-export const turn = (dx, dy, k) => setView(yaw - dx * k, pitch + dy * k * 0.7);
+/** Última vez que alguien movió la cámara a mano. */
+export const view = { turned: 0 };
+export const turn = (dx, dy, k) => { view.turned = performance.now() / 1000; setView(yaw - dx * k, pitch + dy * k * 0.7); };
+/** Cámara de escena (garaje): { pos, look } o nada para seguir al jugador. */
+export const stage = { shot: null };

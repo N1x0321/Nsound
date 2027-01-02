@@ -22,11 +22,14 @@ import { tracers, gunOf, fire } from './tiros.js';
 import { updateCars, updatePolice } from './policia.js';
 import { updateDog } from './perros.js';
 import { interaction, updateDrill } from './acciones.js';
+import { STREET_SOLIDS } from '../datos/calle.js';
 import { FURNITURE } from '../datos/interiores.js';
 import { LOCKS } from '../datos/seguridad.js';
 import { contract, stars, updateJob } from './contrato.js';
 import { makeCodes, updateDevices, updateForce, updateTask } from './entorno.js';
 import { populate, updateLife } from './vida.js';
+import { drive, parkAll, updateRides } from './conducir.js';
+import { updateEffects } from './efectos.js';
 
 const icons = {};
 function lootIcon(need, big) {
@@ -46,15 +49,16 @@ export function newGame(jobId = null) {
   const max = has('chaleco') ? 160 : 100;
   const vaultDoor = { ...rectOf(byId.banco, -1.5, 1.5, 9, 9.35), h: TALL };
   world.vault.rotation.y = 0; world.vault.position.x = byId.banco.cx;
-  const solids = [...world.walls, ...PROPS, ...FURNITURE.filter((f) => f.h), vaultDoor, ...LOCKS.map((l) => LOCKED(byId[l.b]))];
+  const solids = [...world.walls, ...PROPS.filter((q) => q.kind !== 'car'), ...FURNITURE.filter((f) => f.h), ...STREET_SOLIDS, vaultDoor, ...LOCKS.map((l) => LOCKED(byId[l.b]))];
   const guns = save.owned.filter((k) => WEAPONS[k]);
   setGame({
     objects, solids, vaultDoor, field: null, fieldT: 0, paths: new Map(), codes: makeCodes(), job, steps: new Set(),
-    p: { x: SPAWN.x, z: SPAWN.z, y: 0, lv: 0, b: 'hq', dx: 0, dz: 1, hp: 100, armor: max, maxArmor: max, mask: false, uniform: false, low: false, pack: [], duffel: null, gun: 0, guns, ammo: guns.map((k) => ({ mag: WEAPONS[k].mag, res: WEAPONS[k].reserve })), cool: 0, reload: 0, walk: 0, hurt: 9, shot: 9 },
+    rides: [], shake: 0,
+    p: { car: null, x: SPAWN.x, z: SPAWN.z, y: 0, lv: 0, b: 'hq', dx: 0, dz: 1, hp: 100, armor: max, maxArmor: max, mask: false, uniform: false, low: false, pack: [], duffel: null, gun: 0, guns, ammo: guns.map((k) => ({ mag: WEAPONS[k].mag, res: WEAPONS[k].reserve })), cool: 0, reload: 0, walk: 0, hurt: 9, shot: 9 },
     npcs: [], dogs: [], cams: [], loot: [], cars: [], traffic: [], drill: null, force: null, task: null, panel: null, phase: 'sigilo', wave: 0, waveT: 0, time: 0, acted: -9, place: '', secured: 0, kills: 0, penalty: 0, hold: 0, holdAlt: 0, shout: 0, msgs: [], lights: [], fade: 0,
     cards: new Set(), hints: new Set(), solved: new Set(), radar: new Set(), used: new Set(), safe: new Set(), honk: new Set(), open: {}, cut: {}, music: {}, hacked: {}, notes: [],
   });
-  relist(); regrid();
+  G.solids.push(...parkAll()); relist(); regrid(); world.resetLoose();
   world.devices.setCodes(G.codes);
   for (const g of [...Object.values(world.loot), ...Object.values(world.devices.locks)]) g.userData.gone = false;
   G.p.sprite = own(billboard(upright)); G.p.shadow = own(shadow(1.1));
@@ -90,7 +94,7 @@ export function update(dt) {
   let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
   const m = free ? Math.hypot(mx, my) : 0;
   p.moving = m > 0.15;
-  if (p.moving) {
+  if (p.car) { drive(dt); if (mode !== 'play') return; } else if (p.moving) {
     mx /= Math.max(1, m); my /= Math.max(1, m);
     const dx = -Math.sin(yaw) * my + Math.cos(yaw) * mx, dz = -Math.cos(yaw) * my - Math.sin(yaw) * mx, run = keys.ShiftLeft || keys.ShiftRight || (touch && m > 0.95);
     let speed = p.low ? 2.3 : run ? 7.4 : 4.4;
@@ -102,7 +106,7 @@ export function update(dt) {
     if (run && !p.low && G.indoor && (G.steps2 = (G.steps2 || 0) - dt) < 0) { G.steps2 = 0.6; noise(p, 5.5); }
   }
   if (p.reload > 0 && (p.reload -= dt) <= 0) { const a = p.ammo[p.gun], n = Math.min(WEAPONS[gunOf(p)].mag - a.mag, a.res); a.mag += n; a.res -= n; }
-  if (mouse.down && free) { fire(); if (!WEAPONS[gunOf(p)].auto) mouse.down = touch; }
+  if (mouse.down && free && !p.car) { fire(); if (!WEAPONS[gunOf(p)].auto) mouse.down = touch; }
   if (p.hurt > 4 && p.armor < p.maxArmor) p.armor = Math.min(p.maxArmor, p.armor + dt * 14);
 
   G.fieldT -= dt;
@@ -111,7 +115,7 @@ export function update(dt) {
     if (!p.lv) { const b = buildingAt(p.x, p.z); p.b = b?.id || ''; G.indoor = !!b; G.place = b ? `${b.name} · ${b.levels[0]}` : BUILDINGS.find((q) => inside(rectOf(q, -q.hw, q.hw, -4, 0), p.x, p.z))?.name || ''; } else { G.indoor = true; G.place = `${byId[p.b].name} · ${byId[p.b].levels[p.lv]}`; }
   }
   for (const n of [...G.npcs]) { updateNpc(n, dt); if (mode !== 'play') return; }
-  updateCams(dt); updateDrill(dt); updateForce(dt); updateTask(dt); updateDevices(dt); updateCars(dt); updatePolice(dt); updateLife(dt); updateJob(dt);
+  updateCams(dt); updateDrill(dt); updateForce(dt); updateTask(dt); updateDevices(dt); updateCars(dt); updatePolice(dt); updateLife(dt); updateJob(dt); updateEffects(dt); updateRides(dt); G.shake = Math.max(0, G.shake - dt);
   if (G.npcs.length > 150) { const i = G.npcs.findIndex((n) => !alive(n) && (n.kind === 'cop' || n.kind === 'swat')); if (i >= 0) { scene.remove(G.npcs[i].sprite, G.npcs[i].shadow); G.npcs.splice(i, 1); } }
   for (const d of G.dogs) updateDog(d, dt);
 

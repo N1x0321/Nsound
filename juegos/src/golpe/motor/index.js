@@ -1,10 +1,10 @@
 // Lo único que React necesita del motor: arrancar, jugar, pausar y volver al menú.
 import { loadArt, loadOutfit } from '../personajes/index.js';
 import { startSound, stopSound } from './sonido.js';
-import { G, mode, yaw, keys, mouse, setMode, setView } from './estado.js';
+import { G, mode, yaw, keys, mouse, setMode, setView, stage } from './estado.js';
 import { save, change, has } from './guardado.js';
 import { publish } from './avisos.js';
-import { renderer, createScene, resetWatch, watch } from './escena.js';
+import { renderer, createScene, resetWatch, watch, world } from './escena.js';
 import { newGame, update, end } from './partida.js';
 import { draw } from './dibujo.js';
 import { updateHud } from './marcador.js';
@@ -12,6 +12,7 @@ import { listen } from './entrada.js';
 import { floorY } from './mapa.js';
 import { DEVICES, LOCKS } from '../datos/seguridad.js';
 import { byId } from '../datos/edificios.js';
+import { patrol } from './policia.js';
 
 let last = 0;
 function frame(now) {
@@ -27,7 +28,7 @@ export async function boot(canvas) {
     await createScene(canvas, (k) => publish({ progress: 0.25 + k * 0.6 }));
     listen(canvas, pause);
     toMenu(); requestAnimationFrame(frame);
-    window.__golpe = { get G() { return G; }, get mode() { return mode; }, set yaw(v) { setView(v); }, set pitch(v) { setView(yaw, v); }, keys, mouse, floorY, DEVICES, LOCKS, byId, get save() { return save; }, renderer, end, step(secs) { for (let t = 0; t < secs && mode === 'play'; t += 1 / 30) update(1 / 30); } };
+    window.__golpe = { world, patrol, set shot(v) { stage.shot = v; }, get G() { return G; }, get mode() { return mode; }, set yaw(v) { setView(v); }, set pitch(v) { setView(yaw, v); }, keys, mouse, floorY, DEVICES, LOCKS, byId, get save() { return save; }, renderer, end, step(secs) { for (let t = 0; t < secs && mode === 'play'; t += 1 / 30) update(1 / 30); } };
   } catch (e) {
     console.error(e);
     publish({ error: /webgl/i.test(e?.message || '') ? 'Este navegador no puede mostrar gráficos 3D (WebGL).' : `No se pudo cargar: ${e?.message || 'falta un archivo'}` });

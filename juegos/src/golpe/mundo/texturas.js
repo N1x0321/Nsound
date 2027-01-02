@@ -29,6 +29,8 @@ export function surface(kind) {
     for (let x = 0; x < 512; x += 64) { const l = g.createLinearGradient(x, 0, x + 64, 0); l.addColorStop(0, '#9a9a9a'); l.addColorStop(0.25, '#ffffff'); l.addColorStop(0.6, '#f0f0f0'); l.addColorStop(0.75, '#8a8a8a'); l.addColorStop(1, '#9a9a9a'); g.fillStyle = l; g.fillRect(x, 0, 64, 512); } for (let i = 0; i < 24; i++) { g.fillStyle = `rgba(110,60,30,${rnd() * 0.25})`; g.fillRect(rnd() * 512, rnd() * 512, 4 + rnd() * 12, 40 + rnd() * 140); }
   } else if (kind === 'ventanas') {
     fill('#33323f'); for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = '#26252f'; g.fillRect(x * 128, y * 128, 128, 10); g.fillStyle = '#121320'; g.fillRect(x * 128 + 28, y * 128 + 30, 72, 78); const k = rnd(); if (k > 0.42) { g.fillStyle = k > 0.85 ? '#7fb2e6' : '#f0c98a'; g.fillRect(x * 128 + 32, y * 128 + 34, 31, 70); g.fillRect(x * 128 + 66, y * 128 + 34, 31, 70); g.fillStyle = 'rgba(80,40,10,.18)'; for (let i = 0; i < 8; i++) g.fillRect(x * 128 + 32 + i * 8, y * 128 + 34, 3, 70); } g.fillStyle = '#1a1a25'; g.fillRect(x * 128 + 24, y * 128 + 106, 80, 6); } speck(2500, 0.08);
+  } else if (kind === 'tarima') {
+    fill('#6e4a30'); for (let y = 0; y < 8; y++) for (let x = -1; x < 3; x++) { const k = 0.78 + rnd() * 0.34, X = x * 230 + ((y * 97) % 230), Y = y * 64; g.fillStyle = `rgb(${138 * k},${96 * k},${62 * k})`; g.fillRect(X, Y, 229, 62); for (let i = 0; i < 9; i++) { g.strokeStyle = `rgba(${rnd() > 0.6 ? '220,170,120' : '40,22,12'},${0.05 + rnd() * 0.12})`; g.lineWidth = 1 + rnd() * 1.5; const q = Y + 4 + rnd() * 54; g.beginPath(); g.moveTo(X, q); g.bezierCurveTo(X + 70, q + rnd() * 8 - 4, X + 150, q + rnd() * 8 - 4, X + 229, q); g.stroke(); } if (rnd() > 0.75) { g.fillStyle = 'rgba(40,20,10,.35)'; g.beginPath(); g.ellipse(X + 40 + rnd() * 150, Y + 31, 7, 4, 0, 0, 7); g.fill(); } } speck(2500, 0.05);
   } else if (kind === 'torres') {
     fill('#15132a'); for (let y = 0; y < 32; y++) for (let x = 0; x < 20; x++) { const k = rnd(); if (k > 0.8) { g.fillStyle = k > 0.985 ? '#7fa8ff' : `rgba(255,205,130,${0.35 + rnd() * 0.65})`; g.fillRect(x * 25.6 + 7, y * 16 + 4, 12, 8); } }
   } else if (kind === 'piedra') {
@@ -39,7 +41,7 @@ export function surface(kind) {
   }
   return tex(c, true);
 }
-export const TILE = { ladrillo: 2, madera: 2.2, marmol: 2.6, chapa: 2, contenedor: 2, ventanas: 11, torres: 21, concreto: 4, piedra: 2.4 };
+export const TILE = { tarima: 2.4, ladrillo: 2, madera: 2.2, marmol: 2.6, chapa: 2, contenedor: 2, ventanas: 11, torres: 21, concreto: 4, piedra: 2.4 };
 
 /** Letrero LED como los de los fondos. */
 export function sign([title, sub], neon) {

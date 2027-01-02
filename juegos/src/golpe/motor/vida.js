@@ -17,9 +17,12 @@ export function populate() {
   UPSTAIRS_CIVS.forEach((c, i) => { const b = buildingAt(c.x, c.z).id; addNpc(CIVS[(i * 2) % CIVS.length], c.x, c.z, { home: { x: c.x, z: c.z }, civ: true, lv: c.lv, b, dance: DANCE[b] === c.lv || b === 'after' }); });
   for (let i = 0; i < 20; i++) { const track = i % WALKS.length, t = WALKS[track], leg = i % t.length, a = t[leg], z = t[(leg + 1) % t.length], k = Math.random(); addNpc(CIVS[(i * 3) % CIVS.length], a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, { civ: true, track, leg: leg + 1, pace: rnd(1.1, 1.7), home: { x: a[0], z: a[1] } }); }
   // coches: dos carriles por calle
-  const fleet = [['m2', 0xe8ebf2], ['puro', 0x1f3f8a], ['rolls', 0], ['m2', 0xffb01e], ['puro', 0xc4101c], ['m2', 0x1f9a5a], ['rolls', 0]];
-  const lanes = [['x', 43.3, -1], ['x', 46.7, 1], ['x', 99.3, -1], ['x', 102.7, 1], ['z', 59.3, 1], ['z', 62.7, -1], ['z', 131.3, 1]];
-  G.traffic = lanes.map(([along, lane, dir], i) => { const o = world.carAt(...fleet[i], 0, 0, along === 'x' ? (dir * Math.PI) / 2 : dir > 0 ? 0 : Math.PI); G.objects.push(o); for (const s of [-0.65, 0.65]) { world.halo(s, 0.68, 2.3, 0xeaf0ff, 1.5, o, 0.9); world.halo(s, 0.72, -2.3, 0xff2030, 0.9, o, 0.9); } return { o, along, lane, dir, pos: rnd(0, along === 'x' ? W : H), v: 0 }; });
+  const fleet = [['m2', 0x0b0c0f], ['puro', 0x1b3f8f], ['rolls', 0x0a0b10], ['ferrari', 0xa8060f], ['m2', 0xb9c0cc], ['puro', 0xd8dbe2], ['rolls', 0x3a1218], ['m2', 0x0f5a3a], ['puro', 0xc98a10]];
+  const lanes = [['x', 43.7, -1], ['x', 46.3, 1], ['x', 99.7, -1], ['x', 102.3, 1], ['z', 59.7, 1], ['z', 62.3, -1], ['z', 131.7, 1], ['z', 134.3, -1], ['x', 46.3, 1]];
+  G.traffic = lanes.map(([along, lane, dir], i) => { const o = world.carAt(...fleet[i], 0, 0, along === 'x' ? (dir * Math.PI) / 2 : dir > 0 ? 0 : Math.PI); o.userData.car.lights(2); o.userData.car.driver(true); G.objects.push(o); return { o, car: o.userData.car, along, lane, dir, pos: rnd(0, along === 'x' ? W : H), v: 0 }; });
+  // paraguas: uno de cada dos paseantes
+  const cloth = new THREE.ConeGeometry(0.62, 0.24, 8, 1, true).translate(0, 0.12, 0), stick = new THREE.CylinderGeometry(0.011, 0.011, 0.85, 6).translate(0, -0.25, 0);
+  G.umbrellas = G.npcs.filter((n, i) => n.track !== undefined && i % 2).map((n, i) => { const g = new THREE.Group(); g.add(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ color: [0x15151c, 0x8a1c28, 0x1f4f8a, 0xc8a030, 0x2f6a4a, 0x6a3a7a][i % 6], roughness: 0.55, side: THREE.DoubleSide })), new THREE.Mesh(stick, new THREE.MeshStandardMaterial({ color: 0x8b93a6, metalness: 0.8, roughness: 0.3 }))); g.traverse((m) => m.layers.set(1)); scene.add(g); G.objects.push(g); return { n, g }; });
   G.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false })); G.bubble.visible = false; scene.add(G.bubble); G.objects.push(G.bubble); G.talk = 4;
 }
 
@@ -29,14 +32,17 @@ function drive(dt) {
   for (const c of G.traffic) {
     const size = c.along === 'x' ? W : H, spot = (o) => [((c.along === 'x' ? o.x : o.z) - c.pos) * c.dir, Math.abs((c.along === 'x' ? o.z : o.x) - c.lane)];
     let want = 9.5;
+    if (c.stun > 0) { c.stun -= dt; want = 0; }
     const stop = (o, w) => { const [a, s] = spot(o); if (a > 0 && a < 11 && s < w) want = Math.min(want, Math.max(0, (a - 4.6) * 1.6)); };
-    if (!p.lv) stop(p, 1.9);
+    if (!p.lv) stop(p, p.car ? 2.3 : 1.9);
+    for (const r of G.rides) if (!r.fixed && r !== p.car) stop(r, 1.5);
     for (const n of G.npcs) if (!n.lv && n.state !== 'dead' && Math.abs(n.x - c.o.position.x) < 12 && Math.abs(n.z - c.o.position.z) < 12) stop(n, 1.5);
     for (const q of G.cars) stop(q.obj.position, 2.2);
     for (const q of G.traffic) if (q !== c) stop(q.o.position, q.along === c.along ? 1.4 : 2.8);
-    c.v += Math.max(-26 * dt, Math.min(7 * dt, want - c.v)); c.pos += c.dir * Math.max(0, c.v) * dt;
+    const red = world.signals.red(c, G.time); if (red < 14 && red > -1.2) want = Math.min(want, Math.max(0, (red - 0.6) * 1.5));
+    const push = Math.max(-26, Math.min(5, (want - c.v) / Math.max(dt, 1e-3))); c.v += push * dt; c.car.lights(2, push < -1 || c.v < 0.3); c.car.roll(dt, Math.max(0, c.v), 0, 0, push); c.pos += c.dir * Math.max(0, c.v) * dt;
     if (c.pos > size + 22) c.pos = -20; else if (c.pos < -22) c.pos = size + 20;
-    c.o.position.set(c.along === 'x' ? c.pos : c.lane, 0, c.along === 'x' ? c.lane : c.pos); c.o.visible = Math.hypot(c.o.position.x - p.x, c.o.position.z - p.z) < 85;
+    c.o.position.set(c.along === 'x' ? c.pos : c.lane, 0, c.along === 'x' ? c.lane : c.pos);
   }
 }
 
@@ -62,4 +68,6 @@ function chatter(dt) {
   const line = dark(n.b) ? '¡Otra vez se fue la luz!' : sec && !G.hints.has(n.b) && Math.random() < 0.6 ? `${WHERE[sec.clue[0]]}${sec.clue[1] ? ` Está en ${byId[n.b].levels[sec.clue[1]].toLowerCase()}.` : ''}` : CHAT[(Math.random() * CHAT.length) | 0];
   speak(n, line);
 }
-export function updateLife(dt) { drive(dt); chatter(dt); }
+export function updateLife(dt) {
+  for (const { n, g } of G.umbrellas) { g.visible = n.state === 'idle' && n.sprite.visible; if (g.visible) g.position.set(n.x + n.dz * 0.16, 1.98 + Math.sin(n.walk) * 0.015, n.z - n.dx * 0.16); }
+  drive(dt); chatter(dt); }

@@ -1,26 +1,27 @@
 // Coches aparcados, muebles, plantas y farolas.
 import { at, rectOf, BUILDINGS, byId } from './edificios.js';
+import { CAR_SIZE, ESCAPE } from './coches.js';
 
 const B = (id) => byId[id];
 /** Muebles y coches que estorban: los bajos tapan el paso pero no los disparos. */
 const inB = (id, kind, x, d, w, l, o = {}) => ({ kind, b: id, rot: o.rot || 0, ...rectOf(B(id), x - w / 2, x + w / 2, d - l / 2, d + l / 2), ...o });
-const car = (x, z, model, color, along = 'z', flip = false) => ({ kind: 'car', model, color, h: 1.45, x: x - (along === 'z' ? 1.05 : 2.35), z: z - (along === 'z' ? 2.35 : 1.05), w: along === 'z' ? 2.1 : 4.7, d: along === 'z' ? 4.7 : 2.1, yaw: (along === 'z' ? 0 : Math.PI / 2) + (flip ? Math.PI : 0) });
-const carIn = (id, x, d, model, color) => { const p = at(B(id), x, d); return car(p.x, p.z, model, color, 'z', B(id).f === 'n'); };
+const car = (x, z, model, color, along = 'z', flip = false) => { const [w, l] = CAR_SIZE[model], side = along === 'z'; return { kind: 'car', model, color, h: 1.3, x: x - (side ? w : l) / 2, z: z - (side ? l : w) / 2, w: side ? w : l, d: side ? l : w, yaw: (side ? 0 : Math.PI / 2) + (flip ? Math.PI : 0) }; };
+const carIn = (id, x, d, model, color) => { const p = at(B(id), x, d); return { ...car(p.x, p.z, model, color, 'z', B(id).f === 'n'), in: id }; };
 /** Coches de escape: aquí se guarda el botín. El Purosangue negro queda justo al lado. */
-export const VANS = [{ x: 90, z: 47.6 }, { x: 189, z: 42.6 }, { x: 43, z: 98.6 }, { x: 116, z: 103.4 }];
+export const VANS = [{ x: 90, z: 48.95 }, { x: 189, z: 41.05 }, { x: 43, z: 97.05 }, { x: 116, z: 104.95 }];
 export const PROPS = [
-  ...VANS.map((v) => ({ ...car(v.x + 3.4, v.z, 'puro', 0x101116, 'x'), escape: true })),
+  ...VANS.map((v) => ({ ...car(v.x + 3.4, v.z, ESCAPE, 0x0c0d11, 'x', v.z % 56 > 45), escape: true })),
   inB('hq', 'speaker', -4.9, 14.3, 3, 0.8, { h: 1.35 }), inB('hq', 'speaker', 4.9, 14.3, 3, 0.8, { h: 1.35 }),
   // salas de exposición
-  carIn('medallo', -5.3, 4.1, 'm2', 0xd9dde6), carIn('medallo', 5.3, 4.1, 'puro', 0xc4101c),
-  carIn('fusion', -5.3, 4.1, 'puro', 0xd01822), carIn('fusion', 5.3, 4.1, 'm2', 0x15161c),
-  carIn('hq', -6, 8.5, 'puro', 0xc4101c), carIn('hq', 6, 8.5, 'm2', 0xe8ebf2),
-  // calle
-  car(38, 41.4, 'm2', 0xf0b81e, 'x'), car(48.5, 48.8, 'puro', 0x1f3f8a, 'x', true), car(118, 48.8, 'm2', 0x6a1fd0, 'x', true), car(150, 41.4, 'puro', 0x1a1b22, 'x'), car(181, 48.8, 'm2', 0x1f9a5a, 'x', true),
-  car(57.4, 24, 'puro', 0xe6e8ee), car(64.8, 72, 'm2', 0x2b6cff, 'z', true), car(129.4, 76, 'puro', 0xf0b81e), car(136.8, 20, 'm2', 0xc4101c, 'z', true), car(129.4, 128, 'm2', 0xe8ebf2),
-  car(22, 97.4, 'puro', 0x1f9a5a, 'x'), car(104, 104.8, 'm2', 0x1a1b22, 'x', true), car(176, 97.4, 'puro', 0xc4101c, 'x'), car(150, 104.8, 'm2', 0xff7a1a, 'x', true),
+  carIn('medallo', -5.3, 4.1, 'ferrari', 0xa8060f), carIn('medallo', 5.3, 4.1, 'puro', 0xa30a12),
+  carIn('fusion', -5.3, 4.1, 'puro', 0x1b3f8f), carIn('fusion', 5.3, 4.1, 'm2', 0x0b0c0f),
+  carIn('hq', -6, 8.5, 'ferrari', 0xa8060f), carIn('hq', 6, 8.5, 'm2', 0x0b0c0f),
+  // calle: aparcados junto al bordillo
+  car(38, 41.05, 'm2', 0x8d95a3, 'x', true), car(44.6, 41.05, 'rolls', 0x07080c, 'x', true), car(30, 48.95, 'puro', 0x1b3f8f, 'x'), car(118, 48.95, 'm2', 0x3a1670, 'x'), car(111, 48.95, 'rolls', 0x3a1218, 'x'), car(150, 41.05, 'ferrari', 0xa8060f, 'x', true), car(181, 48.95, 'm2', 0x0f5a3a, 'x'), car(173.6, 48.95, 'puro', 0x9ea4ae, 'x'),
+  car(57.05, 24, 'rolls', 0x101a33), car(64.95, 72, 'm2', 0x1b4fae, 'z', true), car(64.95, 80, 'ferrari', 0xc98a10, 'z', true), car(129.05, 76, 'puro', 0xc98a10), car(136.95, 20, 'm2', 0x8a0c14, 'z', true), car(129.05, 128, 'm2', 0x0b0c0f), car(57.05, 118, 'puro', 0x23262e),
+  car(22, 97.05, 'puro', 0x0f5a3a, 'x', true), car(104, 104.95, 'm2', 0x0b0c0f, 'x'), car(176, 97.05, 'ferrari', 0xa8060f, 'x', true), car(150, 104.95, 'm2', 0xb0500f, 'x'), car(157.4, 104.95, 'rolls', 0x07080c, 'x'),
   // mansión
-  car(91.2, 28.5, 'm2', 0x1a1b22), car(104, 27, 'puro', 0xc4101c),
+  car(91.2, 28.5, 'rolls', 0x07080c), car(104, 27, 'ferrari', 0xa8060f),
   // bodega
   ...[[-12, 7, 10, 2.6], [-12, 13.5, 10, 2.6], [12, 8, 9, 2.6], [12, 21, 9, 2.6]].map(([x, d, w, l], i) => inB('bodega', 'container', x, d, w, l, { h: 2.7, tone: i })),
   ...[[-3, 20, 1.6, 1.6], [3.4, 13, 1.6, 1.6], [-7, 24, 2.2, 1.6], [1.2, 24.4, 1.6, 1.6]].map(([x, d, w, l]) => inB('bodega', 'crate', x, d, w, l, { h: 1.5 })),

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { W } from '../src/golpe/datos/ciudad.js';
 import { BUILDINGS } from '../src/golpe/datos/edificios.js';
 import { buildWalls } from '../src/golpe/datos/muros.js';
+import { STREET_SOLIDS } from '../src/golpe/datos/calle.js';
 import { PROPS, VANS } from '../src/golpe/datos/muebles.js';
 import { FURNITURE } from '../src/golpe/datos/interiores.js';
 import { OBJECTIVES } from '../src/golpe/datos/botin.js';
@@ -12,7 +13,7 @@ import { GUARDS, CIVILIANS, COP_SPAWNS, UPSTAIRS_CIVS, WALKS } from '../src/golp
 import { SPAWN } from '../src/golpe/datos/refugio.js';
 import { grid, flow, move, sees } from '../src/golpe/motor/reglas.js';
 
-const all = [...buildWalls(), ...PROPS, ...FURNITURE.filter((p) => p.h)];
+const all = [...buildWalls(), ...STREET_SOLIDS, ...PROPS, ...FURNITURE.filter((p) => p.h)];
 const onLevel = (lv) => all.filter((s) => (s.lv || 0) === lv);
 const open = (dist, x, z) => dist[Math.floor(z) * W + Math.floor(x)] >= 0;
 const near = (dist, x, z) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => open(dist, x + i, z + j)));

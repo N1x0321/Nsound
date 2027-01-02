@@ -1,7 +1,6 @@
 // Minimapa centrado en el jugador.
 import { W } from '../datos/ciudad.js';
 import { rectOf, BUILDINGS, at, byId } from '../datos/edificios.js';
-import { VANS } from '../datos/muebles.js';
 import { clamp, dist } from './util.js';
 import { G, yaw } from './estado.js';
 import { world } from './escena.js';
@@ -25,6 +24,6 @@ export function drawMap(canvas) {
   if (G.job && !p.lv) { const q = at(byId[G.job.b], 0, 2); map.strokeStyle = '#3ddc84'; map.lineWidth = 3; map.beginPath(); map.arc(clamp(X(q.x), 9, mw - 9), clamp(Y(q.z), 9, mh - 9), 7 + Math.sin(G.time * 4) * 1.5, 0, 7); map.stroke(); }
   for (const d of DEVICES) if (d.type === 'ascensor' && sameLv(d, p) && dist(d, p) < 60) { map.fillStyle = '#ffb040'; map.fillRect(X(d.x) - 3, Y(d.z) - 3, 6, 6); }
   if (!p.lv) for (const c of G.cars) dot(c.obj.position, '#4f7bff', 4);
-  if (!p.lv) { const van = [...VANS].sort((q, r) => dist(q, p) - dist(r, p))[0]; for (const v of VANS) if (v === van || dist(v, p) < 50) dot(v, '#2f9dff', 5); }
-  map.save(); map.translate(mw / 2, mh / 2); map.rotate(Math.atan2(-Math.cos(yaw), -Math.sin(yaw))); map.fillStyle = '#fff'; map.strokeStyle = '#000'; map.beginPath(); map.moveTo(8, 0); map.lineTo(-6, 6); map.lineTo(-3, 0); map.lineTo(-6, -6); map.closePath(); map.fill(); map.stroke(); map.restore();
+  if (!p.lv) { const mine = G.rides.filter((r) => r.mine && r !== p.car), van = [...mine].sort((q, r) => dist(q, p) - dist(r, p))[0]; for (const v of mine) if (v === van || dist(v, p) < 50) dot(v, '#2f9dff', 5); for (const t of G.traffic) if (dist(t.o.position, p) < 60) dot(t.o.position, '#8f8aa8', 2.4); }
+  map.save(); map.translate(mw / 2, mh / 2); map.rotate(p.car ? Math.atan2(p.dz, p.dx) : Math.atan2(-Math.cos(yaw), -Math.sin(yaw))); map.fillStyle = '#fff'; map.strokeStyle = '#000'; map.beginPath(); map.moveTo(8, 0); map.lineTo(-6, 6); map.lineTo(-3, 0); map.lineTo(-6, -6); map.closePath(); map.fill(); map.stroke(); map.restore();
 }

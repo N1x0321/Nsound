@@ -27,6 +27,8 @@ export function regrid(only) {
   G.paths.clear(); G.fieldT = 0;
 }
 export function block(r) { const g = G.grids[lvOf(r)]; for (let z = Math.max(0, Math.floor(r.z - 1)); z < Math.min(H, r.z + r.d + 1); z++) for (let x = Math.max(0, Math.floor(r.x - 1)); x < Math.min(W, r.x + r.w + 1); x++) if (hits(r, x + 0.5, z + 0.5, 0.4)) g[z * W + x] = 1; }
+/** Rehace solo un trozo de la rejilla de la calle (al quitar un coche). */
+export function refresh(x, z, r = 4) { const g = G.grids[0]; for (let j = Math.max(0, Math.floor(z - r)); j < Math.min(H, z + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) g[j * W + i] = G.by[0].some((s) => hits(s, i + 0.5, j + 0.5, 0.4)) ? 1 : 0; G.paths.clear(); }
 export const near = (o) => G.by[lvOf(o)].filter((s) => s.x < o.x + 3 && s.x + s.w > o.x - 3 && s.z < o.z + 3 && s.z + s.d > o.z - 3);
 export const see = (a, b) => sameLv(a, b) && sees(G.tall[lvOf(a)], a, b);
 /** Campo de distancias hasta un punto fijo de una planta, guardado para reutilizarlo. */

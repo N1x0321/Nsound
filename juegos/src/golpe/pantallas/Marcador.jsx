@@ -3,6 +3,7 @@ import bolso from '../arte/bolsos/bolso.webp';
 import { money, touch } from '../motor/util.js';
 import Mapa from './Mapa.jsx';
 import Controles from './Controles.jsx';
+import Cuadro from './Cuadro.jsx';
 import '../estilos/marcador.css';
 
 const BAG = { mochila, bolso };
@@ -37,10 +38,10 @@ export default function Marcador({ hud, onPause }) {
       <div className="msgs" aria-live="polite">{hud.msgs.map((m, i) => <p key={m + i}>{m}</p>)}</div>
       {hud.act && <div className="act panel"><div>{hud.act}</div><div className="bar"><i /></div></div>}
       {hud.alt && <div className="second panel"><div>{hud.alt}</div><div className="bar"><i /></div></div>}
-      <div className="weapon panel"><div>{hud.gun}</div><div className="ammo">{hud.ammo}</div></div>
-      {hud.mask && <div className="cross" />}
+      {hud.car ? <Cuadro car={hud.car} /> : <div className="weapon panel"><div>{hud.gun}</div><div className="ammo">{hud.ammo}</div></div>}
+      {hud.mask && !hud.car && <div className="cross" />}
       <button className="pause" onClick={onPause} aria-label="Pausa">II</button>
-      {touch && <Controles />}
+      {touch && <Controles driving={!!hud.car} />}
     </div>
   );
 }

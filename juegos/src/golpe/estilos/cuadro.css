@@ -1,0 +1,16 @@
+.dash { right: 10px; bottom: 10px; width: 190px; text-align: center; }
+.dial { position: relative; width: 128px; height: 128px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-content: center; background: radial-gradient(closest-side, #0b0c16 76%, transparent 77%), conic-gradient(from 225deg, #3ddc84, #ffd23e calc(var(--v, 0) * 170deg), #ff3b5c calc(var(--v, 0) * 270deg), #ffffff1f 0 270deg, transparent 0); }
+.dial b { font-size: 42px; line-height: 1; }
+.dial small { opacity: 0.7; }
+.dial span { position: absolute; left: 0; right: 0; bottom: 8px; font-weight: 700; color: #ffd23e; font-size: 20px; }
+.dash-name { font-size: 12px; font-weight: 700; }
+.dash .bar i { background: #3f9bff; width: var(--hp, 100%); }
+.dash-radio { font-size: 11px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.is-touch .dash { left: 50%; right: auto; bottom: auto; top: 58px; transform: translateX(-50%); width: auto; display: flex; align-items: center; gap: 10px; padding: 4px 12px; }
+.is-touch .dial { width: 58px; height: 58px; margin: 0; }
+.is-touch .dial b { font-size: 22px; text-align: center; }
+.is-touch .dial small { font-size: 9px; text-align: center; }
+.is-touch .dial span { bottom: -2px; font-size: 13px; }
+.is-touch .dash .bar { width: 60px; }
+.is-touch .msgs { top: 132px; }
+@media (max-width: 700px) { .is-touch .dash { top: 166px; } .is-touch .dash-name { display: none; } .is-touch .msgs { top: 236px; } }
