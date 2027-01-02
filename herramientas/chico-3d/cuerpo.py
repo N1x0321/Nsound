@@ -57,6 +57,7 @@ def sudadera(C,M,hem=249.,manga=None):
         for s in (-1,1):
             Q=cierra(P,s); b=seccion(Q,ya,s*cx,cz,an,an*1.12,an*1.16,2.15); d,h=une(b,d,11.); pes=np.where(h>pes,h,pes); lad=np.where(h>.02,s,lad)
         return (d,pes,lad) if det else d
+    EST['f']=f
     V,F=malla(f,((-156,156),(92,hem+3),(-42,42)),1.55); V=alisa(V,F,2); V,F=bl.cuadros(V,F,4200,2); N=funde(V,F); g=f(V)*0
     _,w,s=f(V,True); D=V.copy(); S=np.where(V[:,0]<0,-1,1); Q=np.where((S<0)[:,None],cierra(V,-1),cierra(V,1)); D=V*(1-w[:,None])+Q*w[:,None]; Nd=N.copy(); R=np.where((S<0)[:,None],cierra(V+N,-1)-cierra(V,-1),cierra(V+N,1)-cierra(V,1)); Nd=uni(N*(1-w[:,None])+R*w[:,None])
     # dirección: que N apunte hacia fuera
@@ -70,12 +71,13 @@ def sudadera(C,M,hem=249.,manga=None):
     mete(C,V,F,N,D,la,lx,pes,1.,ti,None if lat is not None else al)
 def pantalon(C,M,fin=403.,hem=249.):
     t0=min(226,hem-8); corto=fin<380; yc=fin if corto else 386; yb=300 if corto else 330
-    P0=np.array([[t0,42,25.5,26.5],[240,44.5,27,28.5],[255,46,27.5,30],[270,46.5,27,30.5],[284,45,25,29]],float); y=M.yl; cx=(M.pe+M.pi)/2; w=(M.pe-M.pi)/2; q=y<=yc; ya=np.r_[262,268,yb+(y[q]-yb)*np.where(y[q]>yb,(fin-yb)/(yc-yb),1)]; cx=np.r_[cx[0]-.6,cx[0]-.3,cx[q]]; w=np.r_[w[0],w[0],w[q]]; cz=np.interp(ya,[262,336,397],[-2,-4,-9.5]); g=np.interp(ya,[262,300,fin],[26,26.5,27]) if corto else np.interp(ya,[262,300,340,372,392,403] if fin<408 else [262,300,340,380,405,fin],[25,22.5,20,19.5,18.5,16] if fin<408 else [25.5,23,21.5,21,20.5,19.5]); g=g*(.55+.45*w/suav(w,14))
+    P0=np.array([[t0,42,25.5,26.5],[240,44.5,27,28.5],[255,46,27.5,30],[270,46.5,27,30.5],[284,45,25,29]],float); y=M.yl; cx=(M.pe+M.pi)/2; w=(M.pe-M.pi)/2; q=y<=yc; ya=np.r_[262,268,yb+(y[q]-yb)*np.where(y[q]>yb,(fin-yb)/(yc-yb),1)]; cx=np.r_[cx[0]-.6,cx[0]-.3,cx[q]]; w=np.r_[w[0],w[0],w[q]]; cz=np.interp(ya,[262,336,397],[-2,-4,-9.5]); g=np.interp(ya,[262,300,fin],[26,26.5,27]) if corto else np.interp(ya,[262,300,340,372,392,403] if fin<408 else [262,300,340,380,405,fin],[25,22.5,20,19.5,18.5,16] if fin<408 else [25.5,23,21.5,21,20.5,19.5]); g=g*(.55+.45*w/suav(w,14)); w=w*(1 if corto else .935)
     def f(P,det=False):
         d=seccion(P,P0[:,0],P0[:,0]*0,P0[:,0]*0-1,P0[:,1],P0[:,2],P0[:,3],2.45); h=np.zeros(P.shape[:-1])
         for s in (-1,1): b=seccion(P,ya,s*cx,cz,w,g,g*1.07,2.25); d,q=une(b,d,5.); h=np.maximum(h,q)
         return (d,h) if det else d
     V,F=malla(f,((-64,64),(t0-3,fin+3),(-38,36)),1.5); V=alisa(V,F,2); V,F=bl.cuadros(V,F,3200,2); N=funde(V,F)
+    if EST.get('desde'): F=F[(V[F][:,:,1]>EST['desde']).all(1)]
     if ((V-[0,300,0])*N)[:,1:].sum(1).mean()<0: N=-N
     S=np.where(V[:,0]<0,-1,1); Y=V[:,1]; a,b=np.interp(Y,PN[:,0],PN[:,1]),np.interp(Y,PN[:,0],PN[:,2]); gz=np.interp(Y,ya,g); lx=np.stack([1056+2*((a+b)/2-np.clip((V[:,2]-np.interp(Y,ya,cz))/gz,-1,1)*(b-a)*.46),(np.interp(Y,[240,266,fin],[252,274,fin-3]) if corto else np.interp(Y,[240,268,316,fin],[250,278,325,384]))*2],-1); la=suave(N[:,0]*S,.45,.82)*suave(Y,280,296); Dp=V.copy(); Dp[:,1]=np.where(Y>yb,yb+(Y-yb)*((yc-3 if corto else 383)-yb)/(fin-yb),Y)
     m=suave(Y,250,286); e=suave(Y,320,352); q=suave(Y,392,404)*.4; A=(S<0).astype(float); pes={'cadera':1-m}
