@@ -41,15 +41,15 @@ export function draw(dt) {
   camera.position.set(p.x + rx * side - fx * camDist * cp, p.y + clamp((p.low ? 1.2 : 1.62) + Math.sin(pitch) * camDist + 0.25, 0.35, ceiling), p.z + rz * side - fz * camDist * cp);
   look.set(camera.position.x + fx * 10 * cp, camera.position.y - Math.sin(pitch) * 10, camera.position.z + fz * 10 * cp); camera.lookAt(look); lens(0);
   }
-  if (stage.shot) { camera.position.fromArray(stage.shot.pos); camera.lookAt(look.fromArray(stage.shot.look)); }
+  if (stage.shot) { const { pos, look: to, shift } = stage.shot; camera.position.fromArray(pos); camera.lookAt(look.fromArray(to)); if (Array.isArray(shift)) camera.setViewOffset(innerWidth, innerHeight, shift[0] * innerWidth, shift[1] * innerHeight, innerWidth, innerHeight); }
 
   const armed = (p.mask || p.uniform) && (p.shot < 1.4 || (p.mask && G.phase !== 'sigilo') || mouse.down);
   tint.copy(G.indoor ? warm : night);
   p.still = p.moving || armed || p.mask || p.car ? 0 : (p.still || 0) + dt;
   if (!p.car) {
-    const suit = p.uniform && dressed('uniforme'), loot = p.duffel ? 'bolso' : p.pack.length ? 'mochila' : '', look = { outfit: suit ? 'uniforme' : save.outfit, low: p.low, mask: p.mask, armed, gun: p.duffel ? 'pistola' : gunOf(p), bag: loot || (save.bag && !suit ? BAG_OF[save.outfit] : '') };
-    const key = [look.outfit, look.armed, look.gun, look.bag, look.mask, look.low].join(); if (key !== worn) { worn = key; prepare(look); } prepareOne();
-    drawHero(p, dt, { ...look, still: G.act?.pet && G.hold > 0 ? 'cuclillas' : '' }, p.still);
+    const suit = p.uniform && dressed('uniforme'), loot = p.duffel ? 'bolso' : p.pack.length ? 'mochila' : '', look = { outfit: suit ? 'uniforme' : save.outfit, low: p.low, mask: p.mask, armed, gun: p.duffel ? 'pistola' : gunOf(p), finish: save.finish, maskStyle: save.maskStyle, bag: loot || (save.bag && !suit ? BAG_OF[save.outfit] : '') };
+    const key = [look.outfit, look.armed, look.gun, look.bag, look.mask, look.low, look.finish, look.maskStyle].join(); if (key !== worn) { worn = key; prepare(look); } prepareOne();
+    drawHero(p, dt, { ...look, still: G.lobby ? (p.act === 'mask' ? '' : p.act || '') : G.act?.pet && G.hold > 0 ? 'cuclillas' : '' }, p.still);
   }
   rimLight(G.indoor); p.sprite.material.color.copy(tint);
   for (const n of G.npcs) {

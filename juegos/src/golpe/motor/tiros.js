@@ -8,6 +8,7 @@ import { scene, camera } from './escena.js';
 import { end } from './partida.js';
 import { see, sameLv, coverDist } from './mapa.js';
 import { alive, say, noise, panic } from './gente.js';
+import { has } from './guardado.js';
 
 export const tracers = [];
 export function tracer(a, b, color) {
@@ -61,7 +62,7 @@ export function fire() {
     if (cam) { cam.alive = false; cam.led.visible = false; cam.body.rotation.z = -0.7; say('Cámara destruida.', 2); }
   }
   G.flash.position.set(p.x + Math.cos(yaw) * 0.38 + p.dx * 0.4, p.y + 1.75, p.z - Math.sin(yaw) * 0.38 + p.dz * 0.4); G.flash.material.opacity = 0.9;
-  sfx(gunOf(p)); noise(p, w.noise); if (w.noise > 10) p.uniform = false; else G.acted = G.time;
+  sfx(w.sound || gunOf(p)); noise(p, w.noise); if (w.noise > 10) p.uniform = false; else G.acted = G.time;
 }
 export function reload() {
   const p = G.p, w = WEAPONS[gunOf(p)], am = p.ammo[p.gun];
@@ -82,6 +83,7 @@ export function hurt(dmg) {
   const p = G.p, soak = Math.min(p.armor, dmg);
   p.armor -= soak; p.hp -= dmg - soak; p.hurt = 0;
   sfx('dolor');
+  if (p.hp <= 0 && has('botiquin') && !G.revived) { G.revived = true; p.hp = 45; p.hurt = 0; G.fade = 0.7; sfx('botin'); say('Segundo aliento: arriba, que esto no ha terminado.', 4); return; }
   if (p.hp <= 0) end(false, 'Te han reducido.');
 }
 export function swap(i) { const p = G.p; if (p.guns.length < 2 || p.duffel) return; p.gun = (i + p.guns.length) % p.guns.length; p.reload = 0; p.cool = 0.25; sfx('recargar'); }

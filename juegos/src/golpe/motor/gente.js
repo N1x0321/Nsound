@@ -9,6 +9,7 @@ import { G } from './estado.js';
 import { billboard, shadow } from './figuras.js';
 import { floorY, lvOf, near, pathField, sameLv, see, coverDist } from './mapa.js';
 import { hurt, tracer } from './tiros.js';
+import { has } from './guardado.js';
 
 export function addNpc(kind, x, z, extra = {}) {
   const hp = { guard: 80, cop: 100, swat: 220 }[kind] || 40;
@@ -71,7 +72,7 @@ const suspicious = () => G.p.mask || G.p.duffel || acting() || G.drill || (!G.p.
 /** Hasta dónde te reconocen: agachado, a oscuras o de uniforme cuesta más. */
 function sightOf(n) {
   const p = G.p;
-  return 15 * (p.low ? 0.55 : 1) * (dark(n.b) ? 0.4 : 1) * (p.uniform && !p.mask && !acting() && !p.duffel ? 0.2 : 1);
+  return 15 * (has('zapatillas') ? 0.85 : 1) * (p.low ? 0.55 : 1) * (dark(n.b) ? 0.4 : 1) * (p.uniform && !p.mask && !acting() && !p.duffel ? 0.2 : 1);
 }
 const liftOf = (b, lv) => DEVICES.find((d) => d.type === 'ascensor' && d.b === b && d.lv === lv);
 /** Persigue a otra planta: va al ascensor, tarda un momento y sale en la tuya. */

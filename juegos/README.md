@@ -26,7 +26,7 @@ Código en `src/golpe/`, cada cosa en su apartado:
 
 | Carpeta | Qué hay |
 |---|---|
-| `pantallas/` | Todo lo que se ve encima del juego, en React: menú, armario, tienda, marcador, mapa, controles, pausa y final |
+| `pantallas/` | Todo lo que se ve encima del juego, en React: `inicio/` (contratos, tienda, vestuario y ajustes), marcador, mapa, controles, pausa y final |
 | `estilos/` | Un CSS por pantalla |
 | `motor/` | Las reglas: partida, tiros, guardias, policía, perros, acciones, cámara, teclado y sonido |
 | `mundo/` | La ciudad en 3D: locales, mansión, calle, suelo, cielo, muebles, coches y luces |
@@ -36,6 +36,8 @@ Código en `src/golpe/`, cada cosa en su apartado:
 
 Cómo se alarga y se piensa el juego:
 
+- **Inicio** (`motor/vestibulo.js` y `pantallas/inicio/`): es el búnker de verdad, en 3D. Cada sección lleva la cámara a su sala: la mesa de planes, el arsenal con el expositor, el vestuario y la tarima de los coches.
+- **Tienda** (`datos/tienda.js`): armas, equipo, acabados, pañuelos y vehículos, con su precio y su efecto. Cada pieza se modela en `mundo/escaparate.js` y gira en el expositor.
 - **Contratos** (`datos/contratos.js`): once golpes encadenados con pasos, estrellas y objetos que hacen falta para el final.
 - **Entorno** (`datos/seguridad.js` y `motor/entorno.js`): pistas con la clave de cada local, tarjetas, ordenadores, luz, música, uniformes y cerraduras. La clave cambia en cada partida.
 - **Coches** (`motor/conducir.js`, `mundo/coches/` y `datos/coches.js`): todos los de la calle se conducen. Salir de la ciudad con el botín en el maletero es escapar.
