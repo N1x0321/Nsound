@@ -10,7 +10,7 @@ const carIn = (id, x, d, model, color) => { const p = at(B(id), x, d); return { 
 /** Coches de escape: aquí se guarda el botín. El Purosangue negro queda justo al lado. */
 export const VANS = [{ x: 90, z: 48.95 }, { x: 189, z: 41.05 }, { x: 43, z: 97.05 }, { x: 116, z: 104.95 }];
 export const PROPS = [
-  ...VANS.map((v) => ({ ...car(v.x + 3.4, v.z, ESCAPE, 0x0c0d11, 'x', v.z % 56 > 45), escape: true })),
+  ...VANS.map((v) => ({ ...car(v.x + 3.5, v.z, ESCAPE, 0x0c0d11, 'x', v.z % 56 > 45), escape: true })),
   inB('hq', 'speaker', -4.9, 14.3, 3, 0.8, { h: 1.35 }), inB('hq', 'speaker', 4.9, 14.3, 3, 0.8, { h: 1.35 }),
   // salas de exposición
   carIn('medallo', -5.3, 4.1, 'ferrari', 0xa8060f), carIn('medallo', 5.3, 4.1, 'puro', 0xa30a12),

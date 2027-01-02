@@ -2,17 +2,18 @@
 import * as THREE from 'three';
 import M2 from '../../arte/coches/m2.webp';
 import PURO from '../../arte/coches/puro.webp';
-import GTR from '../../arte/coches/gtr.webp';
+import PATRULLA from '../../arte/coches/patrulla.webp';
+import HUIDA from '../../arte/coches/huida.webp';
 import FERRARI from '../../arte/coches/ferrari.webp';
 import ROLLS from '../../arte/coches/rolls.webp';
 import { canvasOf, tex } from '../texturas.js';
 import { CAR, loadNear } from './modelos.js';
 import { paintMaterial, bodyMaterial, glassMaterial, clock } from './pintura.js';
 
-const URL = { m2: M2, puro: PURO, gtr: GTR, ferrari: FERRARI, rolls: ROLLS };
+const URL = { m2: M2, puro: PURO, patrulla: PATRULLA, huida: HUIDA, ferrari: FERRARI, rolls: ROLLS };
 /** Pintura con la que sale cada uno de fábrica. */
-export const STOCK = { m2: 0x0b0c0f, puro: 0xa30a12, gtr: 0xe9ecf2, ferrari: 0xa8060f, rolls: 0x07080c };
-const LOOK = { m2: { metal: 0.45, rough: 0.36 }, puro: { metal: 0.3, rough: 0.3 }, gtr: { metal: 0.12, rough: 0.34 }, ferrari: { metal: 0.25, rough: 0.28 }, rolls: { metal: 0.3, rough: 0.24 } };
+export const STOCK = { m2: 0x0b0c0f, puro: 0xa30a12, patrulla: 0xffffff, huida: 0x0a0b0e, ferrari: 0xa8060f, rolls: 0x07080c };
+const LOOK = { m2: { metal: 0.45, rough: 0.36 }, puro: { metal: 0.3, rough: 0.3 }, patrulla: { metal: 0.22, rough: 0.3, tones: true }, huida: { metal: 0.45, rough: 0.27 }, ferrari: { metal: 0.25, rough: 0.28 }, rolls: { metal: 0.3, rough: 0.24 } };
 const rand = (a, b) => a + Math.random() * (b - a);
 
 /** Sombra de contacto: oscura bajo el chasis, casi negra bajo cada goma. */
@@ -30,14 +31,6 @@ function plateTexture(text) {
   return tex(c);
 }
 const letters = () => Array.from({ length: 3 }, () => 'ABCDEFGHJKLMNRSTUVXZ'[(Math.random() * 20) | 0]).join('');
-/** Franja de patrulla pintada sobre la chapa. */
-export function policeLivery() {
-  const c = canvasOf(1024, 256), g = c.getContext('2d');
-  g.fillStyle = '#123a8f'; g.fillRect(0, 66, 1024, 96); for (let i = 0; i < 44; i++) { g.fillStyle = i % 2 ? '#123a8f' : '#f2c200'; g.fillRect(i * 24, 40, 24, 16); g.fillStyle = i % 2 ? '#f2c200' : '#123a8f'; g.fillRect(i * 24, 172, 24, 16); }
-  g.fillStyle = '#f6f8ff'; g.font = '700 84px "Chakra Petch", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('POLICÍA', 500, 116); g.font = '700 40px "Chakra Petch", sans-serif'; g.fillText('123', 890, 116);
-  return tex(c);
-}
-
 export function createGarage(k, { low }) {
   const { scene } = k, loader = new THREE.TextureLoader(), shared = {}, fleet = new Set(), ray = new THREE.Raycaster();
   const atlas = (m) => (shared[m] ||= (() => { const t = loader.load(URL[m]); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })());
@@ -60,7 +53,7 @@ export function createGarage(k, { low }) {
 
   function carAt(model, color, x, z, yaw, parent = scene, o = {}) {
     const c = CAR[model], g = new THREE.Group(), body = new THREE.Group(), wet = { value: o.dry ? 0 : 1 };
-    const paint = paintMaterial({ color: color ?? STOCK[model], ...LOOK[model], livery: o.livery }), solid = bodyMaterial(atlas(model)), glass = glassMaterial();
+    const paint = paintMaterial({ color: color ?? STOCK[model], ...LOOK[model] }), solid = bodyMaterial(atlas(model)), glass = glassMaterial();
     for (const m of [paint, solid, glass]) m.userData.u.uWet = wet;
     const light = solid.userData.u, far = new THREE.Group();
     far.add(new THREE.Mesh(c.far.paint, paint), new THREE.Mesh(c.far.solid, solid), new THREE.Mesh(c.far.glass, glass)); far.children[2].renderOrder = 2; body.add(far); g.add(body);
@@ -69,12 +62,14 @@ export function createGarage(k, { low }) {
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(6, 10).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.03, c.length / 2 + 4.3), beamMat); beam.visible = false; g.add(beam);
     if (o.glow) { const u = new THREE.Mesh(new THREE.PlaneGeometry(c.width * 2.1, c.length * 1.45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: k.glowMap, color: o.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.75 })); u.position.y = 0.026; u.renderOrder = -1; g.add(u); }
     g.position.set(x, 0, z); g.rotation.y = yaw; parent.add(g);
-    const seat = { m2: [1.06, -0.12], puro: [1.27, 0.12], gtr: [1.05, -0.12], ferrari: [0.99, -0.12], rolls: [1.25, 0.3] }[model];
+    const seat = { m2: [1.06, -0.12], puro: [1.27, 0.12], patrulla: [1.05, -0.18], huida: [1.24, 0.12], ferrari: [0.99, -0.12], rolls: [1.25, 0.3] }[model];
     const text = `${o.plate || letters()} ${String((Math.random() * 1000) | 0).padStart(3, '0')}`;
     const car = {
       group: g, body, model, spec: c, wheels: null, near: null, far, paint, on: 0, brake: false, shine: [0, 0], dist: 99, spin: 0, lean: 0, dive: 0, flares: [fl, rl], isNear: false,
       /** Luces: 0 apagado, 1 posición, 2 cruce. */
       lights(on, brake = false) { if (on === this.on && brake === this.brake) return; if (!on && !brake) for (const s of [...fl, ...rl]) s.visible = false; this.on = on; this.brake = brake; light.uFront.value = [0, 0.9, 2.6][on]; light.uRear.value = brake ? 2.6 : on ? 0.75 : 0; this.shine = [[0, 0.3, 0.85][on], brake ? 0.9 : on ? 0.4 : 0]; beam.visible = on > 1; },
+      /** Sirenas: brillo de la roja y de la azul. */
+      sirens(r, b) { light.uSiren.value.set(r, b); },
       /** El destello solo se ve de frente a la luz. */
       face(cam) { const a = g.rotation.y, d = ((cam.x - g.position.x) * Math.sin(a) + (cam.z - g.position.z) * Math.cos(a)) / (Math.hypot(cam.x - g.position.x, cam.z - g.position.z) || 1); const set = (l, o) => { for (const s of l) { s.material.opacity = o; s.visible = o > 0.02; } }; set(fl, this.shine[0] * Math.max(0, d * 1.3 - 0.15)); set(rl, this.shine[1] * Math.max(0, -d * 1.3 - 0.1)); },
       color(v) { paint.color.set(v); },

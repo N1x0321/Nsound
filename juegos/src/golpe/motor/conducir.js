@@ -11,11 +11,12 @@ import { block, relist, refresh } from './mapa.js';
 import { mark, puff } from './efectos.js';
 import { jobDone } from './contrato.js';
 import { end } from './partida.js';
+import { flash } from './policia.js';
 
 /** Cada uno se lleva distinto: empuje, punta, agarre y giro. */
 const FEEL = {
   m2: { name: 'BMW M2 widebody', push: 13, top: 36, grip: 7.2, turn: 1, idle: 62 }, puro: { name: 'Ferrari Purosangue', push: 12.5, top: 38, grip: 8, turn: 0.9, idle: 78 },
-  ferrari: { name: 'Ferrari 458 Spider', push: 15, top: 42, grip: 8.6, turn: 1.08, idle: 92 }, gtr: { name: 'Nissan GT-R', push: 14.5, top: 41, grip: 9, turn: 1, idle: 70 }, rolls: { name: 'Rolls-Royce Phantom', push: 9, top: 32, grip: 7.6, turn: 0.78, idle: 40 },
+  ferrari: { name: 'Ferrari 458 Spider', push: 15, top: 42, grip: 8.6, turn: 1.08, idle: 92 }, huida: { name: 'Purosangue edición juego', push: 14.5, top: 41, grip: 8.8, turn: 0.96, idle: 80 }, patrulla: { name: 'GT-R de policía', push: 14.5, top: 41, grip: 9, turn: 1, idle: 70 }, rolls: { name: 'Rolls-Royce Phantom', push: 9, top: 32, grip: 7.6, turn: 0.78, idle: 40 },
 };
 export const carName = (m) => FEEL[m].name;
 const fwd = (r) => [Math.sin(r.yaw), Math.cos(r.yaw)];
@@ -71,7 +72,8 @@ export function leave() {
   G.solids.push(...r.solids); relist(); for (const s of r.solids) block(s); G.paths.clear();
   p.car = null; [p.x, p.z] = spot; p.dx = fx; p.dz = fz; p.sprite.visible = p.shadow.visible = true; sfx('puerta'); engine.stop(); radio(0);
 }
-export function horn() { if (G.time - (G.horn || -9) < 0.7) return; G.horn = G.time; sfx('claxon'); noise(G.p.car, 16, true); for (const n of G.npcs) if (n.civ && dist(n, G.p) < 7) n.hop = 0.3; }
+export function horn() {
+  const c = G.p.car.patrol; if (c) { c.silent = !c.silent; if (!c.silent) sfx('sirena'); return; } if (G.time - (G.horn || -9) < 0.7) return; G.horn = G.time; sfx('claxon'); noise(G.p.car, 16, true); for (const n of G.npcs) if (n.civ && dist(n, G.p) < 7) n.hop = 0.3; }
 export function headlights() { const r = G.p.car; r.on = r.on === 2 ? 0 : 2; r.car.lights(r.on, false); }
 
 const spots = (r) => { const s = r.car.spec, [fx, fz] = fwd(r), rad = s.width / 2 - 0.06, a = s.length / 2 - rad; return [[a, rad], [0, rad], [-a, rad]].map(([o, q]) => ({ x: r.x + fx * o, z: r.z + fz * o, o, q })); };
@@ -153,6 +155,13 @@ export function hijack(t) {
   const o = t.o.position, r = { car: t.car, x: o.x, z: o.z, yaw: t.o.rotation.y, mine: true, v: [0, 0], hp: 100, steer: 0, solids: [] }, [fx, fz] = fwd(r);
   G.traffic.splice(G.traffic.indexOf(t), 1); G.rides.push(r); const n = addNpc('civ1', o.x + fz * 1.7, o.z - fx * 1.7, { home: { x: o.x, z: o.z }, civ: true }); n.state = 'panic'; n.t = 7; sfx('grito'); enter(r);
 }
+/** Llevarte una patrulla vacía: sus agentes están a pie. El claxon pasa a ser la sirena. */
+export function takePatrol(c) {
+  const o = c.obj.position, r = { car: c.unit, x: o.x, z: o.z, yaw: c.obj.rotation.y, mine: true, patrol: c, v: [0, 0], hp: 100, steer: 0, solids: [] };
+  G.cars.splice(G.cars.indexOf(c), 1); G.solids = G.solids.filter((s) => s.unit !== c); G.rides.push(r); enter(r);
+}
+export const patrolNear = () => G.cars.find((c) => c.parked && dist(c.obj.position, G.p) < 2.7);
 export const trafficNear = () => G.traffic.find((t) => Math.abs(t.v) < 1.2 && dist(t.o.position, G.p) < 2.7);
 /** Coches con la alarma sonando: parpadean. */
-export function updateRides(dt) { for (const r of G.rides) if (r.blink > 0) { r.blink -= dt; const on = r.blink > 0 && Math.floor(r.blink * 4) % 2; r.car.lights(on ? 2 : 0, !!on); if (on && !r.beep) sfx('claxon'); r.beep = on; } }
+export function updateRides(dt) {
+  for (const r of G.rides) if (r.patrol) flash(r.patrol); for (const r of G.rides) if (r.blink > 0) { r.blink -= dt; const on = r.blink > 0 && Math.floor(r.blink * 4) % 2; r.car.lights(on ? 2 : 0, !!on); if (on && !r.beep) sfx('claxon'); r.beep = on; } }

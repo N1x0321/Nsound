@@ -16,7 +16,7 @@ else{bool lado=a.x>a.z;vec2 q=lado?p.zy:p.xy;float col=floor(q.x*26.),v=step(.72
 return normalMatrix*o*uWet*lejos;}
 `;
 // una farola cercana no debe quemar la chapa
-const SOFT = '#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.4));reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,vec3(.42));\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect=min(clearcoatSpecularDirect,vec3(.55));\n#endif';
+const SOFT = '#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.4));reflectedLight.directDiffuse=min(reflectedLight.directDiffuse,vec3(.42));reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(.45));\n#ifdef USE_CLEARCOAT\nclearcoatSpecularDirect=min(clearcoatSpecularDirect,vec3(.55));clearcoatSpecularIndirect=min(clearcoatSpecularIndirect,vec3(.5));\n#endif';
 const POS = '#include <begin_vertex>\nvOp=position;vOn=normal;';
 
 function hook(m, uniforms, edit, key) {
@@ -26,31 +26,30 @@ function hook(m, uniforms, edit, key) {
   return m;
 }
 /** Laca: color base con brillo metálico fino, barniz espejo, gotas y suciedad abajo. */
-export function paintMaterial({ color, metal = 0.35, rough = 0.34, livery = null }) {
-  const m = new THREE.MeshPhysicalMaterial({ color, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.25 });
-  return hook(m, { uWet: { value: 1 }, ...(livery && { uLivery: { value: livery } }) }, (s) => {
+export function paintMaterial({ color, metal = 0.35, rough = 0.34, tones = false }) {
+  const m = new THREE.MeshPhysicalMaterial({ color, vertexColors: tones, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.25 });
+  return hook(m, { uWet: { value: 1 } }, (s) => {
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + HEAD_V0).replace('#include <begin_vertex>', POS);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + DROPS + (livery ? 'uniform sampler2D uLivery;' : ''))
-      .replace('#include <map_fragment>', `${livery ? 'if(abs(vOn.x)>.35){vec2 q=vec2((vOn.x>0.?-vOp.z:vOp.z)/3.1+.47,(vOp.y-.36)/.62);if(q.x>0.&&q.x<1.&&q.y>0.&&q.y<1.){vec4 t=texture2D(uLivery,q);diffuseColor.rgb=mix(diffuseColor.rgb,t.rgb,t.a);}}' : ''}
-float barro=smoothstep(.62,.12,vOp.y)*(.25+.75*g2(vOp.zy*7.+vOp.x))*.55;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.038,.034),barro);`)
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + DROPS)
+      .replace('#include <map_fragment>', `float barro=smoothstep(.62,.12,vOp.y)*(.25+.75*g2(vOp.zy*7.+vOp.x))*.55;diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.038,.034),barro);`)
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=roughness+barro*.35;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+(vec3(g1(vOp.xy*900.),g1(vOp.yz*900.),g1(vOp.zx*900.))-.5)*.07);')
       .replace('#include <clearcoat_normal_fragment_maps>', '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(clearcoatNormal+lluvia(vOp,vOn,smoothstep(11.,3.,length(vViewPosition)))*.42);')
       .replace('#include <lights_fragment_end>', SOFT);
-  }, 'laca' + (livery ? 1 : 0));
+  }, 'laca');
 }
 /** Todo lo demás del coche en una sola malla: textura, color, rugosidad y luz van en cada vértice. */
 export function bodyMaterial(atlas) {
   const size = new THREE.Vector2(32, 32), m = new THREE.MeshStandardMaterial({ map: atlas, vertexColors: true, envMapIntensity: 1.1 });
-  return hook(m, { uWet: { value: 1 }, uFront: { value: 0 }, uRear: { value: 0 }, uSize: { value: size } }, (s) => {
+  return hook(m, { uWet: { value: 1 }, uFront: { value: 0 }, uRear: { value: 0 }, uSiren: { value: new THREE.Vector2() }, uSize: { value: size } }, (s) => {
     if (atlas.image) size.set(atlas.image.width, atlas.image.height);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>' + HEAD_V).replace('#include <begin_vertex>', POS + 'vLook=aLook;vRect=aRect;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + DROPS + 'varying vec4 vLook;varying vec4 vRect;uniform float uFront,uRear;uniform vec2 uSize;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>' + DROPS + 'varying vec4 vLook;varying vec4 vRect;uniform float uFront,uRear;uniform vec2 uSiren;uniform vec2 uSize;')
       .replace('#include <map_fragment>', `vec2 gx=dFdx(vMapUv)*vRect.zw,gy=dFdy(vMapUv)*vRect.zw;float gm=min(1.,6./max(max(length(gx*uSize),length(gy*uSize)),1e-4));
 vec4 tx=textureGrad(map,vRect.xy+fract(vMapUv)*vRect.zw,gx*gm,gy*gm);if(vLook.w>.5&&tx.a<.4)discard;diffuseColor.rgb*=tx.rgb;`)
       .replace('#include <color_fragment>', 'diffuseColor.rgb*=vColor.rgb;')
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=vLook.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=vLook.y;')
-      .replace('#include <emissivemap_fragment>', `float luz=floor(vLook.z*3.1875+.5);if(luz>.5){float lm=vRect.z*uSize.x>17.?smoothstep(.16,.75,dot(tx.rgb,vec3(.4,.4,.2))):.8;float front=luz>2.5?step(0.,vOp.z):2.-luz;if(abs(vOp.z)<1.5||vOp.y<.42)lm=0.;totalEmissiveRadiance+=lm*mix(vec3(1.,.035,.02)*uRear,vec3(.9,.95,1.)*uFront,front);}`);
+      .replace('#include <emissivemap_fragment>', `float luz=floor(vLook.z*6.375+.5);if(luz>3.5)totalEmissiveRadiance+=luz<4.5?vec3(1.,.03,.04)*uSiren.x:vec3(.05,.22,1.)*uSiren.y;else if(luz>.5){float lm=vRect.z*uSize.x>17.?smoothstep(.16,.75,dot(tx.rgb,vec3(.4,.4,.2))):.8;float front=luz>2.5?step(0.,vOp.z):2.-luz;if(abs(vOp.z)<1.5||vOp.y<.42)lm=0.;totalEmissiveRadiance+=lm*mix(vec3(1.,.035,.02)*uRear,vec3(.9,.95,1.)*uFront,front);}`);
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', SOFT);
   }, 'resto');
 }

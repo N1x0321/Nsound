@@ -13,7 +13,7 @@ import { regrid, relist, sameLv, see } from './mapa.js';
 import { deviceAction, hasAll, isLocked, keypad, openLock } from './entorno.js';
 import { jobDone } from './contrato.js';
 import { end } from './partida.js';
-import { carName, enter, headlights, hijack, horn, leave, rideNear, stash, trafficNear } from './conducir.js';
+import { carName, enter, headlights, hijack, horn, leave, rideNear, stash, trafficNear, patrolNear, takePatrol } from './conducir.js';
 
 export const packMax = () => (has('mochila') ? 5 : 3);
 const close = (o, r) => sameLv(o, G.p) && dist(G.p, o) < r;
@@ -52,6 +52,8 @@ export function interaction() {
     const low = p.hp < 100 || p.ammo.some((a, i) => a.res < WEAPONS[p.guns[i]].reserve / 2);
     return { text: carrying ? 'Subir y guardar el botín' : `Subir al ${carName(ride.car.model)}`, time: 0.35, run: () => enter(ride), alt: carrying ? { text: 'Guardar en el maletero', time: 0.5, run: () => stash([...p.pack, p.duffel].filter(Boolean)) } : low ? { text: 'Munición y botiquín', time: 1.2, run: resupply } : G.secured && jobDone() ? { text: `Huir ya con ${money(G.secured)}`, time: 2.2, run: () => end(true) } : null };
   }
+  const cop = !p.lv && patrolNear();
+  if (cop) return { text: 'Llevarte la patrulla', time: 1.2, run: () => takePatrol(cop) };
   const t = !p.lv && trafficNear();
   if (t) return p.mask ? { text: `¡Fuera del coche! · ${carName(t.car.model)}`, time: 0.8, run: () => hijack(t) } : { text: 'Ponte la máscara para llevarte este coche', blocked: true };
   const guard = guardActions();
