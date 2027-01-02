@@ -14,5 +14,6 @@ compacto-rojo ...... Ford Focus RS                  compacto-azul ... Volkswagen
 suv-azul ........... Toyota C-HR                    urbano-naranja .. Fiat 500
 furgoneta-blanca ... Renault Master dCi 135         pickup-verde .... FSO Polonez 1500
 moto-reparto ....... Honda 450R                     scooter ......... Vespa 125 de 1962
+autobus ............ MAN Lion's Coach               defender ........ Land Rover Defender (guardado para su plaza)
 
 No son productos oficiales; las marcas pertenecen a sus dueños.
