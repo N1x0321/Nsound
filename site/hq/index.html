@@ -1307,7 +1307,7 @@ const gamer = at(-5.55, -8.1); const fans = [], rgb = [];
 }
 function neonText(text, w, color, px = 1024) {
   const h = w * .2, t = canvasTexture(px, Math.round(px * .2), (c, W, H) => { c.textAlign = 'center'; c.textBaseline = 'middle'; let s = H * .62; c.font = `700 ${s}px "Chakra Petch", Bahnschrift, sans-serif`; while (c.measureText(text).width > W * .9) { s -= 4; c.font = `700 ${s}px "Chakra Petch", Bahnschrift, sans-serif`; } c.shadowColor = color; for (const b of [46, 20]) { c.shadowBlur = b; c.fillStyle = color; c.fillText(text, W / 2, H / 2); } c.shadowBlur = 0; c.fillStyle = '#fff'; c.fillText(text, W / 2, H / 2); });
-  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false }));
+  return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(1.2, 1.2, 1.2), transparent: true, depthWrite: false, toneMapped: false }));
 }
 const goTo = url => { location.href = url; };
 
