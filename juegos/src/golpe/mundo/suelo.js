@@ -45,7 +45,7 @@ function floorMaps(px) {
     const a = rectOf(b, -b.hw, b.hw, 0, b.d), [col, step, wet] = FL[b.wall], neon = hex(b.neon);
     rect(col, a.x, a.z, a.w, a.d, wet);
     if (b.wall === 'madera') for (let z = a.z; z < a.z + a.d; z += 0.3) rect(`rgba(${rnd() > 0.5 ? '0,0,0' : '255,210,160'},${0.04 + rnd() * 0.1})`, a.x, z, a.w, 0.28); else grid(a.x, a.z, a.w, a.d, step, 'rgba(10,8,18,.5)');
-    if (b.open && b.id !== 'bodega') { const t = rectOf(b, -1.5, 1.5, -5, b.part ? Math.min(b.part, 8.2) : 8); rect('#c79b4a', t.x, t.z, t.w, t.d, 0.05); const u = rectOf(b, -1.38, 1.38, -5, b.part ? Math.min(b.part, 8.2) : 8); rect('#9c1a26', u.x, u.z, u.w, u.d, 0.05); }
+    if (b.open && b.id !== 'bodega' && !b.hatch && !b.bunker) { const t = rectOf(b, -1.5, 1.5, -5, b.part ? Math.min(b.part, 8.2) : 8); rect('#c79b4a', t.x, t.z, t.w, t.d, 0.05); const u = rectOf(b, -1.38, 1.38, -5, b.part ? Math.min(b.part, 8.2) : 8); rect('#9c1a26', u.x, u.z, u.w, u.d, 0.05); }
     const e = rectOf(b, -b.in + 0.3, b.in - 0.3, 0.7, (b.part || b.d) - 0.3); g.strokeStyle = neon; g.lineWidth = 0.09 * px; g.strokeRect(e.x * px, e.z * px, e.w * px, e.d * px);
   }
   const dance = rectOf(byId.after, -4.4, 4.8, 2.4, 9.4), cols = ['#ff2f6a', '#3f7bff', '#20d3c2', '#ffc83d', '#a04dff'];

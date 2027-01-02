@@ -24,7 +24,7 @@ function glazed(o, w, h, c, q) { const m = o.p(c, 0.35, 0.7); for (const x of [q
 /** Crea las puertas de una planta dentro de su grupo. Devuelve cómo se mueven. */
 export function buildDoors(k, g, id, lv) {
   const b = byId[id], y = b.ys[lv], side = b.f === 's' ? 0 : Math.PI, list = [];
-  const all = [...DOORS.filter((q) => q.b === id && q.lv === lv), ...(lv ? [] : ENTRANCES.filter((e) => e.b === id).map((e) => ({ ...e, d: 0.21, axis: 'x', street: true })))];
+  const all = [...DOORS.filter((q) => q.b === id && q.lv === lv), ...(lv ? [] : ENTRANCES.filter((e) => e.b === id && e.look !== 'compuerta').map((e) => ({ ...e, d: 0.21, axis: 'x', street: true })))];
   for (const q of all) {
     const turn = side + (q.axis === 'd' ? Math.PI / 2 : 0), p = at(b, q.x, q.d), o = local(k, g, p.x, y, p.z, turn, b.neon), h = q.look === 'vidrio' ? 2.7 : q.look === 'porton' ? 3.1 : 2.2, deep = q.street ? 0.24 : q.hw > 0.6 || Math.abs(q.d - (b.part || 8.4) - 0.17) < 0.1 ? 0.42 : 0.22;
     const c = q.look === 'noble' ? o.p(GOLD, 0.32, 0.85) : q.look === 'madera' ? o.m('nogal', 0x55341f, 0.45) : q.look === 'vidrio' || q.look === 'negra' ? o.p(0x1a1a22, 0.35, 0.6) : o.p(0x3a3f4a, 0.45, 0.6);

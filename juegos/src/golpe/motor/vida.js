@@ -19,6 +19,7 @@ import { fit } from './equipo.js';
 import { sameLv } from './mapa.js';
 import { STREET } from '../datos/calle.js';
 import { furnitureOf } from '../datos/interiores.js';
+import { under } from '../datos/refugio.js';
 
 const DANCE = { after: 0, medallo: 2, fusion: 2 };
 export function populate() {
@@ -77,16 +78,17 @@ function drive(dt) {
 const LIVELY = { fiesta: 7, club: 6, lobby: 4, comedorgrande: 6, super: 5, urgencias: 5, esperaclinica: 3, gimnasiogrande: 6, barberia: 5, recreativos: 6, atencion: 4, boutique: 4, museo: 5, galeria: 2, exposicion: 3, tallergrande: 3, salon: 3, loft: 3, cocina: 1, cocinagrande: 2, musica: 3, comedor: 3, cine: 2, gimnasio: 1, spa: 1, bar: 2, arcade: 2, gaming: 2, biblioteca: 1, infantil: 2, rellano: 2, oficina: 3, reuniones: 2, habitacion: 1, suite: 1, vinos: 1, estudiocasa: 1, cafeteria: 2, tallerg: 2 }, crowd = new Map();
 /** Cada local nuevo y cada mansión se llena de gente al acercarte y se vacía al irte: familia, fiestas, clientes y empleados. */
 function inhabit() {
-  const p = G.p; for (const b of BUILDINGS) { if (!b.far) continue; const d = Math.hypot(b.cx - p.x, b.cz - p.z); for (let lv = 0; lv < b.levels.length; lv++) { const key = b.id + lv, here = crowd.get(key), want = lv ? p.lv === lv && p.b === b.id : d < 60 && world.floors.ready.has(key); if (here && (lv ? !want : d > 95)) { for (const n of here) { scene.remove(n.sprite, n.shadow); for (const q of [n.sprite, n.shadow]) { const j = G.objects.indexOf(q); if (j >= 0) G.objects.splice(j, 1); } const i = G.npcs.indexOf(n); if (i >= 0) G.npcs.splice(i, 1); } crowd.delete(key); } else if (!here && want) { crowd.set(key, settleIn(b, lv)); return; } } }
+  const p = G.p; for (const b of BUILDINGS) { if (!b.far) continue; const d = Math.hypot(b.cx - p.x, b.cz - p.z); for (let lv = 0; lv < b.levels.length; lv++) { const key = b.id + lv, here = crowd.get(key), want = lv ? p.lv === lv && p.b === b.id && world.floors.ready.has(key) : d < 60 && world.floors.ready.has(key); if (here && (lv ? !want : d > 95)) { for (const n of here) { scene.remove(n.sprite, n.shadow); for (const q of [n.sprite, n.shadow]) { const j = G.objects.indexOf(q); if (j >= 0) G.objects.splice(j, 1); } const i = G.npcs.indexOf(n); if (i >= 0) G.npcs.splice(i, 1); } crowd.delete(key); } else if (!here && want) { crowd.set(key, settleIn(b, lv)); return; } } }
 }
 /** Asientos de cada mueble: a qué distancia del centro, a lo ancho y hacia el borde de delante. */
 const SEATS = { sofa: [[-0.6, 0.5], [0.6, 0.5]], sillon: [[0, 0.48]], esquinero: [[-0.6, 0.1]], puf: [[0, 0.28]], silla: [[0, 0.3]], butacas: [[-1, 0.5], [0, 0.5], [1, 0.5]], banca: [[0, 0.27]] };
 /** Alguien sentado en un mueble, mirando hacia delante. */
-const seatIn = (o, [s, q]) => { const ry = (o.r * Math.PI) / 2, cx = o.x + o.w / 2, cz = o.z + o.d / 2, k = Math.cos(ry), n = Math.sin(ry), dx = s * k + q * n, dz = -s * n + q * k; return { x: cx + dx, z: cz + dz, ry, flip: Math.random() < 0.5 ? -1 : 1, out: { x: cx + n * (Math.max(o.w, o.d) / 2 + 0.55), z: cz + k * (Math.max(o.w, o.d) / 2 + 0.55) } }; };
+const seatIn = (b, o, [s, q]) => { const ry = (b.f === 's' ? 0 : Math.PI) + (o.rot * Math.PI) / 2, cx = o.x + o.w / 2, cz = o.z + o.d / 2, k = Math.cos(ry), n = Math.sin(ry), dx = s * k + q * n, dz = -s * n + q * k; return { x: cx + dx, z: cz + dz, ry, flip: Math.random() < 0.5 ? -1 : 1, out: { x: cx + n * (Math.max(o.w, o.d) / 2 + 0.55), z: cz + k * (Math.max(o.w, o.d) / 2 + 0.55) } }; };
 function settleIn(b, lv) {
-  const CIVS = faces(), out = [], grid = G.grids[lv]; for (const r of PLANS[b.id][lv].rooms) { let n = Math.round((LIVELY[r.type] || 0) * (b.villa ? 0.8 : 1) * fit.crowd); for (let i = 0; i < 40 && n > 0; i++) { const q = at(b, r.x0 + 0.6 + Math.random() * (r.x1 - r.x0 - 1.2), r.d0 + 0.6 + Math.random() * (r.d1 - r.d0 - 1.2)); if (grid[cellZ(q.z) * GW + cellX(q.x)] || out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 1)) continue; out.push(addNpc(CIVS[(Math.random() * CIVS.length) | 0], q.x, q.z, { home: { ...q }, civ: true, lv, b: b.id, dance: ['fiesta', 'club'].includes(r.type) })); n--; } }
+  // nadie se repite en la misma sala mientras queden caras distintas
+  const deck = []; const face = () => { if (!deck.length) deck.push(...faces().sort(() => Math.random() - 0.5)); return deck.pop(); }, out = [], grid = G.grids[lv]; for (const r of PLANS[b.id][lv].rooms) { let n = Math.round((LIVELY[r.type] || 0) * (b.villa ? 0.8 : 1) * fit.crowd); for (let i = 0; i < 40 && n > 0; i++) { const q = at(b, r.x0 + 0.6 + Math.random() * (r.x1 - r.x0 - 1.2), r.d0 + 0.6 + Math.random() * (r.d1 - r.d0 - 1.2)); if (grid[cellZ(q.z) * GW + cellX(q.x)] || out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 1)) continue; out.push(addNpc(face(), q.x, q.z, { home: { ...q }, civ: true, lv, b: b.id, dance: ['fiesta', 'club'].includes(r.type) })); n--; } }
   // unos cuantos, sentados
-  for (const o of furnitureOf(b, lv)) { const places = SEATS[o.kind]; if (!places || Math.random() > (b.villa ? 0.34 : 0.45) * fit.crowd) continue; const q = seatIn(o, places[(Math.random() * places.length) | 0]); if (out.length > 26 || out.some((n) => Math.hypot(n.x - q.x, n.z - q.z) < 0.9)) continue; out.push(addNpc(CIVS[(Math.random() * CIVS.length) | 0], q.x, q.z, { home: { ...q.out }, civ: true, lv, b: b.id, seat: q, act: ['fiesta', 'salon', 'loft', 'gaming', 'arcade', 'cine'].includes(o.room) && Math.random() < 0.5 ? 'mando' : 'relax' })); }
+  for (const o of furnitureOf(b, lv)) { const places = SEATS[o.kind]; if (!places || Math.random() > (b.villa ? 0.34 : 0.45) * fit.crowd) continue; const q = seatIn(b, o, places[(Math.random() * places.length) | 0]); if (out.length > 26 || out.some((n) => Math.hypot(n.x - q.x, n.z - q.z) < 0.9)) continue; out.push(addNpc(face(), q.x, q.z, { home: { ...q.out }, civ: true, lv, b: b.id, seat: q, act: ['fiesta', 'salon', 'loft', 'gaming', 'arcade', 'cine'].includes(o.room) && Math.random() < 0.5 ? 'mando' : 'relax' })); }
   return out;
 }
 const TRACKS = [...WALKS, ...WALKS_NEW]; let roam = 0;
@@ -126,4 +128,6 @@ function chatter(dt) {
 }
 export function updateLife(dt) {
   for (const { n, g } of G.umbrellas) { g.visible = n.state === 'idle' && n.sprite.visible; if (g.visible) g.position.set(n.x + n.dz * 0.16, 1.98 + Math.sin(n.walk) * 0.015, n.z - n.dx * 0.16); }
-  drive(dt); stroll(dt); chatter(dt); }
+  if (under(G.p)) return; drive(dt); stroll(dt); chatter(dt); }
+/** Al salir a la calle, el tráfico se reparte alrededor: nadie ve aparecer coches. */
+export function arrive() { for (const c of G.traffic) if (c.lost || Math.hypot(c.o.position.x - G.p.x, c.o.position.z - G.p.z) > 170) if (settle(c, 16)) c.lost = 0; }

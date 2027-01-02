@@ -37,7 +37,10 @@ import { updateGps } from './gps.js';
 import { autoKeep, forget } from './memoria.js';
 import { PLACES } from '../datos/lugares.js';
 import { tex } from '../mundo/texturas.js';
+import { roomAt } from '../datos/planos.js';
+import { updateHoist } from './montacoches.js';
 
+const ROOM = { refugio: 'Garaje', montacoches: 'Montacoches', servidores: 'Servidores', taller: 'Taller', planes: 'Sala de planes', gaming: 'Sala de juegos', camarote: 'Camarote', arsenal: 'Arsenal', vestuariochico: 'Vestuario', loft: 'Cocina' };
 const icons = {};
 function lootIcon(need, big) {
   const key = need + big;
@@ -61,7 +64,7 @@ export function newGame(jobId = null) {
   setGame({
     objects, solids, vaultDoor, field: null, fieldT: 0, paths: new Map(), codes: makeCodes(), job, steps: new Set(),
     rides: [], shake: 0,
-    p: { car: null, x: SPAWN.x, z: SPAWN.z, y: 0, lv: 0, b: 'hq', dx: 0, dz: 1, hp: 100, armor: max, maxArmor: max, mask: false, uniform: false, low: false, pack: [], duffel: null, gun: 0, guns, ammo: guns.map((k) => ({ mag: WEAPONS[k].mag, res: WEAPONS[k].reserve })), cool: 0, reload: 0, walk: 0, hurt: 9, shot: 9 },
+    p: { car: null, x: SPAWN.x, z: SPAWN.z, y: 0, lv: 0, b: 'hq', dx: 0, dz: -1, hp: 100, armor: max, maxArmor: max, mask: false, uniform: false, low: false, pack: [], duffel: null, gun: 0, guns, ammo: guns.map((k) => ({ mag: WEAPONS[k].mag, res: WEAPONS[k].reserve })), cool: 0, reload: 0, walk: 0, hurt: 9, shot: 9 },
     npcs: [], dogs: [], cams: [], loot: [], cars: [], traffic: [], drill: null, force: null, task: null, panel: null, phase: 'sigilo', wave: 0, waveT: 0, time: 0, acted: -9, place: '', secured: 0, kills: 0, penalty: 0, hold: 0, holdAlt: 0, shout: 0, msgs: [], lights: [], fade: 0,
     cards: new Set(), hints: new Set(), solved: new Set(), radar: new Set(), used: new Set(), safe: new Set(), honk: new Set(), open: {}, cut: {}, music: {}, hacked: {}, notes: [], rooms: {}, errand: null, way: null,
   });
@@ -73,7 +76,7 @@ export function newGame(jobId = null) {
   // el local del contrato está más vigilado
   if (job) GUARDS.filter(({ pts, lv }) => buildingAt(pts[0][0], pts[0][1])?.id === job.b && lv < 2).slice(0, 2).forEach(({ pts, lv }) => { const back = [...pts].reverse(); addNpc('guard', back[0][0], back[0][1], { route: back, leg: 1, lv, b: job.b }); });
   populate();
-  ['beagle', 'jack'].forEach((kind, i) => G.dogs.push({ kind, lv: 0, bed: PETS.beds[i], bowl: PETS.bowls[i], x: SPAWN.x + (i ? 1.1 : -1.1), z: SPAWN.z + 1.6, dx: 0, dz: -1, walk: 0, plan: 'saluda', t: 5, pose: 11, sprite: own(billboard()), shadow: own(shadow(0.75)) }));
+  ['beagle', 'jack'].forEach((kind, i) => G.dogs.push({ kind, lv: 0, bed: PETS.beds[i], bowl: PETS.bowls[i], x: SPAWN.x + (i ? 1.1 : -1.1), z: SPAWN.z + 1.6, dx: 0, dz: 1, walk: 0, plan: 'saluda', t: 5, pose: 11, sprite: own(billboard()), shadow: own(shadow(0.75)) }));
   for (const c of CAMERAS) {
     const y = floorY(c.b, c.lv), body = own(new THREE.Group()); body.position.set(c.x, y + 3.1, c.z); scene.add(body);
     const shell = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.24), new THREE.MeshStandardMaterial({ color: 0xe8e8f0, roughness: 0.4 })), led = new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0xff2b3a })); led.position.set(0.28, 0.02, 0); body.add(shell, led);
@@ -87,9 +90,9 @@ export function newGame(jobId = null) {
     G.loot.push({ ...o, y, goal, icon, ring, done: false });
   }
   G.flash = own(world.halo(0, -5, 0, 0xffd28a, 1.1, scene, 0));
-  setView(Math.PI, 0.16); intensity(0);
-  say('Tus perros se quedan en el HQ, a salvo y con comida y agua.', 6);
-  say(job ? `${job.name}: ve a ${byId[job.b].name}. Está marcado en el mapa.` : 'Modo libre: la ciudad es tuya.', 8);
+  setView(0, 0.16); intensity(0);
+  say('Tus perros se quedan en el búnker, a salvo y con comida y agua.', 6);
+  say(job ? `${job.name}: ve a ${byId[job.b].name}. Está marcado en el mapa.` : 'Modo libre: sube por el montacoches y la ciudad es tuya.', 8);
 }
 
 /** Al cambiar de barrio, su nombre sale en grande. */
@@ -99,12 +102,12 @@ export function update(dt) {
   G.time += dt;
   p.boost = Math.max(0, (p.boost || 0) - dt); p.fresh = Math.max(0, (p.fresh || 0) - dt); updateErrands(dt); updateGps(dt); autoKeep(dt); zone(dt);
   p.cool -= dt; p.hurt += dt; p.shot += dt; G.shout -= dt; G.fade = Math.max(0, G.fade - dt * 1.6);
-  const free = !G.panel;
+  const free = !G.panel && !G.hoist; updateHoist(dt);
   if (keys.KeyQ || keys.KeyC) setView(yaw + ((keys.KeyQ ? 1 : 0) - (keys.KeyC ? 1 : 0)) * dt * 2.2);
   let mx = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0) + stick.x, my = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - stick.y;
   const m = free ? Math.hypot(mx, my) : 0;
   p.moving = m > 0.15;
-  if (p.car) { drive(dt); if (mode !== 'play') return; } else if (p.moving) {
+  if (p.car) { if (!G.hoist) drive(dt); if (mode !== 'play') return; } else if (p.moving) {
     mx /= Math.max(1, m); my /= Math.max(1, m);
     const dx = -Math.sin(yaw) * my + Math.cos(yaw) * mx, dz = -Math.cos(yaw) * my - Math.sin(yaw) * mx, run = keys.ShiftLeft || keys.ShiftRight || (touch && m > 0.95);
     let speed = p.low ? 2.3 : run ? 7.4 * (1 + 0.05 * (save.fit || 0)) * (p.boost > 0 ? 1.25 : 1) : 4.4;
@@ -122,7 +125,7 @@ export function update(dt) {
   G.fieldT -= dt;
   if (G.fieldT <= 0) {
     G.fieldT = 0.4; G.field = flow(G.grids[p.lv], p.x, p.z);
-    if (!p.lv) { const b = buildingAt(p.x, p.z); p.b = b?.id || ''; G.indoor = !!b; G.place = b ? `${b.name} · ${b.levels[0]}` : BUILDINGS.find((q) => inside(rectOf(q, -q.hw, q.hw, -4, 0), p.x, p.z))?.name || PLACES.find((q) => q.area && inside(q.area, p.x, p.z))?.name || districtAt(p.x, p.z)?.name || 'Afueras'; } else { G.indoor = true; G.place = `${byId[p.b].name} · ${byId[p.b].levels[p.lv]}`; }
+    if (!p.lv) { const b = buildingAt(p.x, p.z); p.b = b?.id || ''; G.indoor = !!b; G.place = b ? `${b.name} · ${b.bunker ? ROOM[roomAt('hq', 0, b.cx - p.x, p.z - b.cz)?.type] || 'Refugio' : b.levels[0]}` : BUILDINGS.find((q) => inside(rectOf(q, -q.hw, q.hw, -4, 0), p.x, p.z))?.name || PLACES.find((q) => q.area && inside(q.area, p.x, p.z))?.name || districtAt(p.x, p.z)?.name || 'Afueras'; } else { G.indoor = true; G.place = `${byId[p.b].name} · ${byId[p.b].levels[p.lv]}`; }
   }
   for (const n of [...G.npcs]) { updateNpc(n, dt); if (mode !== 'play') return; }
   updateCams(dt); updateDrill(dt); updateForce(dt); updateTask(dt); updateDevices(dt); updateCars(dt); updatePolice(dt); updateLife(dt); updateJob(dt); updateEffects(dt); updateRides(dt); G.shake = Math.max(0, G.shake - dt);

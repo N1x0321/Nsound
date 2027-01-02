@@ -26,6 +26,8 @@ const golf = kind('golf'), less = (a, b, cuts) => cuts.reduce((list, [p, q]) => 
 const piers = [[...PIERS.muelle], [...PIERS.faro], ...PIERS.marina.map((x) => [x - 1.6, x + 1.6, 456])], sea = [], river = [];
 for (let x = X0; x < X1; x += 5) { const z = shore(x + 2.5), cuts = piers.filter(([a, b]) => b > x && a < x + 5); for (const [a, b] of less(x, x + 5, cuts)) sea.push(R(a, z, b, Z1, 0.2, { water: true })); for (const [a, b, e] of cuts) sea.push(R(Math.max(a, x), e, Math.min(b, x + 5), Z1, 0.2, { water: true })); }
 for (let z = Z0; z < 452; z += 4) for (const [a, b] of less(z, z + 4, BRIDGES.map((h) => [h - 3.4, h + 13.4]))) { const c = RIVER.x(z + 2); river.push(R(c - RIVER.half, a, c + RIVER.half, b, 0.2, { water: true })); }
+/** El búnker está excavado bajo el mar: ahí el agua no cuenta. */
+const PIT = [-512, 498, -468, 532], dry = sea.flatMap((r) => (r.x >= PIT[2] || r.x + r.w <= PIT[0] ? [r] : [R(r.x, r.z, r.x + r.w, PIT[1], 0.2, { water: true }), R(r.x, PIT[3], r.x + r.w, Z1, 0.2, { water: true })]));
 /** Colinas que cierran la ciudad: [x, z, radio x, radio z, altura]. */
 export const HILLS = [[-506, -366, 52, 58, 46], [-520, -210, 36, 48, 30], [-500, -40, 54, 56, 38], [-506, 200, 50, 76, 42], [-200, -404, 86, 24, 30], [690, -330, 66, 88, 52], [600, -372, 34, 40, 26], [488, -190, 22, 70, 26], [486, 70, 20, 58, 20], [740, 330, 18, 60, 24], [-170, 196, 34, 44, 18], [440, 250, 62, 32, 16]];
 export const PLACES = [
@@ -46,6 +48,6 @@ R(AIRPORT.x0, -326.4, AIRPORT.gate[0], -326, 2.4, { glass: true }), R(AIRPORT.ga
   { id: 'cable', name: 'Metrocable', x: CABLE.x, z: -200, far: 260, solids: CABLE.z.map((z) => mid(CABLE.x, z, 0.9, 0.9, 20)) },
   ...BRIDGES.map((h, i) => ({ id: `puente${i + 1}`, name: ['Puente del Norte', 'Puente de la Feria', 'Puente Viejo', 'Puente del Mar'][i], x: -92, z: h + 5, h, far: 150, solids: [-1, 1].flatMap((s) => [R(-118, h + 5 + s * 8.2 - 0.15, -66, h + 5 + s * 8.2 + 0.15, 1.1, { glass: true })]) })),
   { id: 'colinas', name: 'La sierra', x: 0, z: 0, far: 9999, solids: HILLS.flatMap(([x, z, rx, rz]) => oval(x, z, rx * 0.86, rz * 0.86, 12, 9)) },
-  { id: 'mar', name: 'El mar', x: 100, z: 500, far: 999, solids: [...sea, ...river] },
+  { id: 'mar', name: 'El mar', x: 100, z: 500, far: 999, solids: [...dry, ...river] },
 ];
 export const HANGAR_LIST = HANGARS;

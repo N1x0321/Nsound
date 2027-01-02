@@ -72,13 +72,22 @@ const STYLE = {
     const disc = new THREE.Group(), black = t.plain(0x0b0b10, 0.25, 0.4); disc.add(new THREE.Mesh(new THREE.CylinderGeometry(3.3, 3.3, 0.16, 64).rotateX(Math.PI / 2), black)); for (const r of [1.5, 1.9, 2.3, 2.7, 3.1]) disc.add(new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 6, 64).translate(0, 0, 0.09), t.plain(0x3a3b4a, 0.3, 0.6)));
     const lab = new THREE.Mesh(new THREE.CircleGeometry(1.1, 40), flat({ map: tex(images.get('logo-n')) })); lab.position.z = 0.1; disc.add(lab); t.add(disc, -6, 11, 0.95); t.spin.push((s) => { disc.rotation.z = -s * 1.4; }); t.put(new THREE.TorusGeometry(3.42, 0.08, 8, 64), t.neon, t.mtx(-6, 11, 0.95)); t.box(0.14, 3.6, 0.14, t.plain(0xc9ced9, 0.25, 0.9), -3.5, 12.6, 1.15, 0); t.lit(4, 9, 3, 0x6a8cff, 34); return H;
   },
-  /** HQ: piel negra facetada, el logo enorme y líneas de neón. */
-  hq(t, b) {
-    const w = b.hw * 2, H = 14.6, black = t.plain(0x14141d, 0.35, 0.6), blue = t.glow(0x4a7bff, 1.8), red = t.glow(0xff2f4f, 1.8);
-    t.box(w, H - 6.6, 0.4, black, 0, (H + 6.6) / 2, -0.1);
-    for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) { const x = -b.hw + 1.2 + i * 2.28; if (Math.abs(x) < 3.2) continue; const g = new THREE.ConeGeometry(1.55, 0.7 + ((i * 7 + j * 3) % 4) * 0.16, 4, 1, true).rotateY(Math.PI / 4).rotateX(Math.PI / 2); t.put(g, black, t.mtx(x, 7.9 + j * 2.3, 0.4)); }
-    t.poster(tex(images.get('logo-n')), 6, 6, 0, 10.5, 0.5); t.put(new THREE.TorusGeometry(3.35, 0.13, 10, 60, Math.PI), red, t.mtx(0, 10.5, 0.55, 0, 0, -Math.PI / 2)); t.put(new THREE.TorusGeometry(3.35, 0.13, 10, 60, Math.PI), blue, t.mtx(0, 10.5, 0.55, 0, 0, Math.PI / 2)); t.halo(0, 10.5, 1, 0x7c8cff, 14, 0.3);
-    for (const s of [-1, 1]) for (const o of [0.25, 0.7]) t.box(0.1, H - 0.4, 0.1, s < 0 ? blue : red, s * (b.hw - o), H / 2, 0.25); t.box(w, 0.1, 0.1, t.neon, 0, H - 0.1, 0.25); t.lit(0, 9, 4, 0x8f9cff, 30); return H;
+  /** Entrada del búnker: un almacén viejo y cerrado que no llama la atención. Solo el rayo pequeño lo delata. */
+  acceso(t, b) {
+    const w = b.hw * 2, H = 9.4, brick = t.lam('ladrillo'), conc = t.lam('concreto'), dark = t.plain(0x15151a, 0.9), rust = t.plain(0x6a4028, 0.85, 0.2), steel = t.plain(0x3a3f4a, 0.5, 0.6), wood = t.plain(0x6a5238, 0.95);
+    for (const s of [-1, 1]) { t.box(b.hw - 3.7, 4.4, 0.4, conc, s * ((b.hw + 3.7) / 2), 2.2, -0.1, 0, 4); t.box(0.34, 4.5, 0.5, rust, s * 3.86, 2.25, 0); for (let i = 0; i < 10; i++) t.box(0.36, 0.2, 0.52, t.plain(i % 2 ? 0xc89a1c : 0x1a1a20, 0.8), s * 3.86, 0.2 + i * 0.2, 0); }
+    t.box(8.1, 0.5, 0.6, rust, 0, 4.4, 0.05); t.box(w, H - 4.5, 0.4, brick, 0, (H + 4.5) / 2, -0.1, 0, 2.4); t.box(w, 0.3, 0.6, conc, 0, 4.75, 0.02, 0, 4); t.box(w, 0.35, 0.7, conc, 0, H - 0.2, 0, 0, 4);
+    // ventanas tapiadas con tablones
+    for (const x of [-7.8, -4.7, 4.7, 7.8]) { t.box(1.7, 2, 0.1, dark, x, 6.9, 0.08); t.box(1.9, 0.14, 0.3, conc, x, 5.84, 0.14, 0, 4); for (let i = 0; i < 4; i++) { const p = t.box(1.9, 0.24, 0.05, wood, x, 6.2 + i * 0.46, 0.17); void p; } t.put(new THREE.BoxGeometry(2.2, 0.2, 0.05), wood, t.mtx(x, 6.9, 0.21, 0, 0, x > 0 ? 0.5 : -0.5)); }
+    // letrero pintado y medio borrado
+    const c = document.createElement('canvas'); c.width = 768; c.height = 220; const g = c.getContext('2d'); g.fillStyle = '#3a3a40'; g.fillRect(0, 0, 768, 220); g.strokeStyle = '#8a8478'; g.lineWidth = 8; g.strokeRect(12, 12, 744, 196); g.fillStyle = '#c9c0ac'; g.textAlign = 'center'; g.font = '800 92px "Chakra Petch", sans-serif'; g.fillText('ALMACÉN 82', 384, 112); g.font = '600 40px "Chakra Petch", sans-serif'; g.fillText('CERRADO · PROHIBIDO EL PASO', 384, 176); g.globalCompositeOperation = 'multiply'; for (let i = 0; i < 40; i++) { g.fillStyle = `rgba(90,52,28,${0.1 + (i % 5) * 0.05})`; g.fillRect((i * 173) % 760, (i * 37) % 120, 3 + (i % 9), 50 + ((i * 29) % 90)); }
+    t.box(5.4, 1.66, 0.1, rust, 0, 6.95, 0.16); t.poster(tex(c), 5.2, 1.5, 0, 6.95, 0.23);
+    // puerta de servicio, farol, cámara, teclado, bajante y un rayo discreto
+    t.box(1.1, 2.3, 0.1, steel, 7.4, 1.15, 0.16); t.box(0.3, 0.3, 0.04, t.plain(0xc8a030, 0.7), 7.4, 1.7, 0.22); t.box(0.06, 0.2, 0.06, t.plain(0x9aa3b5, 0.3, 0.9), 7.0, 1.1, 0.24); for (const x of [-9.9, 9.9]) { t.cyl(0.08, 0.08, H, rust, x, H / 2, 0.24, 10); }
+    for (const s of [-1, 1]) { t.box(0.3, 0.16, 0.5, steel, s * 5, 4.25, 0.35); t.box(0.34, 0.1, 0.34, t.glow(0xffb870, 1.3), s * 5, 4.14, 0.48); t.lit(s * 5, 3.6, 2, 0xffb070, 11); }
+    t.box(0.16, 0.16, 0.34, t.plain(0xd8dce6, 0.4), -4.4, 4.9, 0.4); t.box(0.06, 0.06, 0.02, t.glow(0xff2b3a, 1.8), -4.4, 4.9, 0.58); t.box(0.22, 0.34, 0.08, steel, 4.4, 1.4, 0.22); t.box(0.14, 0.06, 0.02, t.glow(0x3ddc84, 1.6), 4.4, 1.5, 0.27);
+    { const s = new THREE.Shape(); [[0.3, 1.1], [-0.6, -0.2], [0, -0.2], [-0.4, -1.2], [0.7, 0.2], [0.1, 0.2], [0.6, 1.1]].forEach(([x, y], i) => (i ? s.lineTo(x * 0.3, y * 0.3) : s.moveTo(x * 0.3, y * 0.3))); const m = new THREE.ExtrudeGeometry(s, { depth: 0.03, bevelEnabled: false }); t.put(m, t.glow(0x7c9cff, 1.7), t.mtx(-7.4, 1.9, 0.12)); }
+    return H;
   },
   /** After: caja negra con olas de luz y altavoces a los lados. */
   after(t, b) {
@@ -150,6 +159,7 @@ export function facade(k, b, parent) {
       g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI;
       const t = tools(k, g, b), w = b.hw * 2, side = b.style === 'colonial' ? t.plain(0x6f766c, 0.95) : t.lam('ventanas'), H = make(t, b);
       shell(t, w, b.d, H, side, TILE.ventanas); roof(t, w, b.d, H, t.plain(0x2c2a38, 0.9));
+      if (b.hatch) return;
       const out = ['banco', 'casino', 'contenedores'].includes(b.style) ? 1 : 0; // el letrero sale por delante de columnas y contenedores
       const frame = t.plain(b.style === 'colonial' ? 0x3a4a40 : 0x17161f, 0.6, 0.2); for (const s of [-1, 1]) { t.box(b.hw - b.open, 4.4, 0.5, frame, s * ((b.hw + b.open) / 2), 2.2, 0.06); t.box(0.1, 3.9, 0.1, t.neon, s * (b.open + 0.1), 1.95, 0.34); }
       t.box(w, 0.6, 0.9, frame, 0, 4.2, 0.2); t.box(b.open * 2, 0.08, 0.16, t.glow(0xffffff, 1.5), 0, 3.88, 0.5); if (b.style !== 'hotel') { t.box(13.6, 2.5, 0.25, t.plain(0x0c0c14, 0.5), 0, 5.55, 0.62 + out); t.poster(sign(b.sign, b.neon), 13.2, 2.24, 0, 5.55, 0.78 + out); } t.halo(0, 5.4, 1.6, b.neon, 15, 0.14);

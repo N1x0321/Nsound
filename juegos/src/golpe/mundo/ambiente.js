@@ -20,8 +20,8 @@ function shades() {
   const d = canvasOf(128, 128), q = d.getContext('2d'); q.filter = 'blur(11px)'; q.fillStyle = 'rgba(0,0,0,.85)'; q.beginPath(); q.roundRect(24, 24, 80, 80, 14); q.fill();
   const mat = (t) => new THREE.MeshBasicMaterial({ map: tex(t), color: 0, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); edge = mat(c); blob = mat(d);
 }
-/** Tramos de una pared: los macizos y los que tienen puerta. */
-function runs(len, holes) { const out = []; let from = 0; for (const [a, b] of [...holes].sort((p, q) => p[0] - q[0])) { if (a > from + 0.02) out.push([from, a, false]); out.push([Math.max(from, a), Math.min(len, b), true]); from = Math.max(from, b); } if (from < len - 0.02) out.push([from, len, false]); return out; }
+/** Tramos de una pared: los macizos y los que tienen puerta. Las puertas de las habitaciones vecinas, en la misma línea, no cuentan. */
+export function runs(len, all) { const out = [], holes = all.filter(([a, b]) => b > 0.02 && a < len - 0.02); let from = 0; for (const [a, b, free] of [...holes].sort((p, q) => p[0] - q[0])) { if (a > from + 0.02) out.push([from, a, false]); out.push([Math.max(from, a), Math.min(len, b), true, free]); from = Math.max(from, b); } if (from < len - 0.02) out.push([from, len, false]); return out; }
 
 export function dress(k, g, b, lv, room) {
   shades();
@@ -40,11 +40,12 @@ export function dress(k, g, b, lv, room) {
   const sides = [wallD(x0, 1), wallD(x1, -1), wallX(d1, -1)];
   if (d0 > 1) sides.push(wallX(d0, 1)); else if (!lv && b.open) { const e = b.open; const s = wallX(d0, 1); s.holes = [[-e - x0, e - x0]]; s.open = true; sides.push(s); }
   if (room.skip) for (const i of room.skip) sides[i] = null;
+  if (room.paso) { const q = room.hueco, w = Math.abs(q[2] - d0) < 0.4 || q[3] <= d0 + 1.3 ? sides[3] : sides[2]; if (w) { w.holes.push([room.paso[0] - x0, room.paso[1] - x0, true]); } }
   const style = t.muro === 'heredado' ? 'zocalo' : t.muro, paper = tone(PAPER), wood = pick(b, 0x5a3a24, 0x3a2618, 0x6a4228), paint = tone([0x8a8f9c, 0xa89c88, 0x7c8c88, 0x8c8494]), dark = k.plain(0x17161d, 0.7), gold = k.plain(GOLD, 0.35, 0.8);
   for (const w of sides) {
     if (!w || !style) continue;
-    for (const [a, z, door] of runs(w.len, w.holes)) {
-      if (door) { if (!w.open) w.put(a, z, DOOR_H + 0.06, H, style === 'ladrillo' ? k.stuff('ladrillo', 0xb08a7c, 0.9) : style === 'negro' ? k.plain(0x14131a, 0.8) : style === 'azulejo' ? k.stuff('yeso', 0xe4e6e6, 0.9) : style === 'hormigon' ? k.stuff('concreto', 0xb4b4be, 0.85) : style === 'chapa' ? k.stuff('chapa', 0xa4a8b2, 0.6, 0.3) : style === 'marmol' ? k.stuff('marmol', 0xd8d4cc, 0.3) : k.stuff('yeso', paint, 0.9), 0.03, 2); continue; }
+    for (const [a, z, door, free] of runs(w.len, w.holes)) {
+      if (door) { if (!w.open && !free) w.put(a, z, DOOR_H + 0.06, H, style === 'ladrillo' ? k.stuff('ladrillo', 0xb08a7c, 0.9) : style === 'negro' ? k.plain(0x14131a, 0.8) : style === 'azulejo' ? k.stuff('yeso', 0xe4e6e6, 0.9) : style === 'hormigon' ? k.stuff('concreto', 0xb4b4be, 0.85) : style === 'chapa' ? k.stuff('chapa', 0xa4a8b2, 0.6, 0.3) : style === 'marmol' ? k.stuff('marmol', 0xd8d4cc, 0.3) : style === 'noble' || style === 'papel' ? k.stuff('papel', paper, 0.88) : style === 'liston' ? k.stuff('liston', wood, 0.55) : style === 'acolchado' ? k.stuff('tela', 0x3a3040, 1) : k.stuff('yeso', paint, 0.9), 0.09, style === 'papel' || style === 'noble' ? TILE.papel : style === 'liston' ? TILE.liston : 2); continue; }
       const n = Math.max(1, Math.round((z - a) / 1.15)), step = (z - a) / n;
       if (style === 'ladrillo') { w.put(a, z, 0, H, k.stuff('ladrillo', 0xb08a7c, 0.9), 0.03, TILE.ladrillo); w.put(a, z, 0, 0.16, dark, 0.05); w.put(a, z, H - 0.12, H, dark, 0.07); for (let i = 0; i <= n; i += 3) w.put(Math.max(a, a + i * step - 0.1), Math.min(z, a + i * step + 0.1), 0, H, k.plain(0x23222b, 0.5, 0.5), 0.09); }
       else if (style === 'hormigon') { w.put(a, z, 0, H, k.stuff('concreto', 0xa8a8b4, 0.85), 0.03, TILE.concreto); w.put(a, z, 0, 0.12, dark, 0.045); for (let i = 1; i < n; i++) w.put(a + i * step - 0.008, a + i * step + 0.008, 0.12, H, k.plain(0x2a2932, 0.9), 0.034); w.put(a, z, 1.28, 1.32, k.glow(b.neon, 1.3), 0.04); }

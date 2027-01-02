@@ -16,7 +16,7 @@ export const PROPS = [
   // salas de exposición
   carIn('medallo', -5.3, 4.1, 'ferrari', 0xa8060f), carIn('medallo', 5.3, 4.1, 'puro', 0xa30a12),
   carIn('fusion', -5.3, 4.1, 'puro', 0x1b3f8f), carIn('fusion', 5.3, 4.1, 'm2', 0x0b0c0f),
-  carIn('hq', -6, 8.5, 'ferrari', 0xa8060f), carIn('hq', 6, 8.5, 'm2', 0x0b0c0f), carIn('hq', 0, 9.4, 'rolls', 0x07080c),
+  carIn('hq', -7.6, 14.4, 'ferrari', 0xa8060f), carIn('hq', 7.6, 14.4, 'm2', 0x0b0c0f), carIn('hq', 0, 18.4, 'rolls', 0x07080c),
   // calle: aparcados junto al bordillo
   car(38, 41.05, 'm2', 0x8d95a3, 'x', true), car(44.6, 41.05, 'rolls', 0x07080c, 'x', true), car(30, 48.95, 'puro', 0x1b3f8f, 'x'), car(118, 48.95, 'm2', 0x3a1670, 'x'), car(111, 48.95, 'rolls', 0x3a1218, 'x'), car(150, 41.05, 'ferrari', 0xa8060f, 'x', true), car(181, 48.95, 'm2', 0x0f5a3a, 'x'), car(173.6, 48.95, 'puro', 0x9ea4ae, 'x'),
   car(57.05, 24, 'rolls', 0x101a33), car(64.95, 72, 'm2', 0x1b4fae, 'z', true), car(64.95, 80, 'ferrari', 0xc98a10, 'z', true), car(129.05, 76, 'puro', 0xc98a10), car(136.95, 20, 'm2', 0x8a0c14, 'z', true), car(129.05, 128, 'm2', 0x0b0c0f), car(57.05, 118, 'puro', 0x23262e),
@@ -36,8 +36,8 @@ export const PROPS = [
 
 /** Plantas y mobiliario fino: [pieza, x, z, radio]. */
 export const PLANTS = [
-  ...CLASSIC.filter((b) => b.open && b.id !== 'bodega').flatMap((b) => [-5.4, 5.4].map((x) => { const p = at(b, x, -3.2); return [['medallo', 'joyeria', 'estudio', 'casino'].includes(b.id) ? 'maceta-medallo0' : 'maceta-tokyo0', p.x, p.z]; })),
-  ...[[71.5, 33], [71, 12], [123, 31], [105.4, 21], [123, 5], [4, 112], [48, 112], [4, 146], [48, 146], [14, 134], [36, 134], [12, 117], [38, 118], [49.5, 60], [49.5, 84], [191, 46], [2, 51.5], [139, 92], [139, 112]].map(([x, z]) => ['palma1', x, z]),
+  ...CLASSIC.filter((b) => b.open && b.id !== 'bodega' && !b.hatch && !b.bunker).flatMap((b) => [-5.4, 5.4].map((x) => { const p = at(b, x, -3.2); return [['medallo', 'joyeria', 'estudio', 'casino'].includes(b.id) ? 'maceta-medallo0' : 'maceta-tokyo0', p.x, p.z]; })),
+  ...[[71.5, 33], [123, 31], [105.4, 21], [123, 5], [4, 112], [48, 112], [4, 146], [48, 146], [14, 134], [36, 134], [12, 117], [38, 118], [49.5, 60], [49.5, 84], [2, 51.5], [139, 92], [139, 112]].map(([x, z]) => ['palma1', x, z]),
   ...[[99.4, 24], [95, 27], [99, 29.6], [18, 121], [30, 129], [18, 129], [30, 121], [45, 65], [45, 78], [188, 60], [194, 70]].map(([x, z]) => ['maceta-tokyo0', x, z]),
 ];
 export const LAMPS = [

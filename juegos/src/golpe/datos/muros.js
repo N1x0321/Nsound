@@ -8,6 +8,9 @@ export function buildWalls() {
   const add = (b, x0, x1, d0, d1, o = {}) => out.push({ ...rectOf(b, x0, x1, d0, d1), h: b.tall || TALL, b: b.id, l: [x0, x1, d0, d1], ...o });
   for (const b of BUILDINGS) {
     const { hw, d } = b;
+    if (b.bunker) { add(b, -hw, hw, 0, 0.5); add(b, -hw, -b.in, 0.1, d); add(b, b.in, hw, 0.1, d); add(b, -hw, hw, d - 0.4, d); continue; }
+    // el almacén de la entrada es macizo alrededor del montacoches
+    if (b.hatch) { add(b, -hw, -4.5, 0, d, { fill: true }); add(b, 4.5, hw, 0, d, { fill: true }); add(b, -4.5, 4.5, 9.2, d, { fill: true }); continue; }
     if (b.villa) {
       add(b, -hw, -7.4, 0, 0.12, { glass: true }); add(b, -7.4, 0.3, 0, 0.12, { glass: true });
       add(b, 3.3, hw, 0, 0.4);

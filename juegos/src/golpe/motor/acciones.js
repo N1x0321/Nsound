@@ -16,6 +16,7 @@ import { raceNear } from './encargos.js';
 import { bedNear, busNear, openService, serviceNear, taxiNear } from './servicios.js';
 import { end } from './partida.js';
 import { carName, enter, headlights, hijack, horn, leave, rideNear, stash, trafficNear, patrolNear, takePatrol } from './conducir.js';
+import { hoistNear } from './montacoches.js';
 
 export const packMax = () => (has('mochila') ? 5 : 3);
 const close = (o, r) => sameLv(o, G.p) && dist(G.p, o) < r;
@@ -48,6 +49,7 @@ export function interaction() {
   const p = G.p, carrying = p.duffel || p.pack.length;
   if (G.force) return null;
   if (G.drill?.jammed && close(G.drill, 2.6)) return { text: 'Desatascar el taladro', time: 1.5, run: () => { G.drill.jammed = false; say('Taladro en marcha.', 2); } };
+  const hoist = hoistNear(); if (hoist) return p.car && !hoist.blocked ? { ...hoist, alt: { text: 'Bajar del coche', time: 0.25, run: leave } } : hoist;
   if (p.car) { const race = raceNear(); if (race && p.car.kmh < 20) return { ...race, alt: { text: 'Bajar del coche', time: 0.25, run: leave } }; }
   if (p.car) return p.car.kmh < 14 ? { text: 'Bajar del coche', quiet: true, time: 0.25, run: leave } : null;
   const ride = !p.lv && rideNear();
