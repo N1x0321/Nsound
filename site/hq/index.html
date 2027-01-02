@@ -2259,24 +2259,48 @@ const BUILTIN = {
   iphone:  { name: 'iPhone 17 Pro', category: 'gadget', yaw: 0, height: .17, screen: 'Screen_BG', uv: { swap: true, fu: true, fv: false }, canvas: 'tall', key: 'iphone' },
   s23:     { name: 'Samsung Galaxy S23 Ultra', category: 'gadget', yaw: 0, height: .18, screen: 'Display_ActiveArea', uv: { swap: false, fu: false, fv: false }, canvas: 'tall', key: 's23' }
 };
+/* Reflejo de estudio solo para los coches: fondo negro y tubos finos. Las líneas de luz sobre la chapa son lo que la hace parecer lacada;
+   con el reflejo general de la sala, muy uniforme, la pintura salía pálida. */
+const carStudio = (() => {
+  const pm = new THREE.PMREMGenerator(renderer), s = new THREE.Scene(); s.background = new THREE.Color(0x17161f);
+  const tube = (color, k, x, y, z, w, l) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, l), new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), side: THREE.DoubleSide })); m.position.set(x, y, z); m.lookAt(0, 0, 0); s.add(m); return m; };
+  for (const x of [-3.6, 0, 3.6]) tube(0xfff4ea, 4.2, x, 5, 0, .26, 8).rotation.set(Math.PI / 2, 0, 0);
+  for (const [x, z, c, k] of [[-9, 0, 0x3f7bff, 4], [9, 0, 0xff3b4a, 3.4], [0, 9, 0xffb27a, 2], [0, -9, 0xb9a4ff, 2]]) { const t = tube(c, k, x, 1.7, z, 12, .8); t.rotation.set(0, x ? Math.PI / 2 : 0, 0); }
+  /* paneles laterales tenues: dan silueta a los coches negros */
+  for (const [x, z, c] of [[-10, 0, 0x5d6fae], [10, 0, 0xa8646c], [0, 10, 0x9a7f74], [0, -10, 0x7d74a0]]) tube(c, .9, x, 3, z, 16, 2.6).rotation.set(0, x ? Math.PI / 2 : 0, 0);
+  const floor = tube(0x15141b, 1, 0, -2, 0, 40, 40); floor.rotation.set(-Math.PI / 2, 0, 0);
+  const tex = pm.fromScene(s, 0).texture; disposeObject(s); pm.dispose(); return tex;
+})();
+
+/* El 458 trae los 17 materiales con el mismo acabado mate (parecía de arcilla): aquí cada pieza recibe el suyo.
+   [color, metal, rugosidad, extras] */
+const lacquer = { clearcoat: 1, clearcoatRoughness: .06 }, GLASS = { transparent: true, opacity: .46, depthWrite: false, envMapIntensity: .8 };
+const ROSSO = [0x8c0209, .42, .34, { ...lacquer, envMapIntensity: .95 }];
+const FINISH = {
+  ferrari: {
+    Body_Color: ROSSO, Carbon_Fiber: [0x0b0c0f, .3, .36, lacquer], Glass_Gray: [0x04060a, 0, .03, GLASS], Projector_Glass: [0x0a0d13, .1, .04, { ...GLASS, opacity: .5 }],
+    metal_chrome: [0xaab0ba, 1, .16], metal_gray: [0x9095a0, .95, .3], plastic_gray: [0x0c0c0f, .1, .5], Tires: [0x0a0a0b, 0, .88],
+    Interior_dark: [0x09090b, 0, .7], Interior_light: [0x1b191c, 0, .62], Carpet: [0x070709, 0, 1], Leather: [0x121013, 0, .5], Leather_red: [0x3d0307, 0, .48],
+    Taillight_Glass: [0x4a0004, .1, .1, { ...lacquer, emissive: 0xff1020, emissiveIntensity: .35 }], Turn_Signal_LED: [0x6a1204, .1, .2, { emissive: 0xff5a1a, emissiveIntensity: .3 }], Ferrari_Yellow: [0xc98f00, .1, .3, lacquer]
+  },
+  puro: { Paint_Material: ROSSO, Window_Material: [0x04060a, 0, .03, GLASS], WindowInside_Material: [0x04060a, 0, .05, GLASS] },
+  gtr: { body: [0xb4bec6, .1, .34, { ...lacquer, envMapIntensity: .8 }], reflector: [0x8d929c, 1, .2], window: [0x04060a, 0, .03, GLASS], glass: [0x0a0d13, .1, .03, { ...GLASS, opacity: .3 }], black_glass: [0x020304, .1, .04, lacquer] },
+  rolls: { 'Material.002': [0x0b0b0f, .6, .22, { ...lacquer, envMapIntensity: 1.5 }], 'Material.001': [0x04060a, 0, .03, { ...GLASS, opacity: .55 }] },
+  m2: { PaintTNR_Material_008: [0x16181d, .65, .26, { ...lacquer, envMapIntensity: 1.5 }], Window_Material1: [0x04060a, 0, .03, GLASS], Glass_slight: [0x0a0d13, 0, .03, { ...GLASS, opacity: .34 }], red_glass: [0x5a0206, 0, .05, { ...GLASS, opacity: .6 }] }
+};
 function paintCar(id, root) {
+  const done = new Map(), table = FINISH[id] ?? {};
   root.traverse(o => {
     if (!o.isMesh) return;
-    const m = o.material, n = m.name;
-    const paint = (color, metal = .65, rough = .34) => { const p = new THREE.MeshPhysicalMaterial({ name: n, color, metalness: metal, roughness: rough, clearcoat: 1, clearcoatRoughness: .04, envMapIntensity: 1.25 }); o.material = p; };
+    const m = o.material, n = m.name, key = Object.keys(table).find(k => (id === 'm2' || id === 'puro' ? n.endsWith(k) : n === k));
+    if (key) {
+      if (!done.has(m)) { const [color, metalness, roughness, more] = table[key]; done.set(m, new THREE.MeshPhysicalMaterial({ name: n, color, metalness, roughness, side: m.side, envMap: carStudio, ...more })); }
+      o.material = done.get(m); if (o.material.transparent) o.castShadow = false; return;
+    }
     /* los faros muy emisivos revientan el brillo de Ultra */
     if (m.emissive && m.emissiveIntensity > .6 && (m.emissive.r + m.emissive.g + m.emissive.b) > 0) m.emissiveIntensity = .6;
-    if (id === 'ferrari') {
-      /* carrocería con su material original; solo los cristales dejan ver el interior */
-      if (/Glass_Gray|Projector_Glass/.test(n)) Object.assign(m, { transparent: true, opacity: .32, depthWrite: false, roughness: .04, metalness: .2 });
-    }
-    if (id === 'gtr') {
-      if (/^(window|glass|black_glass)$/.test(n)) Object.assign(m, { transparent: true, opacity: .4, depthWrite: false, roughness: .05 });
-      /* blanco original: mismo color, pero refleja menos el estudio para que no se queme con el brillo */
-      else if (n === 'body') m.envMapIntensity = .45;
-    }
     /* pintura de noche: en el búnker hay neones cerca y los tonos puros se queman */
-    if (m.color && !m.userData.toned) { m.userData.toned = true; const c = m.color, top = Math.max(c.r, c.g, c.b), red = c.r > .35 && c.g < .25 && c.b < .25; if (red) { c.setRGB(.36, .004, .012); m.metalness = .35; m.roughness = .28; } else if (top > .55) c.multiplyScalar(.5 / top); m.envMapIntensity = red ? .55 : top > .55 ? .5 : 1.3; }
+    if (m.color && !m.userData.toned) { m.userData.toned = true; const c = m.color, top = Math.max(c.r, c.g, c.b); if (top > .55) c.multiplyScalar(.5 / top); m.envMap = carStudio; m.envMapIntensity = 1; }
   });
 }
 function toneShoe(root) {
