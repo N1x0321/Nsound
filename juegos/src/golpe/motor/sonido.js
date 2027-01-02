@@ -112,6 +112,7 @@ export function sfx(name) {
   else if (name === 'choque') { burst(0.5, 0.9, 1400); burst(0.3, 0.3, 9000, t + 0.03); tone(70, 0.3, 0.5, 'square', t, 32); }
   else if (name === 'roce') burst(0.16, 0.35, 2600);
   else if (name === 'puerta') { burst(0.06, 0.4, 500); burst(0.04, 0.2, 3000, t + 0.05); }
+  else if (name === 'motor') { tone(52, 2.6, 0.3, 'sawtooth', t, 58); tone(104, 2.6, 0.07, 'square', t, 112); burst(0.12, 0.5, 700); burst(0.16, 0.6, 500, t + 2.55); }
   else if (name === 'grito') tone(320, 0.25, 0.25, 'sawtooth', t, 180);
   else if (name === 'ladrido') { tone(520, 0.08, 0.12, 'square', t, 300); tone(560, 0.08, 0.12, 'square', t + 0.13, 320); }
 }

@@ -37,11 +37,38 @@ const MIDDLE = [[['arcade', 'biblioteca'], ['dormitorio', 'bano', 'dormitorio']]
 const TOP = [[['salon', 'bar'], ['suite', 'bano', 'vestidor']], [['spa', 'despacho'], ['suite', 'bano', 'vestidor']], [['galeria', 'vinos'], ['dormitorio', 'bano', 'suite']], [['loft', 'estudiocasa'], ['suite', 'bano', 'vestidor']], [['club', 'bar'], ['suite', 'spa', 'vestidor']], [['musica', 'bar'], ['suite', 'bano', 'vestidor']]];
 const CUTS = [[-3.6, 2.6], [-3, 3.2], [-4.2, 1.8]];
 const villas = Object.fromEntries(VILLAS.map((b, i) => { const m = b.look.model, n = Math.floor(i / 6), [front, ...back] = DOWN[m], opt = (q) => ({ split: [4, 3.4, 4.6][(i + q) % 3], cuts: CUTS[(i + q) % 3] }); return [b.id, [ground(b, front, back, [-1, 1.6, -2.4][i % 3], 8.4, 'noble'), ...b.levels.slice(1).map((_, q) => { const [a, c] = (q ? TOP : MIDDLE)[(m + n + q) % 6]; return wing(b, q + 1, a, c, opt(q)); })]]; }));
-const rooms4 = (b, lv, side, back, look) => upper(b, lv, ['rellano', side], back, { look, cuts: [-3.1, 3] });
+/**
+ * Planta de hotel: rellano con ventanales, pasillo y habitaciones de verdad. Cada una tiene su recibidor, su baño cerrado con puerta y el dormitorio.
+ * beds: qué dormitorio va a cada lado. El hueco entre recibidor y dormitorio queda abierto.
+ */
+function hotel(b, lv, beds, look, front = 'habitacion') {
+  const w = b.in, { part } = partOf(b, lv), hall = part + 2.15, end = b.d - 0.45, split = 2.6, n = beds.length, rooms = [R('rellano', -w, split, 0.75, part), R('pasillo', -w, w, part + 0.35, hall)], walls = [[split, split + GAP, 0.5, part, [[part - 1.05, DW]], 'd']], doors = [D(0, part + 0.17, 'x', 0.94, look), D(split + GAP / 2, part - 1.05, 'd', DW, look)], gaps = [];
+  const step = (w * 2) / n, deep = 2.35, entry = 1.7;
+  beds.forEach((type, i) => {
+    const x0 = -w + i * step + (i ? GAP : 0), x1 = -w + (i + 1) * step, a = hall + GAP, z = a + deep, flip = i % 2, e0 = flip ? x1 - entry : x0, e1 = flip ? x1 : x0 + entry, b0 = flip ? x0 : e1 + GAP, b1 = flip ? e0 - GAP : x1, c = (e0 + e1) / 2, wx = flip ? b1 : e1;
+    rooms.push({ ...R('recibidor', e0, e1, a, z + GAP), skip: [2] }, R(type === 'suite' ? 'bano' : 'banohotel', b0, b1, a, z), { ...R(type, x0, x1, z + GAP, end), hueco: [e0, e1, z, z + 1.1], paso: [e0, e1] });
+    walls.push([wx, wx + GAP, a, z + GAP, [[a + 1.25, DW]], 'd'], [b0, b1, z, z + GAP, [], 'x']); doors.push(D(c, hall + GAP / 2, 'x', DW, look), D(wx + GAP / 2, a + 1.25, 'd', DW, look)); gaps.push([c, DW]); if (i) walls.push([-w + i * step, -w + i * step + GAP, a, b.d - 0.4, [], 'd']);
+  });
+  walls.push([-w, w, hall, hall + GAP, gaps, 'x']);
+  // la habitación de delante, con vistas a la calle
+  const f0 = split + GAP, cut = part - 2.35, bx = f0 + 2; rooms.push({ ...R('recibidor', f0, bx, cut, part), skip: [3] }, R('banohotel', bx + GAP, w, cut + GAP, part), { ...R(front, f0, w, 0.75, cut), hueco: [f0, bx, cut - 1.1, cut], paso: [f0, bx] }); walls.push([bx, bx + GAP, cut, part, [[part - 1.05, DW]], 'd'], [bx + GAP, w, cut, cut + GAP, [], 'x']); doors.push(D(bx + GAP / 2, part - 1.05, 'd', DW, look));
+  return { rooms, walls, doors };
+}
+/** Fondo del montacoches, el mismo arriba y abajo: por eso el viaje no tiene saltos. */
+export const LIFT = 9.2;
+const cage = (d0) => [[-4.55, -4.4, d0, LIFT, [], 'd'], [4.4, 4.55, d0, LIFT, [], 'd']];
+/** El búnker: montacoches, nave abovedada con los coches en medio y habitaciones a los lados. */
+const BUNKER = {
+  rooms: [R('montacoches', -4.4, 4.4, 0.5, LIFT), { ...R('refugio', -12, 12, LIFT + 0.15, 31.55), H: 4.5, paso: [-3.6, 3.6], hueco: [-3.6, 3.6, LIFT + 0.15, 13] }, R('servidores', -12, -4.55, 1.05, LIFT), R('taller', 4.55, 12, 1.05, LIFT),
+    R('planes', -20.5, -12.15, 1.05, 11.4), R('gaming', -20.5, -12.15, 11.55, 21.4), R('camarote', -20.5, -12.15, 21.55, 31.55), R('arsenal', 12.15, 20.5, 1.05, 11.4), R('vestuariochico', 12.15, 20.5, 11.55, 21.4), R('loft', 12.15, 20.5, 21.55, 31.55)],
+  walls: [...cage(0.5), [-4.4, -3.6, LIFT, LIFT + 0.15, [], 'x'], [3.6, 4.4, LIFT, LIFT + 0.15, [], 'x'], [-12, -4.4, LIFT, LIFT + 0.15, [[-8.3, 0.8]], 'x'], [4.4, 12, LIFT, LIFT + 0.15, [[8.3, 0.8]], 'x'],
+    ...[-1, 1].flatMap((s) => [[s < 0 ? -12.15 : 12, s < 0 ? -12 : 12.15, 0.5, 31.6, [[10.5, 0.8], [16.5, 0.8], [26.5, 0.8]], 'd'], ...[11.4, 21.4].map((d) => [s < 0 ? -20.5 : 12.15, s < 0 ? -12.15 : 20.5, d, d + GAP, [], 'x'])])],
+  doors: [D(-8.3, LIFT + GAP / 2, 'x', 0.8, 'negra'), D(8.3, LIFT + GAP / 2, 'x', 0.8, 'negra'), ...[-1, 1].flatMap((s) => [10.5, 16.5, 26.5].map((d) => D(s * 12.075, d, 'd', 0.8, 'negra')))],
+};
 export const PLANS = {
   ...villas,
-  hotel: [ground(B.hotel, 'lobby', ['comedor', 'maletas'], 2, 11.4, 'noble'), rooms4(B.hotel, 1, 'habitacion', ['habitacion', 'habitacion', 'habitacion'], 'noble'), rooms4(B.hotel, 2, 'spa', ['suite', 'bano', 'suite'], 'noble')],
-  hostal: [ground(B.hostal, 'lobby', ['cafeteria', 'maletas'], 2, 11.4), rooms4(B.hostal, 1, 'habitacion', ['habitacion', 'habitacion', 'habitacion'])],
+  hotel: [ground(B.hotel, 'lobby', ['comedor', 'maletas'], 2, 11.4, 'noble'), hotel(B.hotel, 1, ['habitacion', 'habitacion', 'habitacion'], 'noble'), hotel(B.hotel, 2, ['suite', 'suite'], 'noble', 'suite')],
+  hostal: [ground(B.hostal, 'lobby', ['cafeteria', 'maletas'], 2, 11.4), hotel(B.hostal, 1, ['habitacion', 'habitacion', 'habitacion'], 'madera')],
   super: [ground(B.super, 'super', ['deposito', 'oficina'], 2.6, 14.4)],
   clinica: [ground(B.clinica, 'urgencias', ['quirofano', 'archivo'], 2.6, 10.6), upper(B.clinica, 1, ['esperaclinica', 'consulta'], ['consulta', 'bano', 'consulta'], { look: 'cristal' })],
   gimnasio: [ground(B.gimnasio, 'gimnasiogrande', ['vestuario', 'spa'], 2.6, 14.4)],
@@ -53,7 +80,7 @@ export const PLANS = {
   museo: [ground(B.museo, 'museo', ['archivo', 'seguridad'], 2.6, 14.4, 'noble'), upper(B.museo, 1, ['galeria', 'vitrinas'], ['galeria', 'bano', 'direccion'], { look: 'noble' })],
   concesionario: [ground(B.concesionario, 'exposicion', ['oficina', 'descanso'], 2.6, 14.4)],
   taller: [ground(B.taller, 'tallergrande', ['deposito', 'oficina'], 2.6, 14.4)],
-  hq: [{ rooms: [R('garaje', -9.2, 9.2, 0.75, 15.2)], walls: [], doors: [] }, upper(B.hq, 1, ['gaming', 'cocina'], ['dormitorio', 'bano', 'gimnasio'], { look: 'negra' }), upper(B.hq, 2, ['planes', 'armeria'], ['vestidor', 'servidores', 'estudio'], { look: 'negra' })],
+  hq: [BUNKER], acceso: [{ rooms: [R('montacoches', -4.4, 4.4, 0.5, LIFT)], walls: cage(0.5), doors: [] }],
   medallo: [ground(B.medallo, 'exposicion', ['taller', 'vestuario'], 2.9, 10.4), upper(B.medallo, 1, ['simuladores', 'trofeos'], ['taller', 'bano', 'oficina']), upper(B.medallo, 2, ['club', 'reservado'], ['direccion', 'bano', 'bar'])],
   banco: [ground(B.banco, 'vestibulo', ['boveda']), upper(B.banco, 1, ['oficina', 'reuniones'], ['archivo', 'bano', 'cafeteria'], { look: 'cristal' }), upper(B.banco, 2, ['espera', 'reuniones'], ['direccion', 'bano', 'seguridad'], { look: 'noble' })],
   sneaker: [ground(B.sneaker, 'tenis', ['deposito', 'oficina'], 3.2, 10.4), upper(B.sneaker, 1, ['almacen', 'empaque'], ['deposito', 'bano', 'oficina'])],
@@ -67,7 +94,7 @@ export const PLANS = {
   mansion: [ground(B.mansion, 'salon', ['cocina', 'despacho'], -1, 8.4, 'noble'), wing(B.mansion, 1, ['arcade', 'biblioteca'], ['dormitorio', 'bano', 'dormitorio']), wing(B.mansion, 2, ['salon', 'bar'], ['suite', 'bano', 'vestidor'])],
 };
 /** Entradas de la calle: todas con puerta. La bodega lleva portón y la mansión, dos hojas nobles. */
-export const ENTRANCES = BUILDINGS.map((b) => (b.villa ? { b: b.id, x: 1.8, hw: 1.5, look: 'noble' } : b.id === 'bodega' ? { b: b.id, x: 0, hw: 1.5, look: 'porton' } : { b: b.id, x: 0, hw: 1.15, look: 'vidrio' }));
+export const ENTRANCES = BUILDINGS.map((b) => (b.villa ? { b: b.id, x: 1.8, hw: 1.5, look: 'noble' } : b.id === 'bodega' ? { b: b.id, x: 0, hw: 1.5, look: 'porton' } : b.bunker || b.hatch ? { b: b.id, x: 0, hw: 3.4, look: 'compuerta' } : { b: b.id, x: 0, hw: 1.15, look: 'vidrio' }));
 /** Todas las puertas interiores: [local, planta, puerta]. */
 export const DOORS = Object.entries(PLANS).flatMap(([b, floors]) => floors.flatMap((f, lv) => f.doors.map((d) => ({ b, lv, ...d }))));
 export const roomAt = (b, lv, x, d) => PLANS[b]?.[lv]?.rooms.find((r) => x >= r.x0 && x <= r.x1 && d >= r.d0 && d <= r.d1);

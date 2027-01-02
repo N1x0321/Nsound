@@ -7,7 +7,7 @@ import { clamp, dist, money, touch } from './util.js';
 import { G, keys, mouse, stick, yaw, pitch, setView, view } from './estado.js';
 import { world } from './escena.js';
 import { alive, addNpc, enemy, noise, panic, say } from './gente.js';
-import { block, relist, refresh } from './mapa.js';
+import { block, relist, refresh, addSolids } from './mapa.js';
 import { mark, puff } from './efectos.js';
 import { jobDone } from './contrato.js';
 import { end } from './partida.js';
@@ -35,7 +35,7 @@ export function parkAll() {
   let first = true;
   G.rides = PROPS.filter((p) => p.kind === 'car').map((p, slot) => {
     if (p.color !== undefined) { p.car.color(p.color); p.car.paintHex = p.color; }
-    const car = p.car, r = { slot, car, x: p.x + p.w / 2, z: p.z + p.d / 2, yaw: p.yaw, mine: !!p.escape, fixed: !!p.in, v: [0, 0], hp: 100, steer: 0 };
+    const car = p.car, r = { slot, car, x: p.x + p.w / 2, z: p.z + p.d / 2, yaw: p.yaw, mine: !!p.escape || p.in === 'hq', fixed: !!p.in && p.in !== 'hq', v: [0, 0], hp: 100, steer: 0 };
     if (p.escape && first) { first = false; r.own = true; }
     car.hidden = false; car.driver(false); car.lights(0); car.roll(1, 0); car.group.position.set(r.x, 0, r.z); car.group.rotation.y = r.yaw;
     r.solids = solidsOf(r); return r;
@@ -43,6 +43,8 @@ export function parkAll() {
   return G.rides.flatMap((r) => r.solids);
 }
 /** Deja un coche parado en un sitio, con lo que ocupa. */
+/** Aparta un coche de la plataforma del montacoches. */
+export function nudge(r, d, b) { placeRide(r, b.cx + (r.x > b.cx ? -1 : 1) * 1.2, b.cz + d, d > 0 ? 0 : Math.PI / 2); addSolids(r.solids); }
 export function placeRide(r, x, z, yaw) { Object.assign(r, { x, z, yaw, v: [0, 0], steer: 0, kmh: 0 }); r.car.hidden = false; r.car.driver(false); r.car.lights(0); r.car.roll(1, 0); r.car.group.position.set(x, 0, z); r.car.group.rotation.y = yaw; r.solids = solidsOf(r); }
 /** Coche a un paso de ti y cuánto falta hasta su chapa. */
 export function rideNear(reach = 1.15) {

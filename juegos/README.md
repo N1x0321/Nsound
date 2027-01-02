@@ -47,6 +47,8 @@ Cómo se alarga y se piensa el juego:
 
 - **Personajes** (`motor/figuras.js`): cada persona es una lámina con relieve que sabe hacia dónde mira: enseña frente, perfil o espalda según la cámara, gira entre vista y vista, respira y coge la luz del neón. El chico se monta al vuelo con su ropa, su arma y su mochila Shark; los demás salen de `arte/gente`.
 - **Más vecinos** (`herramientas/gente/`): `tipos.js` dice de qué conjunto sale cada uno y con qué ropa, piel, pelo y ojos. Con `npx vite` abierto, `herramientas/gente/index.html` prepara su hoja: `await bake('civ0')` en la consola la devuelve con su relieve y sus medidas.
+- **Búnker** (`datos/refugio.js`, `mundo/bunker.js`, `motor/montacoches.js`): el HQ está bajo tierra. En la calle solo se ve el Almacén 82; su montacoches une las dos puntas, a pie o conduciendo, y prepara la ciudad mientras sube.
+- **Interiores** (`datos/interiores.js` y `datos/grupos.js`): primero se colocan los conjuntos (cama con mesillas y tele enfrente, sofá con mesa y sillones, cocina seguida, puesto de barbero…) y después las piezas sueltas en el hueco más holgado. En los locales, lo de en medio va en filas. `test/interiores.test.js` vigila que no vuelvan las dos camas ni el baño en el dormitorio.
 - **Autobús**: circula con el tráfico, para en las marquesinas (`BUS_STOPS` en `datos/servicios.js`) y desde cada parada se viaja a otro barrio.
 
 `motor/avisos.js` es el puente: el motor publica lo que pasa y React lo pinta. Para cambiar un precio, un botín o un conjunto basta con tocar `datos/`.

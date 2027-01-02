@@ -23,8 +23,6 @@ function furnish(k, g, b, lv, carAt, r) {
     if (o.kind === 'elevador' && !lv) { const c = carAt(b.id === 'medallo' ? 'puro' : 'm2', b.id === 'medallo' ? 0x9a1420 : 0xb9c0cc, p.x, p.z, turn(b) + (o.rot * Math.PI) / 2, undefined, { dry: true, lift: 1.42 }); if (c) c.userData.car.place = b.id; }
   }
 }
-/** El HQ tiene doble altura al fondo: se viste en dos tramos. */
-const spans = (b, lv, room) => (b.id === 'hq' && !lv ? [{ ...room, d1: 8.6, skip: [2] }, { ...room, d0: 8.95, H: 6.25, skip: [3] }] : [room]);
 
 /**
  * Cada planta se construye cuando hace falta: las bajas por habitaciones, según te acercas y una por fotograma;
@@ -35,7 +33,7 @@ export function buildFloors(k, carAt, devices) {
   const walls = buildWalls(), floors = new Map(), doors = [], lit = new Set(), parked = new Set(), once = (b, lv, ...a) => { const key = b.id + lv; if (parked.has(key)) return null; parked.add(key); return carAt(...a); };
   /** Las luces de una habitación se apuntan solo la primera vez que se construye. */
   const quiet = (key, f) => { reseed(key); k.state.mute = lit.has(key); f(); k.state.mute = false; lit.add(key); };
-  const room = (b, lv, i, parent) => quiet(`${b.id}${lv}-${i}`, () => k.zone((g) => { const r = PLANS[b.id][lv].rooms[i]; for (const q of spans(b, lv, r)) dress(k, g, b, lv, q); furnish(k, g, b, lv, (...a) => once(b, lv, ...a), i); }, parent));
+  const room = (b, lv, i, parent) => quiet(`${b.id}${lv}-${i}`, () => k.zone((g) => { const r = PLANS[b.id][lv].rooms[i]; dress(k, g, b, lv, r); furnish(k, g, b, lv, (...a) => once(b, lv, ...a), i); }, parent));
   /** Lo que hay que hacer para tener lista una planta baja, paso a paso. */
   const jobs = (f) => [() => quiet(f.b.id + 0, () => { settle(f.b, 0); if (f.b.far) devices.add(f.b.id, 0, f.g); k.zone(() => partitions(k, f.b, 0, walls), f.g); doors.push(...buildDoors(k, f.g, f.b.id, 0)); }), ...PLANS[f.b.id][0].rooms.map((_, i) => () => room(f.b, 0, i, f.g))];
   const fresh = (f) => { f.g = new THREE.Group(); f.g.userData.merged = true; f.g.visible = false; k.scene.add(f.g); f.todo = jobs(f); };
@@ -50,10 +48,10 @@ export function buildFloors(k, carAt, devices) {
   /** Suelta una planta: sus mallas, sus puertas y su ascensor. Se vuelve a hacer igual cuando haga falta. */
   const free = (f) => { scrap(f.g); for (let i = doors.length - 1; i >= 0; i--) if (doors[i].b === f.b.id && doors[i].lv === f.lv) doors.splice(i, 1); if (f.b.far) devices.forget(f.b.id, f.lv); if (f.lv) floors.delete(f.b.id + f.lv); else fresh(f); };
   // de lejos basta con el cristal: detrás se ve una sala simulada
-  for (const b of BUILDINGS) if (b.open || b.far) { const o = at(b, b.villa ? -5.4 : 0, b.id === 'bodega' ? 0.6 : 0.5), m = windows(b.villa ? 11.4 : b.open * 2, TALL - 0.5, { rw: 4.2, rh: TALL - 0.5, depth: 6, kind: ['after', 'casino'].includes(b.id) ? 2 : 3, seed: b.cx }); m.position.set(o.x, (TALL - 0.5) / 2 + 0.3, o.z); m.rotation.y = turn(b); m.userData.merged = true; k.scene.add(m); floors.get(b.id + 0).sham = m; }
+  for (const b of BUILDINGS) if ((b.open || b.far) && !b.bunker && !b.hatch) { const o = at(b, b.villa ? -5.4 : 0, b.id === 'bodega' ? 0.6 : 0.5), m = windows(b.villa ? 11.4 : b.open * 2, TALL - 0.5, { rw: 4.2, rh: TALL - 0.5, depth: 6, kind: ['after', 'casino'].includes(b.id) ? 2 : 3, seed: b.cx }); m.position.set(o.x, (TALL - 0.5) / 2 + 0.3, o.z); m.rotation.y = turn(b); m.userData.merged = true; k.scene.add(m); floors.get(b.id + 0).sham = m; }
   let now = null, clock = 0, tidy = 0;
   return {
-    doors, ready, hooks, pending: 0,
+    doors, ready, hooks, pending: 0, groupOf: (id) => floors.get(id + 0)?.g,
     /** En los charcos de la calle no hace falta repetir los interiores. */
     mirror(on, p) { for (const f of floors.values()) if (!f.lv && f.b.id !== p.b) { if (on) { f.was = f.g.visible; f.g.visible = false; if (f.sham && f.was) f.sham.visible = true; } else { f.g.visible = f.was; if (f.sham && f.was) f.sham.visible = false; } } },
     /** Lo que está a menos de tantos metros se construye ya (al cargar). */

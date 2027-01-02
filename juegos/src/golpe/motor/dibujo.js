@@ -12,6 +12,9 @@ import { alive, enemy } from './gente.js';
 import { tracers, gunOf } from './tiros.js';
 import { isLocked, lightsOut } from './entorno.js';
 import { sameLv, wallDist } from './mapa.js';
+import { LIFT } from '../datos/planos.js';
+import { byId } from '../datos/edificios.js';
+import { under } from '../datos/refugio.js';
 
 let camDist = 4.4, worn = '';
 const tint = new THREE.Color(), warm = new THREE.Color(0xe2dcea), night = new THREE.Color(0xc9c5ea);
@@ -34,7 +37,7 @@ export function draw(dt) {
   const room = Math.min(...[-0.25, 0.25].map((s) => wallDist(p.lv, ox + rx * s, oz + rz * s, -fx, -fz, want * cp + 0.3))) - 0.3;
   const d = clamp(room / cp, 1.5, want); camDist += (d - camDist) * Math.min(1, dt * (d < camDist ? 18 : 5));
   if (p.car) chase(p, dt); else {
-  const ceiling = G.indoor ? TALL - 0.5 : 30; // dentro, la cámara no sube del techo
+  const ceiling = G.indoor ? (under(p) && Math.abs(byId.hq.cx - p.x) < 11.4 && p.z - byId.hq.cz > LIFT ? 4.6 : TALL - 0.5) : 30; // dentro, la cámara no sube del techo
   camera.position.set(p.x + rx * side - fx * camDist * cp, p.y + clamp((p.low ? 1.2 : 1.62) + Math.sin(pitch) * camDist + 0.25, 0.35, ceiling), p.z + rz * side - fz * camDist * cp);
   look.set(camera.position.x + fx * 10 * cp, camera.position.y - Math.sin(pitch) * 10, camera.position.z + fz * 10 * cp); camera.lookAt(look); lens(0);
   }

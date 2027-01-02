@@ -7,9 +7,12 @@ import { regrid, relist } from './mapa.js';
 import { enter, placeRide } from './conducir.js';
 import { money } from './util.js';
 import { districtAt } from '../datos/ciudad.js';
+import { SPAWN } from '../datos/refugio.js';
 
-const KEY = 'nsound-golpe-partida', VERSION = 2;
-export function stored() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s?.v === VERSION ? s : null; } catch { return null; } }
+const KEY = 'nsound-golpe-partida', VERSION = 3;
+/** Partidas de antes del búnker: se conserva todo y se sigue desde el nuevo refugio. */
+const moved = (s) => ({ ...s, v: VERSION, place: 'Búnker Nsound', p: { ...s.p, x: SPAWN.x, z: SPAWN.z, lv: 0, b: 'hq', yaw: 0 }, rides: [], down: [], cams: [] });
+export function stored() { try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); return s?.v === VERSION ? s : s?.v === 2 ? moved(s) : null; } catch { return null; } }
 export function forget() { try { localStorage.removeItem(KEY); } catch { /* sin guardado */ } }
 /** No se guarda en mitad de un tiroteo: así nunca se continúa en una trampa. */
 export const canKeep = () => G && mode !== 'over' && G.phase === 'sigilo' && G.p.hp > 0 && !G.drill && !G.force && !G.npcs.some((n) => alive(n) && enemy(n) && n.state === 'combat');
