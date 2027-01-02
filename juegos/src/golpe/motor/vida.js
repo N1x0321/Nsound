@@ -24,7 +24,7 @@ export function populate() {
   for (let i = 0; i < 26; i++) { const track = i % WALKS.length, t = WALKS[track], leg = i % t.length, a = t[leg], z = t[(leg + 1) % t.length], k = Math.random(); addNpc(CIVS[(i * 3) % CIVS.length], a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, { civ: true, track, leg: leg + 1, pace: rnd(1.1, 1.7), home: { x: a[0], z: a[1] } }); }
   // coches: dos carriles por calle
   const fleet = [...TRAFFIC.slice(0, touch ? 9 : 14), [ARMOR]];
-  G.traffic = fleet.map(([model, color]) => { const o = world.carAt(model, color, 0, 0, 0); o.userData.car.lights(2); o.userData.car.driver(true); G.objects.push(o); const c = { o, car: o.userData.car, v: 0, armor: model === ARMOR }; if (!settle(c, 8)) { c.lost = 1; o.position.set(0, -50, 0); } return c; });
+  G.traffic = fleet.map(([model, color]) => { const o = world.carAt(model, color, 0, 0, 0); o.userData.car.lights(2); o.userData.car.driver(true); G.objects.push(o); const c = { o, car: o.userData.car, v: 0, armor: model === ARMOR }; if (!settle(c, 8)) { c.lost = 1; o.position.set(9999, -50, 9999); } return c; });
   // paraguas: uno de cada dos paseantes
   const cloth = new THREE.ConeGeometry(0.62, 0.24, 8, 1, true).translate(0, 0.12, 0), stick = new THREE.CylinderGeometry(0.011, 0.011, 0.85, 6).translate(0, -0.25, 0);
   G.umbrellas = G.npcs.filter((n, i) => n.track !== undefined && i % 2).map((n, i) => { const g = new THREE.Group(); g.add(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ color: [0x15151c, 0x8a1c28, 0x1f4f8a, 0xc8a030, 0x2f6a4a, 0x6a3a7a][i % 6], roughness: 0.55, side: THREE.DoubleSide })), new THREE.Mesh(stick, new THREE.MeshStandardMaterial({ color: 0x8b93a6, metalness: 0.8, roughness: 0.3 }))); g.traverse((m) => m.layers.set(1)); scene.add(g); G.objects.push(g); return { n, g }; });
@@ -41,7 +41,7 @@ function drive(dt) {
   const p = G.p;
   for (const c of G.traffic) {
     if (c.lost) { if ((c.lost -= dt) <= 0 && !settle(c, p.lv ? 8 : 75)) c.lost = 0.5; if (c.lost) continue; }
-    const at = c.o.position, far = Math.hypot(at.x - p.x, at.z - p.z); if (far > 175 || (c.stuck > 14 && far > 45)) { c.lost = 0.1; at.set(0, -50, 0); continue; }
+    const at = c.o.position, far = Math.hypot(at.x - p.x, at.z - p.z); if (far > 175 || (c.stuck > 14 && far > 45)) { c.lost = 0.1; at.set(9999, -50, 9999); continue; }
     let want = c.turn ? 5.2 : 9.5;
     if (c.stun > 0) { c.stun -= dt; want = 0; }
     const stop = (x, z, w) => { const dx = x - at.x, dz = z - at.z; if (dx * dx + dz * dz > 170) return; const a = dx * c.hx + dz * c.hz; if (a > 0 && a < 11 && Math.abs(dx * c.hz - dz * c.hx) < w) want = Math.min(want, Math.max(0, (a - 4.6) * 1.6)); };
@@ -58,7 +58,7 @@ function drive(dt) {
       if (t.a >= Math.PI / 2) { Object.assign(c, { axis: t.way.axis, along: t.way.axis, dir: t.way.dir, lane: t.lane, pos: t.way.axis === 'x' ? at.x : at.z, turn: null }); c.road = roadOf(c.axis, t.way.p, c.pos); if (!c.road) { c.lost = 0.1; continue; } c.next = nextCross(c); }
     } else {
       c.pos += c.dir * step; if (c.next?.way) { c.bend ||= bend(c, c.next.way); if ((c.pos - c.bend.from) * c.dir >= 0) { const b = c.bend; c.turn = { ...b, way: c.next.way, a: 0, side: b.u[0] * b.w[1] - b.u[1] * b.w[0] > 0 ? 1 : -1 }; c.bend = null; } } else if (!c.next || (c.pos - c.next.mid) * c.dir > -5) { c.bend = null; c.next = nextCross(c); }
-      if (c.pos > c.road.b + 2 || c.pos < c.road.a - 2) { c.lost = 0.1; at.set(0, -50, 0); continue; } if (!c.turn) at.set(c.axis === 'x' ? c.pos : c.lane, 0, c.axis === 'x' ? c.lane : c.pos);
+      if (c.pos > c.road.b + 2 || c.pos < c.road.a - 2) { c.lost = 0.1; at.set(9999, -50, 9999); continue; } if (!c.turn) at.set(c.axis === 'x' ? c.pos : c.lane, 0, c.axis === 'x' ? c.lane : c.pos);
     }
     c.o.rotation.y = Math.atan2(c.hx, c.hz);
   }

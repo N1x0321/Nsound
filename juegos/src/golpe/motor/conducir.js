@@ -123,7 +123,7 @@ export function drive(dt) {
         nx /= d; nz /= d; crash(r, bump(r, nx, nz, c.q - d, c), px, pz);
       }
       for (const s of posts) { const nx = c.x - s.x, nz = c.z - s.z, d = Math.hypot(nx, nz), q = c.q + s.r; if (d < q && d > 0) crash(r, bump(r, nx / d, nz / d, q - d, c), s.x, s.z); }
-      for (const t of [...G.traffic, ...G.cars]) { const o = (t.o || t.obj).position; if (Math.abs(o.x - c.x) > 5 || Math.abs(o.z - c.z) > 5) continue; const a = (t.o || t.obj).rotation.y, sx = Math.sin(a), sz = Math.cos(a); for (const k of [-1.35, 0, 1.35]) { const nx = c.x - o.x - sx * k, nz = c.z - o.z - sz * k, d = Math.hypot(nx, nz); if (d < c.q + 0.95 && d > 0) { const hit = bump(r, nx / d, nz / d, c.q + 0.95 - d, c); crash(r, hit, c.x, c.z); if (hit > 2 && t.o) { t.stun = 5; t.car.lights(2, true); } } } }
+      for (const t of [...G.traffic, ...G.cars]) { if (t.lost) continue; const o = (t.o || t.obj).position; if (Math.abs(o.x - c.x) > 5 || Math.abs(o.z - c.z) > 5) continue; const a = (t.o || t.obj).rotation.y, sx = Math.sin(a), sz = Math.cos(a); for (const k of [-1.35, 0, 1.35]) { const nx = c.x - o.x - sx * k, nz = c.z - o.z - sz * k, d = Math.hypot(nx, nz); if (d < c.q + 0.95 && d > 0) { const hit = bump(r, nx / d, nz / d, c.q + 0.95 - d, c); crash(r, hit, c.x, c.z); if (hit > 2 && t.o) { t.stun = 5; t.car.lights(2, true); } } } }
       const cx = clamp(c.x, X0 + c.q, X1 - c.q), cz = clamp(c.z, Z0 + c.q, Z1 - c.q); if (cx !== c.x || cz !== c.z) { if (!leaving(r)) bump(r, Math.sign(cx - c.x), Math.sign(cz - c.z), Math.hypot(cx - c.x, cz - c.z), c, true); else return; }
     }
   }
@@ -166,7 +166,7 @@ export function takePatrol(c) {
   G.cars.splice(G.cars.indexOf(c), 1); G.solids = G.solids.filter((s) => s.unit !== c); G.rides.push(r); enter(r);
 }
 export const patrolNear = () => G.cars.find((c) => c.parked && dist(c.obj.position, G.p) < 2.7);
-export const trafficNear = () => G.traffic.find((t) => Math.abs(t.v) < 1.2 && dist(t.o.position, G.p) < 2.7);
+export const trafficNear = () => G.traffic.find((t) => !t.lost && Math.abs(t.v) < 1.2 && dist(t.o.position, G.p) < 2.7);
 /** Coches con la alarma sonando: parpadean. */
 export function updateRides(dt) {
   for (const r of G.rides) if (r.patrol) flash(r.patrol); for (const r of G.rides) if (r.blink > 0) { r.blink -= dt; const on = r.blink > 0 && Math.floor(r.blink * 4) % 2; r.car.lights(on ? 2 : 0, !!on); if (on && !r.beep) sfx('claxon'); r.beep = on; } }
