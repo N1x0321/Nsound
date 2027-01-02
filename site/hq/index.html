@@ -338,7 +338,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
   </aside>
 
   <section id="ropa" class="card" aria-label="Su ropa" hidden>
-    <div id="planes"><button type="button" id="jugar">▶ Jugar</button><button type="button" data-plan="arcade">Recreativa</button><button type="button" data-plan="pie">De pie</button><button type="button" data-plan="mimos">Con los perros</button><button type="button" data-plan="sofa">Sofá</button><button type="button" id="conbolso" aria-pressed="true">Mochila</button><button type="button" id="ropacierra" aria-label="Cerrar">✕</button></div>
+    <div id="planes"><button type="button" id="jugar">▶ Jugar</button><button type="button" data-plan="arcade">Recreativa</button><button type="button" data-plan="pie">De pie</button><button type="button" data-plan="mimos">Con los perros</button><button type="button" data-plan="sofa">Sofá</button><button type="button" data-plan="alfombra">Consola</button><button type="button" data-plan="puf">Puf</button><button type="button" data-plan="siesta">Dormir</button><button type="button" id="conbolso" aria-pressed="true">Mochila</button><button type="button" id="ropacierra" aria-label="Cerrar">✕</button></div>
     <div id="ropas"></div>
   </section>
   <nav id="cams" class="card" aria-label="Cámaras">
@@ -406,7 +406,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
-import { Lamina, cargaLaminas, ROPAS, BOLSO } from './laminas.js';
+import { Chico3D, Perro3D, BolsoSuelto, ROPAS, BOLSO } from './chico3d.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -1459,46 +1459,55 @@ for (const [x, z, m] of [[-2.05, -1.95, MAT.red], [2.2, -1.95, MAT.blue]]) { con
 for (const [x, m, f] of [[3.15, MAT.red, MAT.pipe], [3.5, MAT.blue, null]]) { cyl(.1, .125, .07, m, x, DECK + .035, -2.05, furni, 24); cyl(.085, .085, .01, f || shared(new THREE.MeshStandardMaterial({ color: 0x8fd0ff, roughness: .1 })), x, DECK + .068, -2.05, furni, 24); }
 floorWash(6.4, 4.6, 0xffa658, .3, .1, -4.1);
 
-/* ---- el dueño y los perros: el dibujo de los fondos, con relieve y rumbo propio (laminas.js) ---- */
-const SITIOS = { arcade: [-2.94, -7.66], paso: [-2.3, -6.9], pie: [1.75, -6.55], mimos: [2.1, -3.85], sofa: [3.33, -4.5] }, RUTA = Object.keys(SITIOS), RATO = { arcade: 30, pie: 17, mimos: 13, sofa: 26 };
+/* ---- el dueño y los perros: cuerpos 3D con su filtro anime (chico3d.js) ---- */
+const PASOS = { arcade: [-3.27, -7.56], paso: [-2.3, -6.9], pie: [1.75, -6.55], mimos: [2.1, -3.85], sofa: [2.62, -4.22], fuera: [1.85, -2.55], alfombra: [.55, -2.3], puf: [-1.45, -2.25] }, RUTA = ['arcade', 'paso', 'pie', 'mimos', 'fuera', 'alfombra', 'puf'];
+/* dónde acaba en cada plan: paso al que llega andando, sitio exacto, hacia dónde mira, qué hace y dónde deja el bolso */
+const SITIOS = {
+  arcade: { n: 'arcade', p: [-3.27, -7.62], r: Math.PI + .2, hace: ['arcade'], dura: 30, bolso: [-2.55, -7.95, .2] },
+  pie: { n: 'pie', p: [1.75, -6.55], r: .12, hace: ['quieto', 'bebe', 'quieto', 'movil', 'baile'], dura: 20, bolso: [2.35, -6.5, .3] },
+  mimos: { n: 'mimos', p: [2.1, -3.85], r: -Math.PI / 2, hace: ['cuclillas'], dura: 14, bolso: [2.72, -3.6, -.5] },
+  sofa: { n: 'sofa', p: [3.16, -4.92], r: -.5, hace: ['mando', 'relax'], dura: 28, bolso: [2.18, -4.62, -.2] },
+  siesta: { n: 'sofa', p: [3.49, -4.9], r: -2.07, hace: ['siesta', 'delado'], dura: 34, bolso: [2.5, -3.95, -.2] },
+  puf: { n: 'puf', p: [-1.68, -2.79], r: .42, hace: ['puf'], dura: 24, bolso: [-2.45, -2.5, .5] },
+  alfombra: { n: 'alfombra', p: [.45, -2.35], r: .95, hace: ['tumbado', 'suelo'], dura: 30, bolso: [1.5, -3.05, .1] }
+};
 const ropaVista = () => { try { const r = localStorage.getItem('nsound-hq-ropa'); if (ROPAS[r]) return r; } catch {} return 'rayo'; };
 let boss = null, bolso = null, ropa = ropaVista(), lleva = true; const dogs = []; try { lleva = localStorage.getItem('nsound-hq-bolso') !== '0'; } catch {}
 const giraHacia = (f, r, dt, v = 7) => { const d = Math.atan2(Math.sin(r - f.rumbo), Math.cos(r - f.rumbo)); f.rumbo += d * Math.min(1, dt * v); };
-cargaLaminas('img/chico/').then(datos => {
-  const mitad = quality === 'lite', sombra = (w, d) => { const g = new THREE.Group(); return contactShadow(w, d, g, .012), g.children[0]; };
-  boss = new Lamina(THREE, datos, ropa, { mitad, sombra: sombra(.62, .36) }); boss.vestir(ropa).then(() => boss.g.visible = true, () => {}); Object.assign(boss, { place: 'arcade', path: null, left: 28, swap: 0, rumbo: Math.PI, accion: 'arcade' }); boss.g.position.set(SITIOS.arcade[0], DECK + .012, SITIOS.arcade[1]); room.add(boss.g); hot.push([boss.g, () => camName === 'chico' ? bossGo() : flyTo('chico')]);
-  /* su mochila o su bolsa, suelta en el suelo cuando no la lleva */
-  bolso = new Lamina(THREE, datos, 'bolsos', { mitad, sombra: sombra(.36, .22) }); bolso.escala = .517; bolso.accion = 'mochila'; bolso.g.visible = false; room.add(bolso.g); bolso.vestir('bolsos').catch(() => {}); hot.push([bolso.g, () => { if (boss.place !== 'pie') bossGo('pie'); else { boss.accion = 'quieto'; boss.swap = 4; } }]);
-  for (const [base, x, z, r] of [[0, -1.0, -2.75, -1.9], [14, 1.15, -2.9, 1.2]]) { const d = new Lamina(THREE, datos, 'perros', { mitad, sombra: sombra(.52, .26) }); Object.assign(d, { base, state: 'lie', wait: 3 + Math.random() * 4, tx: x, tz: z, rumbo: r, escala: .8, fija: base + 12 }); d.vestir('perros').catch(() => {}); d.g.position.set(x, DECK + .035, z); room.add(d.g); hot.push([d.g, () => { d.state = 'howl'; d.wait = 1.8; }]); dogs.push(d); }
-  const gancho = location.hash.includes('prueba'); if (gancho) window.__chico = { PARK, flyTo, boss, dogs, bolso, ir: bossGo, llega: bossLlega, camera, orbit, quieta: () => { fly = null; } }; invalidate();
-}).catch(() => {});
-/* va andando de un sitio a otro por el pasillo del salón; sin destino, elige él */
-function bossGo(goal) {
-  if (!boss || boss.path || REDUCED) return; const libres = ['arcade', 'pie', 'mimos', 'sofa'].filter(k => k !== boss.place && !(k === 'mimos' && boss.id === 'abrigo')); goal ??= libres[Math.floor(Math.random() * libres.length)]; if (goal === boss.place) { boss.left = RATO[goal]; return; }
-  if (boss.place === 'sofa') { boss.g.position.set(SITIOS.mimos[0], DECK + .02, SITIOS.mimos[1]); if (goal === 'mimos') { bossLlega(goal); return; } } let i = RUTA.indexOf(boss.place === 'sofa' ? 'mimos' : boss.place); const j = RUTA.indexOf(goal === 'sofa' ? 'mimos' : goal); boss.path = []; while (i !== j) { i += Math.sign(j - i); boss.path.push(SITIOS[RUTA[i]]); }
-  if (!boss.path.length) { boss.path = null; bossLlega(goal); return; } boss.goal = goal; boss.place = 'walk'; boss.accion = 'andar';
+{
+  const sombra = (w, d) => { const g = new THREE.Group(); return contactShadow(w, d, g, .012), g.children[0]; }, op = { ruta: 'models/chico/', cargar: b => parseModel(b), mitad: quality === 'lite' };
+  boss = new Chico3D(THREE, { ...op, sombra: sombra(.62, .5) }); Object.assign(boss, { place: 'arcade', path: null, left: 28, swap: 0, turno: 0, rumbo: SITIOS.arcade.r, accion: 'arcade' }); boss.g.position.set(SITIOS.arcade.p[0], DECK + .012, SITIOS.arcade.p[1]); room.add(boss.g); hot.push([boss.g, () => camName === 'chico' ? bossGo() : flyTo('chico')]);
+  boss.vestir(ropa).then(() => invalidate(), e => { console.error('chico', e); boss.g.visible = false; });
+  /* su mochila o su bolsa, en el suelo cuando no la lleva */
+  bolso = new BolsoSuelto(THREE, op, sombra(.36, .24)); bolso.g.visible = false; room.add(bolso.g); hot.push([bolso.g, () => { if (boss.place !== 'pie') bossGo('pie'); else { boss.accion = 'quieto'; boss.swap = 4; } }]);
+  for (const [raza, x, z, r] of [['terrier', -1.0, -2.75, -1.9], ['beagle', 1.15, -2.9, 1.2]]) { const d = new Perro3D(THREE, raza, { ...op, sombra: sombra(.34, .6) }); Object.assign(d, { state: 'lie', wait: 3 + Math.random() * 4, tx: x, tz: z, rumbo: r }); d.g.position.set(x, DECK + .035, z); room.add(d.g); hot.push([d.g, () => { d.state = 'howl'; d.wait = 1.8; }]); dogs.push(d); }
 }
-function bossLlega(goal) { boss.place = goal; boss.left = RATO[goal]; boss.swap = 0; boss.turno = 0; if (goal === 'mimos') { const d = dogs[1]; if (d) { d.state = 'walk'; d.tx = 1.3; d.tz = -3.35; d.cita = true; } } }
+const PLANES = Object.keys(SITIOS);
+/* va andando de un sitio a otro; sin destino, elige él */
+function bossGo(goal) {
+  if (!boss?.listo || boss.path || REDUCED) return; const libres = PLANES.filter(k => k !== boss.place && !(boss.id === 'abrigo' && (k === 'mimos' || k === 'alfombra'))); goal ??= libres[Math.floor(Math.random() * libres.length)]; if (goal === boss.place) { boss.left = SITIOS[goal].dura; boss.swap = 0; return; }
+  const de = SITIOS[boss.place].n, a = SITIOS[goal].n; if (de === a) { bossLlega(goal); return; } let i = RUTA.indexOf(de === 'sofa' ? 'mimos' : de); const j = RUTA.indexOf(a === 'sofa' ? 'mimos' : a); boss.path = [PASOS[de]]; if (de === 'sofa') boss.path.push(PASOS.mimos); while (i !== j) { i += Math.sign(j - i); boss.path.push(PASOS[RUTA[i]]); } if (a === 'sofa') boss.path.push(PASOS.sofa); boss.goal = goal; boss.place = 'walk'; boss.accion = 'andar';
+}
+function bossLlega(goal) { boss.place = goal; boss.left = SITIOS[goal].dura; boss.swap = 0; boss.turno = 0; if (goal === 'mimos') { const d = dogs[1]; if (d) { d.state = 'walk'; d.tx = 1.42; d.tz = -3.72; d.cita = true; } } if (goal === 'alfombra' || goal === 'puf') for (const d of dogs) if (Math.hypot(d.g.position.x - SITIOS[goal].p[0], d.g.position.z - SITIOS[goal].p[1]) < 1.15) perroAnda(d); }
 function stepBoss(dt, now, beat) {
-  if (!boss) return; const p = boss.g.position, x0 = p.x, z0 = p.z; arcadeGame.on = boss.place === 'arcade'; boss.pulso = beat; boss.accion ??= 'quieto';
+  if (!boss) return; const p = boss.g.position, x0 = p.x, z0 = p.z; arcadeGame.on = boss.place === 'arcade'; boss.pulso = beat;
   if (boss.path) {
-    const [x, z] = boss.path[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * 1.25);
+    const [x, z] = boss.path[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * 1.28);
     if (d < .05) { boss.path.shift(); if (!boss.path.length) { boss.path = null; bossLlega(boss.goal); } }
     else { p.x += dx / d * v; p.z += dz / d * v; giraHacia(boss, Math.atan2(dx, dz), dt); } p.y = DECK + .02;
   } else {
-    boss.left -= dt; boss.swap -= dt;
-    if (boss.place === 'arcade') { boss.accion = 'arcade'; giraHacia(boss, Math.PI, dt); p.set(SITIOS.arcade[0] + Math.sin(now * 5.2) * .008, DECK + .012, SITIOS.arcade[1]); }
-    else if (boss.place === 'sofa') { if (boss.swap <= 0) { boss.swap = 9 + Math.random() * 4; boss.accion = boss.accion === 'mando' ? 'relax' : 'mando'; } boss.rumbo = -.35; boss.dir = 1; p.set(SITIOS.sofa[0], DECK, SITIOS.sofa[1]); }
-    else if (boss.place === 'mimos') { boss.accion = 'cuclillas'; giraHacia(boss, -Math.PI / 2, dt, 12); }
-    else { giraHacia(boss, .12, dt); if (boss.swap <= 0) { const L = ['quieto', 'bebe', 'quieto', 'movil', 'baile']; boss.accion = L[boss.turno++ % L.length]; boss.swap = boss.accion === 'bebe' ? 2.2 : 3.8; } }
+    const S = SITIOS[boss.place], k = Math.min(1, dt * 5); boss.left -= dt; boss.swap -= dt; p.x += (S.p[0] - p.x) * k; p.z += (S.p[1] - p.z) * k; giraHacia(boss, S.r, dt, 6);
+    if (boss.swap <= 0) { boss.accion = S.hace[boss.turno++ % S.hace.length]; boss.swap = boss.place === 'pie' ? { bebe: 2.4, baile: 6 }[boss.accion] ?? 4 : S.hace.length > 1 ? 11 + Math.random() * 5 : 99; if (boss.accion === 'bebe') boss.t = 0; }
     if (boss.left <= 0) bossGo();
   }
-  /* lo lleva puesto al andar y de pie; para sentarse, bailar o agacharse lo deja al lado */
-  const tipo = BOLSO[boss.id] ?? 'mochila', puesto = lleva && (boss.place === 'walk' || (boss.place === 'arcade' && tipo === 'mochila') || (boss.place === 'pie' && boss.accion === 'quieto')); boss.bolso = puesto; if (bolso) { bolso.g.visible = lleva && !puesto && boss.listo && bolso.listo; if (bolso.g.visible) { const [x, z, r] = { arcade: [.62, .32, .5], sofa: [-.95, .42, -.35], mimos: [.58, .1, -.5], pie: [.56, .06, .35] }[boss.place] ?? [.6, 0, 0]; bolso.accion = tipo; bolso.rumbo = r; bolso.g.position.set(p.x + x, DECK + .012, p.z + z); bolso.paso(dt, camera); } }
+  /* el bolso lo lleva al andar y de pie; para lo demás lo deja al lado */
+  const tipo = BOLSO[boss.id] ?? 'mochila', puesto = lleva && (boss.place === 'walk' || (boss.place === 'arcade' && tipo === 'mochila') || (boss.place === 'pie' && boss.accion !== 'baile')); boss.bolso = puesto; if (bolso) { bolso.g.visible = lleva && !puesto && boss.listo && bolso.listo; if (bolso.g.visible) { const [x, z, r] = SITIOS[boss.place].bolso; bolso.tipo = tipo; bolso.g.rotation.y = r; bolso.g.position.set(x, DECK + (boss.place === 'arcade' || boss.place === 'pie' ? .012 : .035), z); } }
   /* en su cámara, la vista le acompaña */
-  if (camName === 'chico' && !fly && (p.x !== x0 || p.z !== z0) && Math.hypot(p.x - x0, p.z - z0) < .5 && boss.path) { const q = V(p.x - x0, 0, p.z - z0); camera.position.add(q); orbit.target.add(q); }
-  boss.paso(dt, camera);
+  if (camName === 'chico' && !fly && boss.path && Math.hypot(p.x - x0, p.z - z0) < .5) { const q = V(p.x - x0, 0, p.z - z0); camera.position.add(q); orbit.target.add(q); }
+  boss.paso(dt);
 }
+function perroAnda(d) { let n = 0; do { d.tx = -2 + Math.random() * 4.1; d.tz = -3.1 + Math.random() * 1.3; } while (boss && !boss.path && ['alfombra', 'puf'].includes(boss.place) && Math.hypot(d.tx - SITIOS[boss.place].p[0], d.tz - SITIOS[boss.place].p[1]) < 1.25 && n++ < 12); d.state = 'walk'; d.cita = false; }
+if (location.hash.includes('prueba')) window.__chico = { PARK, flyTo, boss, dogs, get bolso() { return bolso; }, ir: bossGo, llega: bossLlega, camera, orbit, SITIOS, quieta: () => { fly = null; } };
 function stepLife(dt, now) {
   for (const w of faceCam) w.quaternion.copy(camera.quaternion);
   const beat = audio.bass * .035;
@@ -1506,17 +1515,16 @@ function stepLife(dt, now) {
   /* sirenas de la patrulla de la edición juego */
   if (EDICION.sirens.length) { const on = REDUCED ? -1 : Math.floor(now * 3.2) % 2; for (const m of EDICION.sirens) m.emissiveIntensity = on < 0 || (m.name === 'Sirena_Roja') === !!on ? 2.6 : .12; }
   for (const d of dogs) {
-    d.wait -= dt; const p = d.g.position, k = d.base; d.corre = d.state === 'walk'; d.pulso = beat;
+    d.wait -= dt; const p = d.g.position; d.pulso = beat;
     if (d.state === 'walk') {
-      const dx = d.tx - p.x, dz = d.tz - p.z, l = Math.hypot(dx, dz), v = .62 * dt;
+      const dx = d.tx - p.x, dz = d.tz - p.z, l = Math.hypot(dx, dz), v = Math.min(l, .62 * dt);
       if (l < .05) { if (d.cita) { d.cita = false; d.state = 'sit'; d.mira = Math.PI / 2; d.wait = Math.max(2, boss?.left ?? 2); } else { d.state = ['sit', 'lie', 'sleep', 'pant'][Math.floor(Math.random() * 4)]; d.wait = 5 + Math.random() * 9; } }
-      else { p.x += dx / l * v; p.z += dz / l * v; giraHacia(d, Math.atan2(dx, dz), dt, 6); d.ciclo = (d.ciclo ?? 0) + dt * 9; d.fija = k + 4 + Math.floor(d.ciclo) % 6; }
+      else { p.x += dx / l * v; p.z += dz / l * v; giraHacia(d, Math.atan2(dx, dz), dt, 6); }
     } else {
-      if (d.mira != null) { giraHacia(d, d.mira, dt, 5); }
-      d.fija = k + { sit: 0, howl: 1, sleep: 2, pant: 11, lie: 12, bow: 13 }[d.state];
-      if (d.wait <= 0) { d.mira = null; if (d.state === 'howl') { d.state = 'bow'; d.wait = 1.4; } else { d.state = 'walk'; d.tx = -2 + Math.random() * 4.1; d.tz = -3.1 + Math.random() * 1.3; } }
+      if (d.mira != null) giraHacia(d, d.mira, dt, 5);
+      if (d.wait <= 0) { d.mira = null; if (d.state === 'howl') { d.state = 'bow'; d.wait = 1.4; } else perroAnda(d); }
     }
-    d.paso(dt, camera);
+    d.paso(dt);
   }
   /* ventiladores y RGB del ordenador */
   for (const f of fans) f.rotation.z -= dt * 7; rgb.forEach((m, i) => m.color.setHSL((now * .06 + i * .12) % 1, .95, .52).multiplyScalar(1 + audio.bass));
@@ -2919,7 +2927,7 @@ function framing(name) {
   if (name === 'wall') return { c: V(5.45, 1.55, -8.2), w: camera.aspect < 1 ? 2.6 : 5, h: 3.3, dir: V(-.12, .1, 1).normalize(), max: 6.4 };
   const tall = camera.aspect < 1;
   if (name === 'salon') return { c: V(tall ? 1.35 : .3, 1.05, -4.5), w: tall ? 5.4 : 8.6, h: 3.3, dir: V(-.12, .2, 1).normalize(), max: 9 };
-  if (name === 'chico') { const q = boss?.g.position ?? V(-2.86, .1, -7.7), m = boss?.place === 'arcade' ? .5 : .12; return { c: V(q.x, q.y + (tall ? .5 : .42), q.z), w: tall ? 1.9 : 2.6, h: tall ? 3.3 : 3.2, dir: V(m, .12, 1).normalize(), max: 5.2 }; }
+  if (name === 'chico') { const q = boss?.g.position ?? V(-3.27, .1, -7.62), m = boss?.place === 'arcade' ? .5 : .12; return { c: V(q.x, q.y + (tall ? .5 : .42), q.z), w: tall ? 1.9 : 2.6, h: tall ? 3.3 : 3.2, dir: V(m, .12, 1).normalize(), max: 5.2 }; }
   if (name === 'gaming') return { c: V(tall ? -3.5 : -4.7, 1.3, -7.9), w: tall ? 2.7 : 6, h: 2.9, dir: V(.3, .14, 1).normalize(), max: 7 };
   if (name === 'tokio' || name === 'medallo') { const s = name === 'tokio' ? -1 : 1; return { c: V(s * (TX + .9), 1.55, ROOM.back - 6), w: 3.4, h: 3.4, dir: V(-s * .1, .03, 1).normalize(), max: 7.6 }; }
   if (layoutIndex === 0) return { c: V(0, 1.95, -3.4), w: tall ? 8 : 18, h: 6.4, dir: V(0, .1, 1).normalize(), max: 15.5 };
