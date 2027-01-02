@@ -2899,8 +2899,11 @@ canvasEl.addEventListener('pointerup', e => {
   const d = down; down = null;
   if (!d || e.button > 0 || d.gizmo || gizmoBusy || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 600) return;
   pointerRay(e.clientX, e.clientY);
-  for (const [o, act] of hot) { const h = ray.intersectObject(o, true)[0]; if (h && !ray.intersectObjects(items.map(i => i.root), true).some(q => q.distance < h.distance)) { act(); invalidate(); return; } }
-  for (const k of ['tokio', 'medallo']) { const h = ray.intersectObject(tunnels[k].g, true)[0], r = h && ray.intersectObjects([...items.map(i => i.root), furni, dj, table], true)[0]; if (h && (!r || r.distance > h.distance)) { flyTo(camName === k ? 'hq' : k); return; } }
+  /* solo cuenta lo primero que se ve bajo el dedo: los túneles siguen por detrás de la pared y de la pantalla */
+  const seen = ray.intersectObjects([room, furni, dj, table, ...vitrines, ...items.map(i => i.root)], true).find(h => h.object.visible && h.object.material?.blending !== THREE.AdditiveBlending)?.object;
+  const within = g => { for (let o = seen; o; o = o.parent) if (o === g) return true; return false; };
+  for (const [o, act] of hot) if (within(o)) { act(); invalidate(); return; }
+  for (const k of ['tokio', 'medallo']) if (within(tunnels[k].g)) { flyTo(camName === k ? 'hq' : k); return; }
   const targets = [signPlane, signButton, ...items.map(i => i.root), ...vitrines, ...bays, dj, table, room];
   const hit = ray.intersectObjects(targets, true).find(h => h.object.visible);
   if (!hit) { select(null); return; }
