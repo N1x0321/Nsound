@@ -14,7 +14,7 @@
 .phase.asalto { color: #ff4b62; }
 .place { font-size: 12px; opacity: 0.75; }
 .detect { width: 150px; margin: 4px auto 0; }
-.map { right: 10px; top: 10px; width: 210px; border-radius: 8px; border: 1px solid #ffffff33; }
+.map { pointer-events: auto; cursor: pointer; right: 10px; top: 10px; width: 210px; border-radius: 8px; border: 1px solid #ffffff33; }
 .inv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 11px; }
 .inv span { background: #ffffff1c; border-radius: 6px; padding: 2px 6px; }
 .steps { left: 10px; top: 176px; width: 232px; font-size: 12px; line-height: 1.45; background: #0b0c16a6; }
@@ -41,3 +41,11 @@
   .top { top: 118px; }
   .msgs { top: 186px; width: 92vw; }
 }
+/* nombre del barrio al entrar y encargo en curso */
+.zone { position: absolute; left: 50%; top: 24%; transform: translateX(-50%); text-align: center; animation: zone 4.2s both; pointer-events: none; text-shadow: 0 2px 18px #000c; }
+.zone b { display: block; font-size: clamp(26px, 5vw, 46px); letter-spacing: 0.06em; text-transform: uppercase; }
+.zone span { font-size: 15px; opacity: 0.85; }
+@keyframes zone { 0% { opacity: 0; letter-spacing: 0.2em; } 14%, 76% { opacity: 1; } 100% { opacity: 0; } }
+.errand { margin-top: 6px; font-weight: 700; color: #7fe3a8; }
+.errand.late { color: #ff8a6a; }
+@media (prefers-reduced-motion: reduce) { .zone { animation: none; } }

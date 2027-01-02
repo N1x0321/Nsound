@@ -1,9 +1,9 @@
 // La calle: farolas, bordillos, cables, árboles, mobiliario y todo lo que hace que parezca habitada.
 import * as THREE from 'three';
-import { W, H, ROADS } from '../../datos/ciudad.js';
+import { ROADS } from '../../datos/ciudad.js';
 import { rectOf, RELIEF } from '../../datos/edificios.js';
 import { PLANTS, LAMPS } from '../../datos/muebles.js';
-import { STREET, SIGNALS } from '../../datos/calle.js';
+import { SIGNALS, SIGNALS_NEW, STREET } from '../../datos/calle.js';
 import { canvasOf, flat, tex, TILE } from '../texturas.js';
 import { local } from '../objetos/index.js';
 import { STREET_OBJ } from './mobiliario.js';
@@ -12,7 +12,7 @@ import { buildSignals } from './semaforos.js';
 import { buildLoose } from './sueltos.js';
 import { buildBirds } from './palomas.js';
 
-const roadText = (text, bg, w = 512, h = 128, size = 62) => { const c = canvasOf(w, h), g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f4f2'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#f2f4f2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size}px "Chakra Petch", sans-serif`; text.split('\n').forEach((t, i, a) => g.fillText(t, w / 2, h / 2 + (i - (a.length - 1) / 2) * size * 1.15, w - 40)); return tex(c); };
+export const roadText = (text, bg, w = 512, h = 128, size = 62) => { const c = canvasOf(w, h), g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = '#f2f4f2'; g.lineWidth = 6; g.strokeRect(8, 8, w - 16, h - 16); g.fillStyle = '#f2f4f2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${size}px "Chakra Petch", sans-serif`; text.split('\n').forEach((t, i, a) => g.fillText(t, w / 2, h / 2 + (i - (a.length - 1) / 2) * size * 1.15, w - 40)); return tex(c); };
 const lampArm = (x, z) => { const toX = ROADS.v.some((v) => Math.abs(x - v - 5) < 7) && !ROADS.h.some((v) => Math.abs(z - v - 5) < 7); return [toX, toX ? (ROADS.v.some((v) => x < v + 5 && x > v - 3) ? 1 : -1) : ROADS.h.some((v) => z < v + 5 && z > v - 3) ? 1 : -1]; };
 
 export function buildStreet(k) {
@@ -26,11 +26,6 @@ export function buildStreet(k) {
     for (let i = 0; i < 5; i++) { const a = (i + 0.5) * 0.31; put(new THREE.CylinderGeometry(0.04, 0.045, 0.34, 8), pole, mtx(ax(1 - Math.cos(a)), 5.35 + Math.sin(a) * 0.5, az(1 - Math.cos(a)), toX ? (s > 0 ? 0 : Math.PI) : s > 0 ? -Math.PI / 2 : Math.PI / 2, 0, -a)); }
     box(toX ? 0.95 : 0.3, 0.1, toX ? 0.3 : 0.95, pole, mtx(ax(1.3), 5.84, az(1.3))); box(toX ? 0.8 : 0.22, 0.03, toX ? 0.22 : 0.8, glow(0xf0ecff, 1.9), mtx(ax(1.3), 5.78, az(1.3))); halo(ax(1.3), 5.7, az(1.3), 0xbfcaff, 2.3, scene, 0.42); light(ax(1.3), 5.2, az(1.3), 0xcfd6ff, 32);
   }
-  // bordillo de piedra, abierto en los pasos de peatones
-  const curb = plain(0x6d6a74, 0.9), gap = (v, list) => list.some((a) => v > a - 3.4 && v < a + 13.4);
-  for (const z of ROADS.h) for (let x = 1; x < W; x += 2) if (!gap(x, ROADS.v)) for (const e of [z - 0.14, z + 10.14]) box(1.97, 0.13, 0.28, curb, mtx(x, 0.045, e));
-  for (const x of ROADS.v) for (let z = 1; z < H; z += 2) if (!gap(z, ROADS.h)) for (const e of [x - 0.14, x + 10.14]) box(0.28, 0.13, 1.97, curb, mtx(e, 0.045, z));
-
   // verde y mobiliario, por manzanas de 34 m para poder ocultar lo lejano
   const chunks = new Map(), into = (x, z, f) => { const key = `${(x / 34) | 0},${(z / 34) | 0}`; (chunks.get(key) || chunks.set(key, []).get(key)).push(f); };
   const G = greens(k);
@@ -47,12 +42,9 @@ export function buildStreet(k) {
     const tips = [[x, 8.3, z - 0.8], [x, 8.3, z], [x, 8.3, z + 0.8], [x, 7.45, z - 0.6], [x, 7.35, z + 0.6], [x, 7, z]]; if (prev) tips.forEach((t, i) => sag(prev[i], t, 0.5 + i * 0.16)); prev = tips;
   } }
   const wires = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(line), 3)), new THREE.LineBasicMaterial({ color: 0x07070b })); wires.userData.merged = true; scene.add(wires);
-  // salidas de la ciudad: pórtico verde sobre cada calle
-  const exits = [...ROADS.h.flatMap((z) => [[1.6, z + 5, Math.PI / 2, 'AUTOPISTA SUR'], [W - 1.6, z + 5, -Math.PI / 2, 'LAS PALMAS']]), ...ROADS.v.flatMap((x) => [[x + 5, 1.6, 0, 'AEROPUERTO'], [x + 5, H - 1.6, Math.PI, 'COSTA']])];
-  exits.forEach(([x, z, ry, name]) => into(Math.min(W - 1, x), Math.min(H - 1, z), (g) => { const o = local(k, g, x, 0, z, ry), m = plain(0x7b818c, 0.4, 0.7); for (const s of [-1, 1]) { o.c(0.11, 0.14, 6, m, s * 5.7, 3, 0, 10); const q = o.at(s * 5.7, 0, 0); posts.push([q.elements[12], q.elements[14], 0.2]); } for (const y of [5.3, 5.9]) o.b(11.5, 0.1, 0.1, m, 0, y, 0); for (let i = 0; i < 12; i++) o.b(0.05, 0.75, 0.05, m, -5.4 + i * 0.98, 5.6, 0, 0, 0, i % 2 ? 0.75 : -0.75); o.add(new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.5), flat({ map: roadText(`SALIDA\n${name}`, '#0d5c38', 512, 150, 54), color: 0xb8b8b8 })), 0, 5.5, 0.12); o.b(5.3, 1.6, 0.06, plain(0x2a2d33), 0, 5.5, 0.06); }));
   for (const list of chunks.values()) zone((g) => { for (const f of list) f(g); }).userData.far = 62;
 
-  const signals = buildSignals(k, SIGNALS, posts), loose = buildLoose(k), birds = buildBirds(k);
+  const signals = buildSignals(k, SIGNALS, posts, SIGNALS_NEW), loose = buildLoose(k), birds = buildBirds(k);
   // vapor de las alcantarillas
   const steam = [[61, 52], [36, 45.6], [96, 45.2], [133.6, 84], [166, 101.4], [112, 101]].flatMap(([x, z]) => [0, 1, 2].map((i) => ({ x, z, o: i / 3, s: halo(x, 0.4, z, 0x8f8aa6, 1, scene, 0) })));
   for (const v of steam) v.s.material.blending = THREE.NormalBlending;

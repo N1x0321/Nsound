@@ -23,3 +23,17 @@
 .commands .running { opacity: 1; border-color: #3ddc84; }
 .commands .running::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--task, 0) * 100%); background: #3ddc84; }
 @media (prefers-reduced-motion: reduce) { .digits.bad { animation: none; } }
+/* mostradores de los negocios */
+.window.servicio { width: min(430px, 94vw); }
+.trade { display: grid; gap: 8px; text-align: left; max-height: 62vh; overflow-y: auto; }
+.trade button { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 14px; text-align: left; }
+.trade span { color: #ffd23e; font-weight: 700; }
+.trade small { grid-column: 1 / -1; opacity: 0.72; line-height: 1.4; }
+.trade button:disabled { opacity: 0.45; }
+.window .cabinet { width: min(300px, 74vw); height: auto; touch-action: none; }
+/* plano de la ciudad */
+.window.plano { width: min(1100px, 96vw); padding: 14px; }
+.window .plan { display: block; width: 100%; height: min(62vh, 640px); border-radius: 10px; cursor: crosshair; touch-action: none; }
+.plan-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; font-size: 13px; }
+.plan-bar button, .legend button { padding: 6px 12px; font-size: 13px; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px; max-height: 15vh; overflow-y: auto; }

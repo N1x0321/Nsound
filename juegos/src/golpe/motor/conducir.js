@@ -1,5 +1,5 @@
 // Conducir: subir, acelerar, derrapar, chocar y bajar. El maletero de tu coche guarda el botín.
-import { W, H, ROADS } from '../datos/ciudad.js';
+import { X0, X1, Z0, Z1 } from '../datos/ciudad.js';
 import { PROPS } from '../datos/muebles.js';
 import { hits } from './reglas.js';
 import { engine, sfx, radio } from './sonido.js';
@@ -12,6 +12,7 @@ import { mark, puff } from './efectos.js';
 import { jobDone } from './contrato.js';
 import { end } from './partida.js';
 import { flash } from './policia.js';
+import { EXITS } from '../datos/distritos.js';
 
 /** Cada uno se lleva distinto: empuje, punta, agarre y giro. */
 const FEEL = {
@@ -30,14 +31,17 @@ function solidsOf(r) {
 /** Coches aparcados, cada uno en su sitio al empezar. El primero de escape es el de tu garaje. */
 export function parkAll() {
   let first = true;
-  G.rides = PROPS.filter((p) => p.kind === 'car').map((p) => {
-    const car = p.car, r = { car, x: p.x + p.w / 2, z: p.z + p.d / 2, yaw: p.yaw, mine: !!p.escape, fixed: !!p.in, v: [0, 0], hp: 100, steer: 0 };
+  G.rides = PROPS.filter((p) => p.kind === 'car').map((p, slot) => {
+    if (p.color !== undefined) { p.car.color(p.color); p.car.paintHex = p.color; }
+    const car = p.car, r = { slot, car, x: p.x + p.w / 2, z: p.z + p.d / 2, yaw: p.yaw, mine: !!p.escape, fixed: !!p.in, v: [0, 0], hp: 100, steer: 0 };
     if (p.escape && first) { first = false; r.own = true; }
     car.hidden = false; car.driver(false); car.lights(0); car.roll(1, 0); car.group.position.set(r.x, 0, r.z); car.group.rotation.y = r.yaw;
     r.solids = solidsOf(r); return r;
   });
   return G.rides.flatMap((r) => r.solids);
 }
+/** Deja un coche parado en un sitio, con lo que ocupa. */
+export function placeRide(r, x, z, yaw) { Object.assign(r, { x, z, yaw, v: [0, 0], steer: 0, kmh: 0 }); r.car.hidden = false; r.car.driver(false); r.car.lights(0); r.car.roll(1, 0); r.car.group.position.set(x, 0, z); r.car.group.rotation.y = yaw; r.solids = solidsOf(r); }
 /** Coche a un paso de ti y cuánto falta hasta su chapa. */
 export function rideNear(reach = 1.15) {
   const p = G.p; let best = null, d = reach;
@@ -66,7 +70,7 @@ export function stash(all) {
 export function leave() {
   const p = G.p, r = p.car, [fx, fz] = fwd(r), w = r.car.spec.width / 2 + 0.62, l = r.car.spec.length / 2 + 0.7;
   r.v = [0, 0]; r.car.lights(r.on, false); r.car.roll(1, 0); r.car.driver(false); r.solids = solidsOf(r);
-  const free = ([x, z]) => x > 0.6 && z > 0.6 && x < W - 0.6 && z < H - 0.6 && !G.by[0].some((s) => hits(s, x, z, 0.47)) && !r.solids.some((s) => hits(s, x, z, 0.46));
+  const free = ([x, z]) => x > X0 + 0.6 && z > Z0 + 0.6 && x < X1 - 0.6 && z < Z1 - 0.6 && !G.near[0].in(x - 1, z - 1, x + 1, z + 1).some((s) => hits(s, x, z, 0.47)) && !r.solids.some((s) => hits(s, x, z, 0.46));
   const spot = [[fz * w, -fx * w], [-fz * w, fx * w], [-fx * l, -fz * l], [fx * l, fz * l]].map(([x, z]) => [r.x + x, r.z + z]).find(free);
   if (!spot) { say('Aquí no cabe la puerta. Mueve un poco el coche.', 2); return; }
   G.solids.push(...r.solids); relist(); for (const s of r.solids) block(s); G.paths.clear();
@@ -96,7 +100,7 @@ export function drive(dt) {
   gas = clamp(gas, -1, 1); wheel = clamp(wheel, -1, 1);
   const hand = free && (keys.Space || (touch && mouse.down)), [fx, fz] = fwd(r); // la derecha del coche es (-fz, fx)
   let along = r.v[0] * fx + r.v[1] * fz, side = -r.v[0] * fz + r.v[1] * fx;
-  const dead = r.hp <= 0, was = along;
+  const dead = r.hp <= 0, was = along, kick = r.nitro && gas > 0 && (keys.ShiftLeft || keys.ShiftRight || (touch && Math.hypot(stick.x, stick.y) > 0.98)) && (r.tank ?? 1) > 0; r.tank = Math.max(0, Math.min(1, (r.tank ?? 1) + (kick ? -dt / 3.2 : dt / 9))); if (kick) { along += 15 * dt * Math.max(0, 1 - along / (f.top * 1.3)); puff(r.x - fx * r.car.spec.length * 0.52, 0.35, r.z - fz * r.car.spec.length * 0.52, 0.5, 0x6fb8ff, 0.5); }
   if (gas > 0) along += along < -0.3 ? 20 * dt : dead ? 0 : gas * f.push * (1 - Math.max(0, Math.min(1, along / f.top)) ** 1.6) * (hand ? 0.35 : 1) * dt;
   else if (gas < 0) along += along > 0.3 ? 21 * gas * dt : along > -8 && !dead ? gas * 7 * dt : 0;
   along -= along * (0.22 + (gas ? 0 : 0.5)) * dt; if (hand) along -= Math.sign(along) * Math.min(Math.abs(along), 7 * dt); if (!gas && Math.abs(along) < 0.25) along = 0;
@@ -106,7 +110,7 @@ export function drive(dt) {
   let spin = (along / (r.car.spec.length * 0.58)) * Math.tan(r.steer) * (hand ? 1.55 : 1); spin = clamp(spin, -2.5, 2.5) ; r.swing = (r.swing || 0) * Math.exp(-3.2 * dt); r.yaw -= (spin + r.swing) * dt;
   const [gx, gz] = fwd(r); // la velocidad conserva su rumbo: de ahí sale el derrape
   r.v = [fx * along - fz * side, fz * along + fx * side];
-  const speed = Math.hypot(...r.v), R = 5 + speed * dt, solids = G.by[0].filter((s) => s.x < r.x + R && s.x + s.w > r.x - R && s.z < r.z + R && s.z + s.d > r.z - R), steps = Math.max(1, Math.ceil((speed * dt) / 0.25));
+  const speed = Math.hypot(...r.v), R = 5 + speed * dt, solids = G.near[0].around(r, R), posts = world.posts.around(r, R), steps = Math.max(1, Math.ceil((speed * dt) / 0.25));
   for (let i = 0; i < steps; i++) {
     r.x += (r.v[0] * dt) / steps; r.z += (r.v[1] * dt) / steps;
     for (const c of spots(r)) {
@@ -117,9 +121,9 @@ export function drive(dt) {
         if (d < 1e-4) { const o = [[c.x - s.x, -1, 0], [s.x + s.w - c.x, 1, 0], [c.z - s.z, 0, -1], [s.z + s.d - c.z, 0, 1]].sort((a, b) => a[0] - b[0])[0]; crash(r, bump(r, o[1], o[2], o[0] + c.q, c), px, pz); continue; }
         nx /= d; nz /= d; crash(r, bump(r, nx, nz, c.q - d, c), px, pz);
       }
-      for (const s of world.posts) { const nx = c.x - s[0], nz = c.z - s[1], d = Math.hypot(nx, nz), q = c.q + (s[2] || 0.12); if (d < q && d > 0) crash(r, bump(r, nx / d, nz / d, q - d, c), s[0], s[1]); }
+      for (const s of posts) { const nx = c.x - s.x, nz = c.z - s.z, d = Math.hypot(nx, nz), q = c.q + s.r; if (d < q && d > 0) crash(r, bump(r, nx / d, nz / d, q - d, c), s.x, s.z); }
       for (const t of [...G.traffic, ...G.cars]) { const o = (t.o || t.obj).position; if (Math.abs(o.x - c.x) > 5 || Math.abs(o.z - c.z) > 5) continue; const a = (t.o || t.obj).rotation.y, sx = Math.sin(a), sz = Math.cos(a); for (const k of [-1.35, 0, 1.35]) { const nx = c.x - o.x - sx * k, nz = c.z - o.z - sz * k, d = Math.hypot(nx, nz); if (d < c.q + 0.95 && d > 0) { const hit = bump(r, nx / d, nz / d, c.q + 0.95 - d, c); crash(r, hit, c.x, c.z); if (hit > 2 && t.o) { t.stun = 5; t.car.lights(2, true); } } } }
-      const cx = clamp(c.x, c.q, W - c.q), cz = clamp(c.z, c.q, H - c.q); if (cx !== c.x || cz !== c.z) { if (!leaving(r)) bump(r, Math.sign(cx - c.x), Math.sign(cz - c.z), Math.hypot(cx - c.x, cz - c.z), c, true); else return; }
+      const cx = clamp(c.x, X0 + c.q, X1 - c.q), cz = clamp(c.z, Z0 + c.q, Z1 - c.q); if (cx !== c.x || cz !== c.z) { if (!leaving(r)) bump(r, Math.sign(cx - c.x), Math.sign(cz - c.z), Math.hypot(cx - c.x, cz - c.z), c, true); else return; }
     }
   }
   people(r, speed, gx, gz); world.kick(r, speed, dt);
@@ -145,7 +149,7 @@ function people(r, speed, gx, gz) {
 }
 /** Las calles siguen más allá del mapa: con el botín dentro, salir de la ciudad es escapar. */
 function leaving(r) {
-  const road = ROADS.h.some((v) => r.z > v && r.z < v + 10) || ROADS.v.some((v) => r.x > v && r.x < v + 10);
+  const road = EXITS.some((e) => Math.abs(e.x - r.x) < 20 && Math.abs(e.z - r.z) < 6);
   if (road && G.secured && jobDone()) { end(true); return true; }
   if (G.time - (G.told || -9) > 4) { G.told = G.time; say(!road ? 'Por aquí no hay salida.' : G.secured ? 'Aún falta botín del contrato. No puedes irte todavía.' : 'Salida de la ciudad. Vuelve cuando lleves botín en el maletero.', 4); }
   return false;

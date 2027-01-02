@@ -9,10 +9,17 @@ const NOISE = 'float h1(float n){return fract(sin(n*127.1)*43758.5453);}float h2
 const FOG = 'float fg=smoothstep(55.,230.,length(cameraPosition-vW));c=mix(c,uFog,fg);gl_FragColor=vec4(c,1.);\n#include <colorspace_fragment>\n';
 const common = { uT: clock, uFog: { value: fogColor } };
 
+const MM = '\n#ifdef USE_INSTANCING\nmat4 mm=modelMatrix*instanceMatrix;\n#else\nmat4 mm=modelMatrix;\n#endif\n';
 /** aRoom: ancho, alto y fondo de cada habitación en metros. aSeed: semilla y tipo (0 casa, 1 oficina, 2 club, 3 tienda). */
-const glass = new THREE.ShaderMaterial({
+export const glass = new THREE.ShaderMaterial({
   uniforms: common,
-  vertexShader: 'attribute vec3 aRoom;attribute vec2 aSeed;varying vec2 vUv;varying vec3 vV,vRoom,vW;varying vec2 vS;void main(){vUv=uv;vRoom=aRoom;vS=aSeed;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vV=position-(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+  vertexShader: `attribute vec3 aRoom;attribute vec2 aSeed;varying vec2 vUv;varying vec3 vV,vRoom,vW;varying vec2 vS;void main(){
+#ifdef USE_INSTANCING
+#define INST 1.
+#else
+#define INST 0.
+#endif
+${MM}vUv=uv;vRoom=aRoom;vS=aSeed+vec2(floor(mod(mm[3].x*3.+mm[3].z*5.,97.)),0.)*INST;vec4 w=mm*vec4(position,1.);vW=w.xyz;vV=position-(inverse(mm)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*w;}`,
   fragmentShader: `uniform float uT;uniform vec3 uFog;varying vec2 vUv;varying vec3 vV,vRoom,vW;varying vec2 vS;${NOISE}
 vec3 pal(float h){return h<.2?vec3(.78,.55,.38):h<.4?vec3(.62,.66,.74):h<.6?vec3(.80,.72,.58):h<.8?vec3(.56,.40,.48):vec3(.44,.58,.54);}
 // persona: cabeza, tronco y piernas
@@ -47,6 +54,20 @@ export function windows(w, h, { rw = 3, rh = 3.2, depth = 4, kind = 0, seed = 1 
   g.setAttribute('aSeed', new THREE.Float32BufferAttribute(Array(4).fill([seed, kind]).flat(), 2));
   return new THREE.Mesh(g, glass);
 }
+
+/** De lejos: un solo dibujo para todas las fachadas de la ciudad. aPane: ancho, alto, columnas y filas; aKind: fondo, semilla y tipo. */
+const farGlass = new THREE.ShaderMaterial({
+  uniforms: common,
+  fragmentShader: glass.fragmentShader.replace('void main(){vec2 ce', 'void main(){vec2 fw=fract(vUv);float kw=floor(vS.y+.5);vec2 mw=kw<.5?vec2(.23,.24):kw<1.5?vec2(.045,.11):vec2(.03,.04);if(fw.x<mw.x||fw.x>1.-mw.x||fw.y<mw.y||fw.y>1.-mw.y*.8){vec3 c=mix(vec3(.060,.048,.060),vec3(.12,.085,.075),fract(vS.x*.37))*(kw>.5?vec3(.55,.6,.85):vec3(1.));float fg=smoothstep(55.,230.,length(cameraPosition-vW));gl_FragColor=vec4(mix(c,uFog,fg),1.);\n#include <colorspace_fragment>\nreturn;}vec2 ce'),
+  vertexShader: 'attribute vec4 aPane;attribute vec3 aKind;varying vec2 vUv;varying vec3 vV,vRoom,vW;varying vec2 vS;void main(){mat4 mm=modelMatrix*instanceMatrix;vec3 l=vec3(position.xy*aPane.xy,0.);vUv=uv*aPane.zw;vRoom=vec3(aPane.xy/aPane.zw,aKind.x);vS=aKind.yz;vec4 w=mm*vec4(l,1.);vW=w.xyz;vV=l-(inverse(mm)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+});
+/** list: { m: matriz, w, h, rw, rh, kind, seed }. */
+export function farWindows(list) {
+  const g = new THREE.PlaneGeometry(1, 1), mesh = new THREE.InstancedMesh(g, farGlass, list.length), a = new Float32Array(list.length * 4), b = new Float32Array(list.length * 3);
+  list.forEach((q, i) => { mesh.setMatrixAt(i, q.m); a.set([q.w, q.h, Math.max(1, Math.round(q.w / q.rw)), Math.max(1, Math.round(q.h / q.rh))], i * 4); b.set([4, q.seed, q.kind], i * 3); });
+  g.setAttribute('aPane', new THREE.InstancedBufferAttribute(a, 4)); g.setAttribute('aKind', new THREE.InstancedBufferAttribute(b, 3)); mesh.frustumCulled = false; return mesh;
+}
+export const shared = common;
 
 /** Paneles LED: 0 ecualizador, 1 ondas del After, 2 bombillas de marquesina, 3 texto corrido de barras. */
 const led = new THREE.ShaderMaterial({

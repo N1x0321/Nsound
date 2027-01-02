@@ -1,26 +1,27 @@
 // Fachadas inventadas: cada local y cada bloque de viviendas tiene su propia arquitectura, con volumen y ventanas vivas.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BUILDINGS, BLOCKS, at } from '../datos/edificios.js';
+import { at, BLOCKS, CLASSIC, FACING } from '../datos/edificios.js';
 import { images } from './imagenes.js';
 import { flat, noiseSeed, sign, tex, TILE } from './texturas.js';
 import { ledPanel, windows } from './ventanas.js';
 import { model } from './modelos.js';
+import { NUEVAS, useSign } from './ciudad/locales-nuevos.js';
 
-const KIND = { casa: 0, oficina: 1, club: 2, tienda: 3 };
+export const KIND = { casa: 0, oficina: 1, club: 2, tienda: 3 };
 /** Herramientas en coordenadas de la fachada: x a la derecha, y arriba, z hacia la calle. */
-function tools(k, g, b) {
+export function tools(k, g, b) {
   const { put, mtx, plain, glow, lam, light, halo, spin } = k;
   const box = (w, h, d, mat, x, y, z, ry = 0, tile = 0) => k.box(w, h, d, mat, mtx(x, y, z, ry), tile);
   const cyl = (r1, r2, h, mat, x, y, z, seg = 20) => k.cyl(r1, r2, h, mat, mtx(x, y, z), seg);
   const add = (m, x, y, z, ry = 0) => { m.position.set(x, y, z); m.rotation.y = ry; g.add(m); return m; };
-  const lit = (x, y, z, color, power) => { const p = at(b, x, -z); light(p.x, y, p.z, color, power); };
+  const lit = b.ghost ? () => {} : (x, y, z, color, power) => { const p = at(b, x, -z); light(p.x, y, p.z, color, power); };
   const rooms = (w, h, x, y, z, o) => add(windows(w, h, { seed: noiseSeed() * 99, ...o }), x, y + h / 2, z);
   const poster = (map, w, h, x, y, z, ry = 0) => add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat({ map, side: THREE.DoubleSide })), x, y, z, ry);
-  return { put, mtx, plain, glow, lam, halo: (x, y, z, c, s, o) => halo(x, y, z, c, s, g, o), spin, box, cyl, add, lit, rooms, poster, neon: glow(b.neon, 1.7), ball: (r, mat, x, y, z) => put(new THREE.SphereGeometry(r, 16, 12), mat, mtx(x, y, z)) };
+  return { put, mtx, plain, glow, lam, halo: b.ghost ? () => {} : (x, y, z, c, s, o) => halo(x, y, z, c, s, g, o), spin, box, cyl, add, lit, rooms, poster, neon: glow(b.neon, 1.7), ball: (r, mat, x, y, z) => put(new THREE.SphereGeometry(r, 16, 12), mat, mtx(x, y, z)) };
 }
 /** Azotea: cubierta, pretil, depósitos, aires y antena. */
-function roof(t, w, d, H, mat) {
+export function roof(t, w, d, H, mat) {
   t.box(w, 0.3, d, t.plain(0x1a1924, 0.9), 0, H, -d / 2); t.box(w, 0.7, 0.25, mat, 0, H + 0.4, -0.12); t.box(w, 0.7, 0.25, mat, 0, H + 0.4, -d + 0.12);
   for (const s of [-1, 1]) t.box(0.25, 0.7, d, mat, s * (w / 2 - 0.12), H + 0.4, -d / 2);
   const x = (noiseSeed() - 0.5) * w * 0.5, steel = t.plain(0x8b93a6, 0.5, 0.5);
@@ -28,10 +29,12 @@ function roof(t, w, d, H, mat) {
   for (let i = 0; i < 3; i++) t.box(1.3, 0.9, 1, t.plain(0xa5a9b5, 0.7), -w * 0.3 + i * w * 0.3, H + 0.6, -d * 0.3);
   t.cyl(0.05, 0.08, 5, t.plain(0x22222c), -x, H + 2.6, -d * 0.45, 8); t.halo(-x, H + 5.2, -d * 0.45, 0xff2b3a, 2.4, 0.8);
 }
-const shell = (t, w, d, H, mat, tile, y0 = 3.95) => { for (const s of [-1, 1]) t.box(0.3, H - y0, d, mat, s * (w / 2 - 0.15), (H + y0) / 2, -d / 2, 0, tile); t.box(w, H, 0.3, mat, 0, H / 2, -d - 0.1, 0, tile); };
+export const shell = (t, w, d, H, mat, tile, y0 = 3.95) => { for (const s of [-1, 1]) t.box(0.3, H - y0, d, mat, s * (w / 2 - 0.15), (H + y0) / 2, -d / 2, 0, tile); t.box(w, H, 0.3, mat, 0, H / 2, -d - 0.1, 0, tile); };
 /** Aparato de aire, con su goteo de óxido. */
-const aircon = (t, x, y, z) => { t.box(0.9, 0.62, 0.4, t.plain(0xc2c6d0, 0.7), x, y, z + 0.2); t.put(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18).rotateX(Math.PI / 2), t.plain(0x3a3d48, 0.6), t.mtx(x - 0.15, y, z + 0.41)); };
-function plantbox(t, x, y, z, w) { t.box(w, 0.22, 0.28, t.plain(0x8a4a2c, 0.9), x, y, z); for (let i = 0; i < w * 4; i++) { const c = [0x2f8a4a, 0x3fa85c, 0x247040, 0xff5a7a, 0xffc83d][Math.floor(noiseSeed() * (i % 3 ? 3 : 5))]; t.put(new THREE.IcosahedronGeometry(0.13 + noiseSeed() * 0.1, 0), t.plain(c, 0.95), t.mtx(x - w / 2 + (i + 0.5) / 4, y + 0.2 + noiseSeed() * 0.14, z + (noiseSeed() - 0.5) * 0.16)); } }
+export const aircon = (t, x, y, z) => { t.box(0.9, 0.62, 0.4, t.plain(0xc2c6d0, 0.7), x, y, z + 0.2); t.put(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18).rotateX(Math.PI / 2), t.plain(0x3a3d48, 0.6), t.mtx(x - 0.15, y, z + 0.41)); };
+export function plantbox(t, x, y, z, w) { t.box(w, 0.22, 0.28, t.plain(0x8a4a2c, 0.9), x, y, z); for (let i = 0; i < w * 4; i++) { const c = [0x2f8a4a, 0x3fa85c, 0x247040, 0xff5a7a, 0xffc83d][Math.floor(noiseSeed() * (i % 3 ? 3 : 5))]; t.put(new THREE.IcosahedronGeometry(0.13 + noiseSeed() * 0.1, 0), t.plain(c, 0.95), t.mtx(x - w / 2 + (i + 0.5) / 4, y + 0.2 + noiseSeed() * 0.14, z + (noiseSeed() - 0.5) * 0.16)); } }
+
+useSign(sign);
 
 // ---------- locales ----------
 const STYLE = {
@@ -107,7 +110,7 @@ const STYLE = {
     t.put(new RoundedBoxGeometry(9, 3.4, 0.6, 2, 0.1), metal, t.mtx(0, H + 2, 0)); t.poster(sign(['77'], 0xb86bff), 8.4, 1.6 * 2, 0, H + 2, 0.34); t.halo(0, H + 2, 1, 0xb86bff, 16, 0.3); t.lit(0, 8, 4, 0xc79bff, 26); return H;
   },
 };
-function balconies(t, w, y0, H, wood, rh) {
+export function balconies(t, w, y0, H, wood, rh) {
   const n = Math.max(2, Math.round(w / 3.6)), rows = Math.max(1, Math.floor((H - y0 + 0.4) / rh)), timber = t.plain(wood, 0.7);
   for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) {
     const x = -w / 2 + ((i + 0.5) * w) / n, y = y0 + j * rh; t.rooms(1.5, 2.3, x, y + 0.1, 0.01, { kind: KIND.casa, rw: 1.5, rh: 2.3 });
@@ -115,7 +118,7 @@ function balconies(t, w, y0, H, wood, rh) {
     t.box(2.5, 0.12, 0.95, timber, x, y, 0.45); t.box(2.5, 0.08, 0.08, timber, x, y + 0.95, 0.88); for (let q = -6; q <= 6; q++) t.box(0.05, 0.9, 0.05, timber, x + q * 0.2, y + 0.5, 0.88); if ((i + j) % 2 === 0) plantbox(t, x, y + 0.98, 1, 2.1);
   }
 }
-const tiles = (t, w, H) => { for (let i = 0; i < w * 2.2; i++) t.put(new THREE.CylinderGeometry(0.2, 0.2, 2.1, 7, 1, true).rotateX(1.12), t.plain(i % 3 ? 0xa84a2c : 0x8c3a22, 0.95), t.mtx(-w / 2 + (i + 0.5) / 2.2, H + 0.35, 0.35)); };
+export const tiles = (t, w, H) => { for (let i = 0; i < w * 2.2; i++) t.put(new THREE.CylinderGeometry(0.2, 0.2, 2.1, 7, 1, true).rotateX(1.12), t.plain(i % 3 ? 0xa84a2c : 0x8c3a22, 0.95), t.mtx(-w / 2 + (i + 0.5) / 2.2, H + 0.35, 0.35)); };
 
 // ---------- viviendas ----------
 const HOUSE = {
@@ -124,35 +127,32 @@ const HOUSE = {
   cristal(t, w, H, n) { const rh = (H - 4.4) / n, m = t.plain(0x23243a, 0.35, 0.7); t.rooms(w - 0.3, H - 4.4, 0, 4.4, 0.02, { rw: 2.6, rh, kind: 1 }); for (let j = 0; j <= n; j++) t.box(w + 0.1, 0.26, 0.4, m, 0, 4.5 + j * rh, 0.1); const cols = Math.round(w / 1.3); for (let i = 0; i <= cols; i++) t.box(0.07, H - 4.4, 0.3, m, -w / 2 + (i * w) / cols, (H + 4.4) / 2, 0.12); for (const s of [-1, 1]) t.box(0.08, H - 1, 0.08, t.neon, s * (w / 2 - 0.06), H / 2, 0.34); },
   colonial(t, w, H) { t.box(w, H - 4, 0.3, t.plain([0xb0a288, 0xa8664c, 0x66897c, 0xb08c42][Math.floor(noiseSeed() * 4)], 0.92), 0, (H + 4) / 2, -0.2); balconies(t, w, 4.9, H, [0x7a3b22, 0x1f5a6a, 0x2f6b45][Math.floor(noiseSeed() * 3)], 3.3); tiles(t, w, H); },
 };
-function block(k, b) {
-  k.zone((g) => {
-    g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI;
+function block(k, b) { k.zone((g) => { g.position.set(b.cx, 0, b.cz); g.rotation.y = FACING[b.f]; houseModel(k, g, b); }); }
+/** Un bloque de viviendas con su negocio, en coordenadas de su fachada. */
+export function houseModel(k, g, b) {
     const t = tools(k, g, b), w = b.hw * 2, rh = b.style === 'colonial' ? 3.3 : 3.2, H = 4.4 + b.floors * rh + 0.3, wall = t.lam('ventanas');
     HOUSE[b.style](t, w, H, b.floors); shell(t, w, b.d, H, wall, TILE.ventanas, 0); roof(t, w, b.d, H, t.plain(0x3a3845, 0.9));
     // negocio de abajo: escaparate, puerta, toldo y letrero
     t.rooms(w - 3.4, 2.7, -1, 0.5, 0.02, { kind: KIND.tienda, rw: 3.6, rh: 2.7, depth: 5 }); t.box(w, 0.5, 0.5, t.plain(0x2a2833, 0.8), 0, 0.25, 0.05); t.box(w, 1, 0.5, t.plain(0x1c1b26, 0.7), 0, 3.7, 0.05); for (const s of [-1, 1]) t.box(0.5, 4.2, 0.6, t.plain(0x2a2833, 0.8), s * (w / 2 - 0.25), 2.1, 0.05);
     t.box(1.5, 2.9, 0.12, t.plain(0x3a2418, 0.6), w / 2 - 1.5, 1.6, 0.1); t.box(0.9, 1.3, 0.14, t.glow(0xffd9a0, 0.8), w / 2 - 1.5, 2, 0.12); t.box(0.06, 0.4, 0.1, t.plain(0xd9a84a, 0.3, 0.9), w / 2 - 2, 1.4, 0.22);
-    t.poster(sign([b.sign], b.neon), Math.min(w - 2, 8.6), 1.36, -0.4, 4, 0.36);
+    if (!b.ghost) t.poster(sign([b.sign], b.neon), Math.min(w - 2, 8.6), 1.36, -0.4, 4, 0.36);
     for (let i = 0; i < (w - 3) * 2; i++) { const a = new THREE.BoxGeometry(0.5, 0.05, 1.5).rotateX(0.38); t.put(a, t.plain(i % 2 ? 0xf0ece0 : b.neon, 0.9), t.mtx(-w / 2 + 0.85 + i * 0.5, 3.1, 0.95)); }
     for (let i = 0; i < 3; i++) aircon(t, (noiseSeed() - 0.5) * (w - 2), 6 + i * rh, b.style === 'brutal' ? 0.8 : 0.3);
     t.lit(0, 3, 2.4, b.neon, 15); t.lit(-2, 2.4, 2, 0xffdcae, 14);
-  });
 }
 
 /** Fachadas de todos los locales inventados y de los bloques de viviendas. */
-export function buildFacades(k) {
-  for (const b of BUILDINGS) {
-    const make = STYLE[b.style];
-    if (!make) continue;
+export function buildFacades(k) { for (const b of CLASSIC) facade(k, b); for (const b of BLOCKS) block(k, b); }
+export function facade(k, b, parent) {
+    const make = STYLE[b.style] || NUEVAS[b.style];
+    if (!make) return;
     k.zone((g) => {
       g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI;
       const t = tools(k, g, b), w = b.hw * 2, side = b.style === 'colonial' ? t.plain(0x6f766c, 0.95) : t.lam('ventanas'), H = make(t, b);
       shell(t, w, b.d, H, side, TILE.ventanas); roof(t, w, b.d, H, t.plain(0x2c2a38, 0.9));
       const out = ['banco', 'casino', 'contenedores'].includes(b.style) ? 1 : 0; // el letrero sale por delante de columnas y contenedores
       const frame = t.plain(b.style === 'colonial' ? 0x3a4a40 : 0x17161f, 0.6, 0.2); for (const s of [-1, 1]) { t.box(b.hw - b.open, 4.4, 0.5, frame, s * ((b.hw + b.open) / 2), 2.2, 0.06); t.box(0.1, 3.9, 0.1, t.neon, s * (b.open + 0.1), 1.95, 0.34); }
-      t.box(w, 0.6, 0.9, frame, 0, 4.2, 0.2); t.box(b.open * 2, 0.08, 0.16, t.glow(0xffffff, 1.5), 0, 3.88, 0.5); t.box(13.6, 2.5, 0.25, t.plain(0x0c0c14, 0.5), 0, 5.55, 0.62 + out); t.poster(sign(b.sign, b.neon), 13.2, 2.24, 0, 5.55, 0.78 + out); t.halo(0, 5.4, 1.6, b.neon, 15, 0.14);
+      t.box(w, 0.6, 0.9, frame, 0, 4.2, 0.2); t.box(b.open * 2, 0.08, 0.16, t.glow(0xffffff, 1.5), 0, 3.88, 0.5); if (b.style !== 'hotel') { t.box(13.6, 2.5, 0.25, t.plain(0x0c0c14, 0.5), 0, 5.55, 0.62 + out); t.poster(sign(b.sign, b.neon), 13.2, 2.24, 0, 5.55, 0.78 + out); } t.halo(0, 5.4, 1.6, b.neon, 15, 0.14);
       for (const x of [-5, 5]) t.lit(x, 3.4, 2.4, new THREE.Color(0xffffff).lerp(new THREE.Color(b.neon), 0.6), 19);
-    });
-  }
-  for (const b of BLOCKS) block(k, b);
+    }, parent);
 }

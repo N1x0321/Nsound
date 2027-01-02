@@ -1,12 +1,13 @@
 // Guardias, civiles y cámaras: lo que ven, lo que oyen y lo que hacen.
 import { RESTRICTED, WALKS } from '../datos/gente.js';
+import { WALKS_NEW } from '../datos/distritos.js';
 import { DEVICES } from '../datos/seguridad.js';
-import { inside, move, next, rayDist } from './reglas.js';
+import { inside, move, next } from './reglas.js';
 import { intensity, sfx } from './sonido.js';
 import { clamp, dist, rnd } from './util.js';
 import { G } from './estado.js';
 import { billboard, shadow, upright } from './figuras.js';
-import { floorY, lvOf, near, pathField, sameLv, see } from './mapa.js';
+import { floorY, lvOf, near, pathField, sameLv, see, coverDist } from './mapa.js';
 import { hurt, tracer } from './tiros.js';
 
 export function addNpc(kind, x, z, extra = {}) {
@@ -61,6 +62,7 @@ function pathTo(n, goal, speed, dt) {
   return false;
 }
 const acting = () => G.time - G.acted < 0.8; // robando o forzando ahora mismo
+const TRACKS = [...WALKS, ...WALKS_NEW];
 const suspicious = () => G.p.mask || G.p.duffel || acting() || G.drill || (!G.p.uniform && RESTRICTED.some((r) => lvOf(r) === G.p.lv && inside(r, G.p.x, G.p.z)));
 /** Hasta dónde te reconocen: agachado, a oscuras o de uniforme cuesta más. */
 function sightOf(n) {
@@ -82,14 +84,15 @@ function updateCiv(n, d, dt) {
     if (sameLv(n, p) && (p.mask || p.duffel) && d < 11 * (p.low ? 0.6 : 1) * (dark(n.b) ? 0.4 : 1) && see(n, p)) { panic(n); return; }
     if (G.npcs.some((o) => !alive(o) && sameLv(n, o) && dist(n, o) < 7 && see(n, o))) { panic(n); return; }
     if (n.dance) { n.walk += dt * 6; n.t -= dt; if (n.t < 0) { n.t = rnd(0.6, 2); n.dx = rnd(-1, 1); n.dz = rnd(-1, 1); } return; }
-    if (n.track !== undefined) { const t = WALKS[n.track], q = t[n.leg % t.length]; if (walkTo(n, { x: q[0], z: q[1] }, n.pace, dt, true)) n.leg++; return; }
+    if (n.track !== undefined) { const t = TRACKS[n.track], q = t[n.leg % t.length]; if (walkTo(n, { x: q[0], z: q[1] }, n.pace, dt, true)) n.leg++; return; }
     n.t -= dt;
     if (n.t < 0) { n.t = rnd(3, 7); n.goal = { x: n.home.x + rnd(-2.5, 2.5), z: n.home.z + rnd(-2.5, 2.5) }; n.give = 3; }
     if (n.goal && (walkTo(n, n.goal, 1.2, dt) || (n.give -= dt) < 0)) n.goal = null;
   } else if (n.state === 'panic') {
     n.t -= dt;
     walkTo(n, { x: n.x + (n.x - p.x), z: n.z + (n.z - p.z) }, 2.8, dt);
-    if (n.t < 0) { alarm('Un civil llamó a la policía'); n.state = 'down'; n.t = 999; }
+    // en la calle solo uno de cada tres se atreve a llamar, y quien ya está lejos prefiere olvidarlo
+    if (n.t < 0) { n.nerve ??= Math.random(); if (n.b || (n.nerve < 0.34 && d < 55)) alarm('Un civil llamó a la policía'); n.state = 'down'; n.t = n.b ? 999 : 20; n.nerve = undefined; }
   } else if (n.state === 'down' && (n.t -= dt) < 0) n.state = 'idle';
 }
 export function updateNpc(n, dt) {
@@ -103,7 +106,7 @@ export function updateNpc(n, dt) {
   if (n.state !== 'combat') {
     const reach = sightOf(n), ahead = d > 0.01 ? ((p.x - n.x) * n.dx + (p.z - n.z) * n.dz) / d : 1;
     const spotted = seesP && suspicious() && d < reach && (ahead > 0.45 || d < 1.6 * (p.low ? 0.5 : 1));
-    n.detect = clamp(n.detect + (spotted ? dt * (p.mask ? 1.3 : 0.55) * (1.4 - d / (reach + 1)) : -dt * 0.5), 0, 1);
+    n.detect = clamp(n.detect + (spotted ? dt * (p.mask ? 1.3 : 0.55) * (p.fresh > 0 ? 0.5 : 1) * (1.4 - d / (reach + 1)) : -dt * 0.5), 0, 1);
     if (n.detect >= 1) { n.state = 'combat'; n.t = 3.5; say('¡Un guardia te vio! Derríbalo antes de que avise.', 3); }
     else if (spotted) { n.dx = (p.x - n.x) / d; n.dz = (p.z - n.z) / d; }
     else if (n.state === 'look') { n.t -= dt; pathTo(n, n.goal, 2.2, dt); if (n.t < 0) n.state = 'idle'; }
@@ -114,7 +117,7 @@ export function updateNpc(n, dt) {
   }
   if (G.phase === 'sigilo') { n.t -= dt; if (n.t <= 0) alarm('Un guardia dio el aviso'); }
   // busca un tiro limpio: si algo tapa, sigue avanzando
-  const cover = G.cover[n.lv], covered = d > 0.1 && rayDist(cover, n.x, n.z, (p.x - n.x) / d, (p.z - n.z) / d, d) < d - 0.1, range = n.kind === 'swat' ? 6 : 10;
+  const covered = d > 0.1 && coverDist(n.lv, n.x, n.z, (p.x - n.x) / d, (p.z - n.z) / d, d) < d - 0.1, range = n.kind === 'swat' ? 6 : 10;
   if (seesP && !covered && d < range) { n.dx = (p.x - n.x) / d; n.dz = (p.z - n.z) / d; } else { const step = next(G.field, n.x, n.z); if (step) squeeze(n, step, n.kind === 'swat' ? 2.7 : 3.5, dt); }
   n.cool -= dt;
   if (seesP && d < 18 && n.cool <= 0) {

@@ -1,6 +1,6 @@
 // Los planos: en qué habitaciones se divide cada planta y por dónde se pasa de una a otra.
 // Medidas en metros mirando a la fachada: x a la derecha y d hacia dentro. Cada tabique nuevo lleva su puerta.
-import { BUILDINGS, byId, partOf } from './edificios.js';
+import { BUILDINGS, byId, partOf, VILLAS } from './edificios.js';
 
 const R = (type, x0, x1, d0, d1, name) => ({ type, x0, x1, d0, d1, name });
 const GAP = 0.15, DW = 0.62; // grueso de los tabiques y medio hueco de una puerta
@@ -31,7 +31,28 @@ function ground(b, front, back, cut, at, look = 'servicio') {
   return { rooms, walls, doors };
 }
 const B = byId;
+// mansiones: cada modelo reparte las plantas a su manera
+const DOWN = [['salon', 'cocina', 'despacho'], ['loft', 'cocinagrande', 'vinos'], ['musica', 'cocina', 'biblioteca'], ['salon', 'cocinagrande', 'galeria'], ['fiesta', 'cocina', 'bar'], ['loft', 'comedor', 'cocina']];
+const MIDDLE = [[['arcade', 'biblioteca'], ['dormitorio', 'bano', 'dormitorio']], [['cine', 'bar'], ['dormitorio', 'bano', 'infantil']], [['salon', 'estudiocasa'], ['suite', 'bano', 'vestidor']], [['gimnasio', 'spa'], ['dormitorio', 'bano', 'dormitorio']], [['gaming', 'reservado'], ['dormitorio', 'bano', 'suite']], [['biblioteca', 'infantil'], ['dormitorio', 'bano', 'dormitorio']]];
+const TOP = [[['salon', 'bar'], ['suite', 'bano', 'vestidor']], [['spa', 'despacho'], ['suite', 'bano', 'vestidor']], [['galeria', 'vinos'], ['dormitorio', 'bano', 'suite']], [['loft', 'estudiocasa'], ['suite', 'bano', 'vestidor']], [['club', 'bar'], ['suite', 'spa', 'vestidor']], [['musica', 'bar'], ['suite', 'bano', 'vestidor']]];
+const CUTS = [[-3.6, 2.6], [-3, 3.2], [-4.2, 1.8]];
+const villas = Object.fromEntries(VILLAS.map((b, i) => { const m = b.look.model, n = Math.floor(i / 6), [front, ...back] = DOWN[m], opt = (q) => ({ split: [4, 3.4, 4.6][(i + q) % 3], cuts: CUTS[(i + q) % 3] }); return [b.id, [ground(b, front, back, [-1, 1.6, -2.4][i % 3], 8.4, 'noble'), ...b.levels.slice(1).map((_, q) => { const [a, c] = (q ? TOP : MIDDLE)[(m + n + q) % 6]; return wing(b, q + 1, a, c, opt(q)); })]]; }));
+const rooms4 = (b, lv, side, back, look) => upper(b, lv, ['rellano', side], back, { look, cuts: [-3.1, 3] });
 export const PLANS = {
+  ...villas,
+  hotel: [ground(B.hotel, 'lobby', ['comedor', 'maletas'], 2, 11.4, 'noble'), rooms4(B.hotel, 1, 'habitacion', ['habitacion', 'habitacion', 'habitacion'], 'noble'), rooms4(B.hotel, 2, 'spa', ['suite', 'bano', 'suite'], 'noble')],
+  hostal: [ground(B.hostal, 'lobby', ['cafeteria', 'maletas'], 2, 11.4), rooms4(B.hostal, 1, 'habitacion', ['habitacion', 'habitacion', 'habitacion'])],
+  super: [ground(B.super, 'super', ['deposito', 'oficina'], 2.6, 14.4)],
+  clinica: [ground(B.clinica, 'urgencias', ['quirofano', 'archivo'], 2.6, 10.6), upper(B.clinica, 1, ['esperaclinica', 'consulta'], ['consulta', 'bano', 'consulta'], { look: 'cristal' })],
+  gimnasio: [ground(B.gimnasio, 'gimnasiogrande', ['vestuario', 'spa'], 2.6, 14.4)],
+  barberia: [ground(B.barberia, 'barberia', ['descanso', 'bano'], 2.6, 10.6)],
+  recreativos: [ground(B.recreativos, 'recreativos', ['deposito', 'oficina'], 2.6, 15)],
+  restaurante: [ground(B.restaurante, 'comedorgrande', ['cocinagrande', 'vinos'], 3, 13.4)],
+  comisaria: [ground(B.comisaria, 'atencion', ['celdas', 'armeria'], 2.6, 10.6), upper(B.comisaria, 1, ['oficina', 'reuniones'], ['archivo', 'bano', 'direccion'], { look: 'cristal' })],
+  boutique: [ground(B.boutique, 'boutique', ['deposito', 'vestidor'], 2.6, 10.6, 'noble')],
+  museo: [ground(B.museo, 'museo', ['archivo', 'seguridad'], 2.6, 14.4, 'noble'), upper(B.museo, 1, ['galeria', 'vitrinas'], ['galeria', 'bano', 'direccion'], { look: 'noble' })],
+  concesionario: [ground(B.concesionario, 'exposicion', ['oficina', 'descanso'], 2.6, 14.4)],
+  taller: [ground(B.taller, 'tallergrande', ['deposito', 'oficina'], 2.6, 14.4)],
   hq: [{ rooms: [R('garaje', -9.2, 9.2, 0.75, 15.2)], walls: [], doors: [] }, upper(B.hq, 1, ['gaming', 'cocina'], ['dormitorio', 'bano', 'gimnasio'], { look: 'negra' }), upper(B.hq, 2, ['planes', 'armeria'], ['vestidor', 'servidores', 'estudio'], { look: 'negra' })],
   medallo: [ground(B.medallo, 'exposicion', ['taller', 'vestuario'], 2.9, 10.4), upper(B.medallo, 1, ['simuladores', 'trofeos'], ['taller', 'bano', 'oficina']), upper(B.medallo, 2, ['club', 'reservado'], ['direccion', 'bano', 'bar'])],
   banco: [ground(B.banco, 'vestibulo', ['boveda']), upper(B.banco, 1, ['oficina', 'reuniones'], ['archivo', 'bano', 'cafeteria'], { look: 'cristal' }), upper(B.banco, 2, ['espera', 'reuniones'], ['direccion', 'bano', 'seguridad'], { look: 'noble' })],
@@ -46,7 +67,7 @@ export const PLANS = {
   mansion: [ground(B.mansion, 'salon', ['cocina', 'despacho'], -1, 8.4, 'noble'), wing(B.mansion, 1, ['arcade', 'biblioteca'], ['dormitorio', 'bano', 'dormitorio']), wing(B.mansion, 2, ['salon', 'bar'], ['suite', 'bano', 'vestidor'])],
 };
 /** Entradas de la calle: todas con puerta. La bodega lleva portón y la mansión, dos hojas nobles. */
-export const ENTRANCES = BUILDINGS.map((b) => (b.id === 'mansion' ? { b: b.id, x: 1.8, hw: 1.5, look: 'noble' } : b.id === 'bodega' ? { b: b.id, x: 0, hw: 1.5, look: 'porton' } : { b: b.id, x: 0, hw: 1.15, look: 'vidrio' }));
+export const ENTRANCES = BUILDINGS.map((b) => (b.villa ? { b: b.id, x: 1.8, hw: 1.5, look: 'noble' } : b.id === 'bodega' ? { b: b.id, x: 0, hw: 1.5, look: 'porton' } : { b: b.id, x: 0, hw: 1.15, look: 'vidrio' }));
 /** Todas las puertas interiores: [local, planta, puerta]. */
 export const DOORS = Object.entries(PLANS).flatMap(([b, floors]) => floors.flatMap((f, lv) => f.doors.map((d) => ({ b, lv, ...d }))));
 export const roomAt = (b, lv, x, d) => PLANS[b]?.[lv]?.rooms.find((r) => x >= r.x0 && x <= r.x1 && d >= r.d0 && d <= r.d1);

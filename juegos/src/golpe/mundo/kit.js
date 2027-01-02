@@ -42,7 +42,7 @@ function pieceGeo(name) {
 const piece = (name, hue) => new THREE.Mesh(pieceGeo(name), pieceMat(name, hue));
 
 /** Una lámpara a medio metro no debe quemar lo blanco: la luz directa se comprime. */
-function soft(m) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse=reflectedLight.directDiffuse/(1.+reflectedLight.directDiffuse*2.4);reflectedLight.indirectDiffuse*=.92;reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.6));'); }; m.customProgramCacheKey = () => 'suave'; return m; }
+function soft(m) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse=reflectedLight.directDiffuse/(1.+reflectedLight.directDiffuse*2.4);reflectedLight.indirectDiffuse*=.92;reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.45));{vec3 tot=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;float m=max(tot.r,max(tot.g,tot.b));if(m>.5){float q=(.5+(m-.5)/(1.+(m-.5)*5.))/m;reflectedLight.directDiffuse*=q;reflectedLight.indirectDiffuse*=q;}}'); }; m.customProgramCacheKey = () => 'suave'; return m; }
 
 export function createKit(scene, low) {
   const spin = []; // animaciones sueltas: se llaman en cada fotograma

@@ -1,14 +1,15 @@
 // Rutas de guardias, cámaras, civiles, zonas prohibidas y entradas de la policía.
-import { at, rectOf, BUILDINGS, byId, partOf } from './edificios.js';
+import { at, rectOf, BUILDINGS, byId, partOf, CLASSIC } from './edificios.js';
+import { GARDENS } from './villas.js';
 
 const B = (id) => byId[id];
 const P = (id, x, d) => at(B(id), x, d);
 const zone = (id, x0, x1, d0, d1) => rectOf(B(id), x0, x1, d0, d1);
-const UPPER = BUILDINGS.flatMap((b) => b.levels.map((_, lv) => [b.id, lv]).slice(1));
+const UPPER = CLASSIC.flatMap((b) => b.levels.map((_, lv) => [b.id, lv]).slice(1));
 /** Plantas altas donde cualquiera puede estar (menos su trastienda). */
 const PUBLIC = ['medallo2', 'after1', 'casino1', 'fusion2'];
 export const RESTRICTED = [
-  ...BUILDINGS.filter((b) => b.door).map((b) => zone(b.id, -b.in, b.in, b.part, b.d)),
+  ...BUILDINGS.filter((b) => b.door && !(b.far && b.villa)).map((b) => zone(b.id, -b.in, b.in, b.part, b.d)),
   zone('bodega', -19, 19, 0, 27), { x: 69, z: 1, w: 56, d: 35.7 },
   ...UPPER.filter(([id, lv]) => !PUBLIC.includes(id + lv)).map(([id, lv]) => ({ ...zone(id, -B(id).in, B(id).in, 0, B(id).d), lv })),
   ...PUBLIC.map((k) => { const id = k.slice(0, -1), lv = +k.at(-1), b = B(id); return { ...zone(id, -b.in, b.in, partOf(b, lv).part, b.d), lv }; }),
@@ -24,6 +25,8 @@ export const GUARDS = [
   const b = B(id), { part } = partOf(b, lv), w = b.in - 3, pts = [[-w, part - 1], [0, part - 1], [0, part + 1.2], [w, part + 1.2], [-w, part + 1.2], [0, part + 1.2], [0, part - 1]];
   return [{ pts: route(id, ...pts), lv }, ...(lv === b.levels.length - 1 ? [{ pts: route(id, [w, part - 1], [-1.6, part - 1]), lv }] : [])];
 }))
+/** Las casas nuevas son privadas: jardín y todas sus plantas. */
+RESTRICTED.push(...GARDENS.map((g) => g.area), ...GARDENS.flatMap(({ b }) => b.levels.slice(1).map((_, i) => ({ ...zone(b.id, -b.in, b.in, 0, b.d), lv: i + 1 }))));
 export const CAMERAS = [
   ['medallo', -8.6, 9, 0.9], ['banco', 8.6, 1, 2.2], ['sneaker', -8.6, 9, 0.9], ['fusion', 8.6, 9, 2.2], ['casino', 8.6, 12.4, 2.2], ['joyeria', 8.6, 9, 2.2], ['bodega', -18, 1, 0.9], ['bodega', 18, 26, 3.9], ['torre', 8.6, 9, 2.2], ['mansion', 10.4, 7.8, 2.2],
 ].map(([id, x, d, a]) => { const b = B(id), p = at(b, x, d), q = at(b, x + Math.cos(a), d + Math.sin(a)); return { ...p, b: id, a: Math.atan2(q.z - p.z, q.x - p.x) }; }).concat([{ x: 86.2, z: 35.9, a: -1.9 }, { x: 107.4, z: 35.9, a: -1.2 }]).concat(UPPER.map(([id, lv]) => { const b = B(id), { part } = partOf(b, lv), p = P(id, b.in - 0.5, part + 0.8), q = P(id, b.in - 1.5, part + 1.6); return { ...p, a: Math.atan2(q.z - p.z, q.x - p.x), lv, b: id }; }));

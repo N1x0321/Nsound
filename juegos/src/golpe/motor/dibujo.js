@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { TALL } from '../datos/ciudad.js';
 import { dog } from '../personajes/index.js';
-import { rayDist } from './reglas.js';
 import { clamp, dist } from './util.js';
 import { G, yaw, mouse, pitch, zoom, stage } from './estado.js';
 import { save } from './guardado.js';
@@ -11,7 +10,7 @@ import { setMap, viewOf, pose } from './figuras.js';
 import { alive, enemy } from './gente.js';
 import { tracers, gunOf } from './tiros.js';
 import { isLocked, lightsOut } from './entorno.js';
-import { sameLv } from './mapa.js';
+import { sameLv, wallDist } from './mapa.js';
 
 let camDist = 4.4;
 const tint = new THREE.Color(), warm = new THREE.Color(0xe2dcea), night = new THREE.Color(0xc9c5ea);
@@ -22,7 +21,7 @@ const lens = (k) => { const base = camera.aspect < 1 ? 76 : 62, want = base + k;
 /** Cámara de persecución: sigue al coche, se abre con la velocidad y tiembla en los golpes. */
 function chase(p, dt) {
   const r = p.car, fx = -Math.sin(yaw), fz = -Math.cos(yaw), cp = Math.cos(pitch), v = Math.hypot(...r.v), want = ((camera.aspect < 1 ? 8.6 : 7) + v * 0.05) * zoom;
-  const room = rayDist(G.tall[0], p.x, p.z, -fx, -fz, want * cp + 0.4) - 0.4, d = clamp(room / cp, 2.6, want); camDist += (d - camDist) * Math.min(1, dt * (d < camDist ? 14 : 4));
+  const room = wallDist(0, p.x, p.z, -fx, -fz, want * cp + 0.4) - 0.4, d = clamp(room / cp, 2.6, want); camDist += (d - camDist) * Math.min(1, dt * (d < camDist ? 14 : 4));
   const s = G.shake, j = () => (Math.random() - 0.5) * s * 0.5;
   camera.position.set(p.x - fx * camDist * cp + j(), Math.max(0.5, 1.15 + Math.sin(pitch) * camDist + 0.55) + j(), p.z - fz * camDist * cp + j());
   look.set(p.x + fx * 3, 1.05 - Math.sin(pitch) * 0.9, p.z + fz * 3); camera.lookAt(look); lens(Math.min(17, v * 0.42));
@@ -31,7 +30,7 @@ export function draw(dt) {
   const p = G.p, fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   // cámara al hombro; se acerca si hay una pared detrás
   const side = 0.62, cp = Math.cos(pitch), want = 4.3 * zoom, ox = p.x + rx * side * 0.6, oz = p.z + rz * side * 0.6;
-  const room = Math.min(...[-0.25, 0.25].map((s) => rayDist(G.tall[p.lv], ox + rx * s, oz + rz * s, -fx, -fz, want * cp + 0.3))) - 0.3;
+  const room = Math.min(...[-0.25, 0.25].map((s) => wallDist(p.lv, ox + rx * s, oz + rz * s, -fx, -fz, want * cp + 0.3))) - 0.3;
   const d = clamp(room / cp, 1.5, want); camDist += (d - camDist) * Math.min(1, dt * (d < camDist ? 18 : 5));
   if (p.car) chase(p, dt); else {
   const ceiling = G.indoor ? TALL - 0.5 : 30; // dentro, la cámara no sube del techo

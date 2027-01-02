@@ -1,9 +1,10 @@
 // Suelo de la ciudad: calles, jardines, interiores, charcos y reflejos.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
-import { W, H, ROADS } from '../datos/ciudad.js';
+import { W, H, ROADS, X0, X1, Z0, Z1 } from '../datos/ciudad.js';
+import { CITY_GLSL, paintCity, paintPlan } from './ciudad/suelo.js';
 import { canvasOf, noiseSeed, hex, tex } from './texturas.js';
-import { BUILDINGS, byId, rectOf } from '../datos/edificios.js';
+import { byId, CLASSIC, rectOf } from '../datos/edificios.js';
 
 function floorMaps(px) {
   const c = canvasOf(W * px, H * px), g = c.getContext('2d'), r = canvasOf(W * 4, H * 4), q = r.getContext('2d'), rnd = noiseSeed;
@@ -39,7 +40,7 @@ function floorMaps(px) {
   rect('#6b6472', 22, 110, 10, 39, 0.5); rect('#6b6472', 1, 123, 52, 10, 0.5); grid(22, 110, 10, 39, 1.25, 'rgba(20,16,30,.4)'); g.fillStyle = '#7a7282'; g.beginPath(); g.arc(27 * px, 128 * px, 9 * px, 0, 7); g.fill();
   // interiores
   const FL = { ladrillo: ['#6d625e', 1.25, 0.5], marmol: ['#2a2b38', 1.5, 0.95], madera: ['#7a4c32', 0.5, 0.4], concreto: ['#34343f', 2, 0.9], chapa: ['#4c4a50', 3, 0.3] };
-  for (const b of BUILDINGS) {
+  for (const b of CLASSIC) {
     const a = rectOf(b, -b.hw, b.hw, 0, b.d), [col, step, wet] = FL[b.wall], neon = hex(b.neon);
     rect(col, a.x, a.z, a.w, a.d, wet);
     if (b.wall === 'madera') for (let z = a.z; z < a.z + a.d; z += 0.3) rect(`rgba(${rnd() > 0.5 ? '0,0,0' : '255,210,160'},${0.04 + rnd() * 0.1})`, a.x, z, a.w, 0.28); else grid(a.x, a.z, a.w, a.d, step, 'rgba(10,8,18,.5)');
@@ -64,13 +65,15 @@ float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fra
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
 float fbm(vec2 p){return n(p)*.5+n(p*2.1+7.)*.28+n(p*4.3+3.)*.15+n(p*8.7)*.07;}
 vec2 rip(vec2 p){vec2 s=vec2(0);for(int k=0;k<2;k++){vec2 q=p*(1.4+float(k)*.8)+float(k)*5.3,i=floor(q),f=fract(q)-.5;float a=fract(uT*.8+h(i+float(k)*17.));vec2 d=f-(vec2(h(i+3.1),h(i+9.7))-.5)*.5;float l=length(d);s+=d/(l+.01)*sin((l-a*.45)*55.)*smoothstep(.07,0.,abs(l-a*.45))*(1.-a);}return s;}
-void main(){vec2 uv=vec2(vP.x/${W}.,1.-vP.z/${H}.);vec3 c=texture2D(tMap,uv).rgb;float wet=texture2D(tWet,uv).r;
-bool out_=vP.x<0.||vP.x>${W}.||vP.z<0.||vP.z>${H}.;if(out_){c=vec3(.016,.015,.024);wet=.4;vec2 e=vec2(0.);${ROADS.h.map((z) => `if(vP.z>${z}.&&vP.z<${z + 10}.)e=vec2(vP.z-${z}.,vP.x);`).join('')}${ROADS.v.map((x) => `if(vP.x>${x}.&&vP.x<${x + 10}.)e=vec2(vP.x-${x}.,vP.z);`).join('')}if(e.x>0.){c=vec3(.018,.017,.026);wet=.8;if(abs(e.x-5.)<.08&&mod(e.y,5.)<2.6)c=vec3(.75);}}
+${CITY_GLSL}
+void main(){vec3 c;float wet,agua=0.;float gr=n(vP.xz*vec2(21.,7.))*.6+n(vP.xz*31.)*.4;
+if(vP.x>0.&&vP.x<${W}.&&vP.z>0.&&vP.z<${H}.){vec2 uv=vec2(vP.x/${W}.,1.-vP.z/${H}.);c=texture2D(tMap,uv).rgb;wet=texture2D(tWet,uv).r;}else ciudad(vP,c,wet,agua,gr);
 float g=n(vP.xz*26.)*.5+n(vP.xz*9.)*.5;c*=.72+.56*g;
 float calle=step(.7,wet)*step(wet,.85);float ch=smoothstep(.50,.60,fbm(vP.xz*.16))*max(calle,step(.4,wet)*step(wet,.47)*.8);c*=1.-.45*ch;
 vec3 lz=vec3(.42,.38,.60);for(int i=0;i<${LIGHTS};i++){vec3 d=uLp[i]-vP;float q=dot(d,d);lz+=uLc[i]*(d.y/sqrt(q))/(1.+q*.09);}
 if(uBeam>.01){vec3 q=vP-uCar;float a=dot(q.xz,uDir),l=dot(q.xz,vec2(uDir.y,-uDir.x)),d=max(a,0.);float w=.9+d*.42;float k=smoothstep(w,w*.35,abs(l-.0))*smoothstep(.4,3.,d)*smoothstep(34.,6.,d);k+=.35*smoothstep(1.1,.2,abs(abs(l)-.65-d*.1))*smoothstep(.2,1.5,d)*smoothstep(16.,2.,d);lz+=vec3(2.5,2.7,3.)*k*uBeam;}c*=lz;
-if(uRef>0.){vec3 V=normalize(cameraPosition-vP);float fr=.25+.75*pow(1.-max(V.y,0.),3.);vec2 r=vR.xy/vR.w;r+=(n(vP.xz*6.)-.5)*.012*(1.-ch)+rip(vP.xz)*.0022*ch*calle;
+vec2 ola=vec2(0.);if(agua>.01){vec2 q=vP.xz*.22;float s1=n(q+vec2(uT*.22,-uT*.35)),s2=n(q*2.3-vec2(uT*.4,uT*.2)),s3=n(q*6.1+uT*.7);ola=vec2(s1-.5+(s2-.5)*.6,s2-.5+(s3-.5)*.7)*agua;float cresta=abs(n(q*3.1+vec2(uT*.3,-uT*.2))-.5)*2.;c*=.86+.3*s2;c+=vec3(.022,.045,.06)*(smoothstep(.16,.02,cresta)+.35*smoothstep(.5,.9,s3))*agua;float orilla=smoothstep(.985,.6,agua)*step(.56,agua);c+=vec3(.35,.4,.42)*orilla*(.4+.6*smoothstep(.45,.6,s3))*(.6+.4*sin(uT*.9+vP.x*.08));}
+if(uRef>0.){vec3 V=normalize(cameraPosition-vP);float fr=.25+.75*pow(1.-max(V.y,0.),3.);vec2 r=vR.xy/vR.w;r+=(n(vP.xz*6.)-.5)*.012*(1.-ch)+rip(vP.xz)*.0022*ch*calle+ola*.05;
 vec3 e=texture2D(tDiffuse,r).rgb*.4;float b=mix(.011,.003,max(ch,step(.88,wet)));for(int i=1;i<4;i++){float k=float(i)*b;e+=texture2D(tDiffuse,r+vec2(0.,k)).rgb*.1+texture2D(tDiffuse,r-vec2(0.,k)).rgb*.1;}
 c+=e*wet*fr*mix(.5,.9,ch)*uRef;}
 float f=smoothstep(55.,190.,length(cameraPosition-vP));c=mix(c,uFog,f);gl_FragColor=vec4(c,1.);
@@ -81,11 +84,14 @@ float f=smoothstep(55.,190.,length(cameraPosition-vP));c=mix(c,uFog,f);gl_FragCo
 
 export function buildGround(scene, low, pool) {
   const maps = floorMaps(low ? 10 : 20);
-  const uniforms = { tMap: { value: maps.map }, tWet: { value: maps.wet }, uFog: { value: scene.fog.color }, uT: { value: 0 }, uRef: { value: low ? 0 : 1 }, uBeam: { value: 0 }, uCar: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector2(0, 1) }, uLp: { value: pool.map(() => new THREE.Vector3()) }, uLc: { value: pool.map(() => new THREE.Color(0)) } };
-  const gg = new THREE.PlaneGeometry(620, 560), sh = groundShader(uniforms);
+  const city = paintCity(low ? 1 : 2);
+  const uniforms = { tCity: { value: city.map }, tKind: { value: city.kind }, tMap: { value: maps.map }, tWet: { value: maps.wet }, uFog: { value: scene.fog.color }, uT: { value: 0 }, uRef: { value: low ? 0 : 1 }, uBeam: { value: 0 }, uCar: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector2(0, 1) }, uLp: { value: pool.map(() => new THREE.Vector3()) }, uLc: { value: pool.map(() => new THREE.Color(0)) } };
+  const gg = new THREE.PlaneGeometry(2000, 1700), sh = groundShader(uniforms);
   const ground = low ? new THREE.Mesh(gg, new THREE.ShaderMaterial(sh)) : new Reflector(gg, { shader: sh, textureWidth: 960, textureHeight: 540, clipBias: 0.002, multisample: 0 });
-  ground.rotation.x = -Math.PI / 2; ground.position.set(W / 2, 0, H / 2); scene.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.set((X0 + X1) / 2, 0, (Z0 + Z1) / 2); scene.add(ground);
   const gu = ground.material.uniforms;
-  if (!low) for (const k of ['tMap', 'tWet']) gu[k].value = uniforms[k].value;
-  return { ground, maps, gu };
+  if (!low) for (const k of ['tMap', 'tWet', 'tCity', 'tKind']) gu[k].value = uniforms[k].value;
+  // el plano general lleva encima el casco antiguo en alta resolución
+  const plan = paintPlan(city.canvas), pg = plan.getContext('2d'); pg.globalAlpha = 0.85; pg.drawImage(maps.mini, -X0 * 2, -Z0 * 2, W * 2, H * 2); pg.globalAlpha = 1;
+  return { ground, maps: { ...maps, plan }, gu };
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { getSnap, onSnap } from './motor/avisos.js';
-import { boot, pause, play, toMenu } from './motor/index.js';
+import { boot, pause, play, resume, toMenu } from './motor/index.js';
 import Carga from './pantallas/Carga.jsx';
 import Menu from './pantallas/Menu.jsx';
 import Marcador from './pantallas/Marcador.jsx';
@@ -20,7 +20,7 @@ export default function App() {
     <>
       <canvas id="view" ref={canvas} />
       {screen === 'load' && <Carga progress={snap.progress} error={snap.error} />}
-      {screen === 'menu' && <Menu onPlay={play} />}
+      {screen === 'menu' && <Menu onPlay={play} onContinue={resume} />}
       {(screen === 'play' || screen === 'pause') && snap.hud && <Marcador hud={snap.hud} onPause={() => pause(true)} />}
       {screen === 'play' && snap.panel && <Panel key={snap.panel.type + (snap.panel.b || '')} panel={snap.panel} />}
       {screen === 'pause' && <Pausa onResume={() => pause(false)} onQuit={toMenu} />}
