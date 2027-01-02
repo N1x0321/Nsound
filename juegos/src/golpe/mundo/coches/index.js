@@ -35,6 +35,7 @@ const letters = () => Array.from({ length: 3 }, () => 'ABCDEFGHJKLMNRSTUVXZ'[(Ma
 export function createGarage(k, { low }) {
   const { scene } = k, loader = new THREE.TextureLoader(), shared = {}, fleet = new Set(), ray = new THREE.Raycaster();
   const atlas = (m) => (shared[m] ||= (() => { const t = loader.load(URL[m] || CAR[m].map); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })());
+  const atlasRelief = (m) => (shared[`${m}R`] ||= (() => { const t = loader.load(CAR[m].relief); t.flipY = false; t.anisotropy = 4; return t; })());
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.96, polygonOffset: true, polygonOffsetFactor: -2 });
   const flare = k.halo, beamTex = (() => { const c = canvasOf(256, 256), g = c.getContext('2d'), l = g.createRadialGradient(128, 205, 4, 128, 120, 122); l.addColorStop(0, 'rgba(225,235,255,.9)'); l.addColorStop(0.5, 'rgba(200,215,255,.26)'); l.addColorStop(1, 'rgba(180,200,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-in'; const m = g.createLinearGradient(0, 256, 0, 200); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); g.fillStyle = m; g.fillRect(0, 0, 256, 256); return tex(c); })();
   const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
@@ -54,7 +55,7 @@ export function createGarage(k, { low }) {
 
   function carAt(model, color, x, z, yaw, parent = scene, o = {}) {
     const c = CAR[model], g = new THREE.Group(), body = new THREE.Group(), wet = { value: o.dry ? 0 : 1 };
-    const street = c.street, paint = street ? null : paintMaterial({ color: color ?? STOCK[model], ...LOOK[model] }), solid = street ? streetMaterial(atlas(model), c.paint) : bodyMaterial(atlas(model)), glass = street ? null : glassMaterial(), plain = street ? streetMaterial(null, c.paint) : null, wheelMat = street ? streetMaterial(atlas(model), null) : solid, mats = [paint, solid, glass, plain, street && wheelMat].filter(Boolean);
+    const street = c.street, paint = street ? null : paintMaterial({ color: color ?? STOCK[model], ...LOOK[model] }), relief = street && atlasRelief(model), solid = street ? streetMaterial(atlas(model), c.paint, relief) : bodyMaterial(atlas(model)), glass = street ? null : glassMaterial(), plain = street ? streetMaterial(null, c.paint) : null, wheelMat = street ? streetMaterial(atlas(model), null, relief) : solid, mats = [paint, solid, glass, plain, street && wheelMat].filter(Boolean);
     for (const m of mats) m.userData.u.uWet = wet;
     const light = solid.userData.u, far = new THREE.Group(); if (street) for (const q of ['uFront', 'uRear', 'uSiren', 'uPaint', 'uMix']) plain.userData.u[q] = light[q];
     if (street) { far.add(new THREE.Mesh(c.far.solid, plain)); if (color !== undefined && c.paint) { light.uPaint.value.set(color); light.uMix.value = 1; } } else { far.add(new THREE.Mesh(c.far.paint, paint), new THREE.Mesh(c.far.solid, solid), new THREE.Mesh(c.far.glass, glass)); far.children[2].renderOrder = 2; } body.add(far); g.add(body);
