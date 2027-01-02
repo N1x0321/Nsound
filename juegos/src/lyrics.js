@@ -22,6 +22,28 @@ export function lineIndexAt(lines, position) {
   return index;
 }
 
+/** Mueve la letra: el vídeo puede traer más (o menos) intro que el disco del que salió. */
+export const shift = (lines, seconds = 0) => (seconds ? lines.map((l) => ({ ...l, time: l.time + seconds })).filter((l) => l.time >= 0) : lines);
+
+const INTRO = { until: 25, lines: 4, gap: 5, start: 3 }; // segundos, salvo lines
+const sounding = (text) => Math.min(5, (text.match(/[aeiouyáéíóúü]+/giu) || []).length * 0.3);
+
+/** Quita las frases sueltas de la intro (saludos, sellos, coros entre paréntesis): se juega desde que se canta de verdad. */
+export function skipIntro(lines) {
+  const sung = lines.filter((l) => /\p{L}/u.test(l.text));
+  let from = 0;
+  for (let i = 0; i < Math.min(INTRO.lines, sung.length - 8); i++) {
+    if (sung[i].time > INTRO.until) break;
+    const silence = sung[i + 1].time - sung[i].time - sounding(sung[i].text);
+    const block = sung.slice(from, i + 1);
+    const verse = block.length > 2 && block.reduce((n, l) => n + l.text.split(/\s+/).length, 0) / block.length >= 4; // ya es una estrofa
+    if ((silence >= INTRO.gap && !verse) || (i === from && /^[([].*[)\]]$/.test(sung[i].text.trim()))) from = i + 1;
+  }
+  while (from < sung.length - 8 && sung[from].time < INTRO.start) from++; // nada más empezar no da tiempo a prepararse
+  const start = sung[from]?.time ?? 0;
+  return lines.filter((l) => l.time >= start);
+}
+
 export const MAX_DIFF = 2; // segundos: con más diferencia es otra versión y la letra iría desajustada
 
 /** Letra sincronizada de LRCLIB cuya duración coincide con la del vídeo. */
@@ -61,6 +83,9 @@ export function guessTrack(videoTitle, channel) {
   const artist = String(channel || '').replace(/\s*(-\s*Topic|VEVO|Official|Oficial)\s*$/i, '').trim();
   return { artist, title: clean };
 }
+
+/** ¿El vídeo enseña la letra? Entonces no vale para jugar: se vería la respuesta. */
+export const showsLyrics = (title) => /\b(letras?|lyrics?|liryc|subtitulad[oa]s?|sub\.? (español|espanol|ingl[eé]s)|karaoke|traducid[oa])\b/i.test(title);
 
 /** Id de vídeo a partir de un enlace de YouTube (o del propio id). */
 export function videoId(input) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import YouTubePlayer from './YouTubePlayer.jsx';
-import { guessTrack, lineIndexAt, parseLrc, pickSynced } from './lyrics.js';
+import { guessTrack, lineIndexAt, parseLrc, pickSynced, shift, skipIntro } from './lyrics.js';
 import { buildQuestions, points } from './game.js';
 import { loadArt, loadOwnKeys, loadRecent, saveOwnKeys } from './storage.js';
 import { useRoom, useScreen } from './useRoom.js';
@@ -16,6 +16,7 @@ import Wall from './Wall.jsx';
 import Speller from './Speller.jsx';
 import Pips from './Pips.jsx';
 import Cabin from './Cabin.jsx';
+import Intro from './Intro.jsx';
 import { COST, EVERY, fail } from './penalty.js';
 import { buildSpelling } from './write.js';
 import { CHARGE, halve } from './boost.js';
@@ -49,7 +50,8 @@ export default function Game({ id, song, mode, level, onExit }) {
   const [error, setError] = useState('');
   const request = useRef(0);
   // YouTube no deja ver algunos vídeos a ratos o según el país: se reintenta y después se prueban otras versiones
-  const sources = [{ id, lrc: song?.lrc }, { id, lrc: song?.lrc }, ...(song?.otros ?? [])];
+  const first = { id, lrc: song?.lrc, desfase: song?.desfase }; // desfase: segundos que el vídeo va por detrás de la letra
+  const sources = [first, first, ...(song?.otros ?? [])];
   const [turn, setTurn] = useState(0);
   const source = sources[turn];
   const onError = (message) => {
@@ -74,6 +76,7 @@ export default function Game({ id, song, mode, level, onExit }) {
         lines = pickSynced(await res.json(), duration);
       }
       if (mine !== request.current) return;
+      lines &&= skipIntro(lines);
       const questions = lines ? build(lines) : [];
       setPlay(EMPTY);
       setLyrics(questions.length ? { status: 'ok', lines, questions } : { status: lines && writing ? 'teclado' : 'none' });
@@ -89,7 +92,7 @@ export default function Game({ id, song, mode, level, onExit }) {
     const mine = ++request.current;
     try {
       const res = await fetch('https://lrclib.net/api/get/' + source.lrc);
-      const lines = res.ok ? parseLrc((await res.json()).syncedLyrics) : [];
+      const lines = res.ok ? skipIntro(shift(parseLrc((await res.json()).syncedLyrics), source.desfase)) : [];
       if (mine !== request.current) return undefined;
       const questions = build(lines);
       if (!questions.length) return search(t, duration);
@@ -259,7 +262,7 @@ export default function Game({ id, song, mode, level, onExit }) {
                 {question.after}
               </p>
             ) : (
-              <p className="question waiting">Atento a la siguiente…</p>
+              <p className="question waiting">{playing && at < lines[0].time && questions[0].open - at > 1 ? <Intro left={questions[0].open - at} /> : 'Atento a la siguiente…'}</p>
             )}
           </div>
           <div className="timer">

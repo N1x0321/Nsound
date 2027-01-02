@@ -5,6 +5,7 @@ import Track, { arte } from './Track.jsx';
 import useKeys from './useKeys.js';
 import Result from './Result.jsx';
 import Pips from './Pips.jsx';
+import Intro from './Intro.jsx';
 import { COST, EVERY } from './penalty.js';
 import { LEVELS, recordKey } from './levels.js';
 import { FAR, LANE_COLORS, beat, fit, laneX, project } from './track.js';
@@ -160,6 +161,7 @@ export default function Rhythm({ id, theme, level, name, player, lines, playing,
             <img src={arte('boost')} alt="" draggable="false" />
           </button>
         )}
+        {playing && !over && notes.length > 0 && notes[0].time - now > ahead && <Intro left={notes[0].time - now} />}
         {!playing && <button className="primary begin" onClick={() => player.current.play()}>{now > 0 ? 'Seguir' : 'Empezar'}</button>}
         {!playing && !now && <p className="rule">Cada {EVERY} fallos, −{COST.ritmo} puntos</p>}
       </div>
