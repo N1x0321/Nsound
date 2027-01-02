@@ -1,0 +1,8 @@
+.touch { right: 10px; bottom: 88px; display: grid; grid-template-columns: repeat(3, 62px); gap: 8px; pointer-events: auto; }
+.touch button { height: 62px; border-radius: 50%; padding: 0; font-size: 24px; touch-action: none; }
+.touch .fire { background: #ff3b5ccc; }
+.hud.is-touch .pause { right: auto; left: 10px; top: 140px; }
+@media (max-width: 700px) {
+  .is-touch .act { bottom: 240px; }
+  .hud.is-touch .top { top: 128px; }
+}

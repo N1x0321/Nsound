@@ -1,0 +1,4 @@
+.load { background: #08090e; justify-content: center; }
+.load .bar { width: 260px; }
+.load .bar i { transition: width 0.2s; }
+.load-error { max-width: 420px; color: #ffb3bf; }

@@ -12,7 +12,8 @@
   "dependencies": {
     "@fontsource/chakra-petch": "^6.0.2",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.4.0",
