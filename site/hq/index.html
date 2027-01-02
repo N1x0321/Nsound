@@ -106,6 +106,12 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
 #cams { position: absolute; z-index: 3; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 2px; padding: 4px; max-width: calc(100% - 32px); overflow-x: auto; scrollbar-width: none; }
 #cams button { white-space: nowrap; border-color: transparent; background: transparent; font-family: var(--display); font-weight: 600; letter-spacing: .03em; flex: none; }
 #cams button[aria-pressed="true"] { background: rgba(29,99,255,.3); border-color: var(--blue); }
+#ropa { position: absolute; z-index: 3; left: 50%; bottom: 66px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 8px; }
+#ropa[hidden] { display: none; }
+#planes { display: flex; gap: 4px; margin-bottom: 6px; } #planes button { min-height: 32px; padding: 0 10px; font-size: 12px; } #planes button[aria-pressed="true"] { background: rgba(29,99,255,.3); border-color: var(--blue); } #ropacierra { margin-left: auto; }
+#ropas { display: flex; gap: 4px; overflow-x: auto; scrollbar-width: none; } #ropas[aria-busy] { opacity: .6; }
+#ropas button { flex: none; width: 74px; min-height: 0; padding: 6px 2px; display: grid; justify-items: center; gap: 4px; font-size: 10.5px; line-height: 1.15; white-space: normal; text-align: center; align-content: start; } #ropas button[aria-pressed="true"] { background: rgba(29,99,255,.3); border-color: var(--blue); }
+#ropas i { width: 50px; height: 100px; background: url(img/chico/ropa.webp) 0 0 / 550px 100px no-repeat; }
 #legal { position: absolute; z-index: 2; left: max(16px, env(safe-area-inset-left, 0px)); bottom: 66px; max-width: 250px; font-size: 11px; line-height: 1.35; color: #a6adbb; text-shadow: 0 1px 6px #000; pointer-events: none; }
 #appview { position: absolute; z-index: 5; display: flex; flex-direction: column; background: #0d0e12; border: 1px solid var(--blue); box-shadow: 0 0 0 1px rgba(29,99,255,.3), 0 0 40px rgba(29,99,255,.35); overflow: hidden; }
 #appview.wall { z-index: 1; transform-origin: 0 0; border: 0; box-shadow: none; pointer-events: none; background: #121214; }
@@ -148,6 +154,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
   button { min-height: 42px; }
   #cams { left: 0; right: 0; transform: none; max-width: none; bottom: var(--drawer, 52px); border-radius: 0; border-width: 1px 0 0; }
   #cams button { min-height: 38px; font-size: 12px; }
+  #ropa { left: 0; right: 0; transform: none; width: auto; max-width: none; bottom: calc(var(--drawer, 52px) + 48px); border-radius: 0; border-width: 1px 0 0; padding: 6px 8px; } #planes { overflow-x: auto; scrollbar-width: none; } #planes button { min-height: 34px; flex: none; }
   #legal { display: none; }
   #toast { top: 92px; }
   #fold { width: 44px; }
@@ -330,9 +337,14 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
     </div>
   </aside>
 
+  <section id="ropa" class="card" aria-label="Su ropa" hidden>
+    <div id="planes"><button type="button" id="jugar">▶ Jugar</button><button type="button" data-plan="arcade">Recreativa</button><button type="button" data-plan="pie">De pie</button><button type="button" data-plan="mimos">Con los perros</button><button type="button" data-plan="sofa">Sofá</button><button type="button" id="conbolso" aria-pressed="true">Mochila</button><button type="button" id="ropacierra" aria-label="Cerrar">✕</button></div>
+    <div id="ropas"></div>
+  </section>
   <nav id="cams" class="card" aria-label="Cámaras">
     <button type="button" data-cam="hq" aria-pressed="true">Búnker</button>
     <button type="button" data-cam="salon" aria-pressed="false">Salón</button>
+    <button type="button" data-cam="chico" aria-pressed="false">El chico</button>
     <button type="button" data-cam="gaming" aria-pressed="false">Gaming</button>
     <button type="button" data-cam="tokio" aria-pressed="false">Túnel Tokio</button>
     <button type="button" data-cam="medallo" aria-pressed="false">Túnel Medallo</button>
@@ -394,6 +406,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { Lamina, cargaLaminas, ROPAS, BOLSO } from './laminas.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -735,9 +748,9 @@ function concreteTextures() {
 
 const dummy = new THREE.Object3D();
 /* parking de la edición juego, detrás de la pared izquierda: [modelo, x, z, giro en grados] */
-const PARK = { z0: -1.2, z1: 7.2, h: 2.98, x1: -27.4, za: -7.6, zb: 13.6, H: 3.5, group: new THREE.Group(), state: 0, cars: [
+const PARK = { z0: -1.2, z1: 7.2, h: 2.98, x1: -27.4, za: -7.6, zb: 17.6, H: 3.5, side: -1, group: new THREE.Group(), state: 0, cars: [
   ['swat', -24.1, 2.95, 90], ['taxi', -24.3, -.2, 90], ['compacto-rojo', -24.4, 6.1, 90], ['sedan-plata', -24.2, -3.05, 90], ['suv-azul', -24.3, 8.95, 90], ['furgoneta-blanca', -23.9, -5.9, 90], ['pickup-verde', -24.1, 11.8, 90],
-  ['compacto-azul', -17.3, -3.05, 90], ['familiar-gris', -17.1, 8.95, 90], ['sedan-negro', -17.1, -5.9, 90], ['urbano-naranja', -17.4, 11.8, 90], ['moto-reparto', -20.6, -.7, 58], ['scooter', -19.3, -.9, 66]] };
+  ['compacto-azul', -17.3, -3.05, 90], ['familiar-gris', -17.1, 8.95, 90], ['sedan-negro', -17.1, -5.9, 90], ['urbano-naranja', -17.4, 11.8, 90], ['moto-reparto', -20.6, -.7, 58], ['scooter', -19.3, -.9, 66], ['autobus', -20.3, 15.4, 90]] };
 /* ===================== El búnker: bóveda, paredes y tres túneles ===================== */
 /* Un refugio subterráneo a escala humana. wall: altura donde arranca la bóveda; TX: dónde se abren los dos túneles del fondo. */
 const ROOM = { w: 24, back: -9, front: 13, h: 5.9, wall: 3.7 }, TX = 9.35;
@@ -831,16 +844,17 @@ const tunnels = {};
     /* franja pintada, vigas, tuberías y tubos de luz */
     const ambar = shared(new THREE.MeshStandardMaterial({ color: 0xd98a12, roughness: .6, envMapIntensity: .5 })), ledAmbar = P.led = shared(new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffa62b).multiplyScalar(1.35) }));
     box(.02, .34, D, ambar, P.x1 + .012, 1.25, zc, g); for (const z of [P.za + .012, P.zb - .012]) box(W, .34, .02, ambar, xc, 1.25, z, g);
-    for (let x = X0 - 2.4; x > P.x1 + 1; x -= 3.6) box(.34, .3, D, MAT.black, x, P.H - .15, zc, g, .01); for (const z of [-4.4, 2.95, 10.4]) { box(W - 1.6, .05, .12, MAT.ledWhite, xc, P.H - .34, z, g); wash(W, 3.2, 0xdfe4ff, .2, xc, P.H - .02, z, g, Math.PI / 2); floorWash(W - 2, 4.6, 0xcfd6ff, .16, xc, z, g); }
+    for (let x = X0 - 2.4; x > P.x1 + 1; x -= 3.6) box(.34, .3, D, MAT.black, x, P.H - .15, zc, g, .01); for (const z of [-4.4, 2.95, 10.4, 15.3]) { box(W - 1.6, .05, .12, MAT.ledWhite, xc, P.H - .34, z, g); wash(W, 3.2, 0xdfe4ff, .2, xc, P.H - .02, z, g, Math.PI / 2); floorWash(W - 2, 4.6, 0xcfd6ff, .16, xc, z, g); }
     for (const [z, r, m] of [[P.za + .5, .09, MAT.pipe], [P.za + .8, .06, MAT.metal], [P.zb - .6, .11, MAT.satin]]) { const c = cyl(r, r, W - .2, m, xc, P.H - .5, z, g, 12); c.rotation.z = Math.PI / 2; }
     /* columnas con franjas de aviso */
     const aviso = canvasTexture(128, 256, (c, w, hh) => { c.fillStyle = '#e7a21a'; c.fillRect(0, 0, w, hh); c.fillStyle = '#121216'; for (let i = -2; i < 6; i++) { c.beginPath(); c.moveTo(0, i * 64); c.lineTo(w, i * 64 - 64); c.lineTo(w, i * 64 - 32); c.lineTo(0, i * 64 + 32); c.fill(); } }), avisoM = P.aviso = shared(new THREE.MeshStandardMaterial({ map: aviso, roughness: .7, envMapIntensity: .4 }));
-    for (const x of [-20.7]) for (const z of [-7.0, 13.0, -1.62, 7.5]) { box(.42, P.H, .42, MAT.satin, x, P.H / 2, z, g, .02); box(.44, 1.1, .44, avisoM, x, .56, z, g, .01); }
+    for (const x of [-20.7]) for (const z of [-7.0, -1.62, 7.5]) { box(.42, P.H, .42, MAT.satin, x, P.H / 2, z, g, .02); box(.44, 1.1, .44, avisoM, x, .56, z, g, .01); }
     /* plazas: líneas blancas y su coche */
     const linea = shared(new THREE.MeshBasicMaterial({ color: 0x8f92a6 })); const raya = (w, d, x, z) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, d), linea); o.rotation.x = -Math.PI / 2; o.position.set(x, .012, z); g.add(o); };
     for (const z of [-7.3, -4.47, -1.62, 1.2, 4.68, 7.52, 10.37, 13.2]) raya(5.2, .08, -24.5, z); for (const z of [-7.3, -4.47, -1.62, 4.68, 7.52, 10.37, 13.2]) raya(4.8, .08, -17.2, z);
+    /* dársena del autobús, a lo ancho del fondo */ for (const z of [13.85, 16.95]) raya(12.4, .08, -20.3, z); for (const x of [-26.5, -14.1]) raya(.08, 3.18, x, 15.4);
     const rotuloSuelo = (t, w, x, z, col) => { const o = new THREE.Mesh(new THREE.PlaneGeometry(w, w * .25), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTexture(1024, 256, (c, W2, H2) => { c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; let s = 150; do { c.font = `700 ${s}px "Chakra Petch", sans-serif`; s -= 6; } while (c.measureText(t).width > W2 * .94); c.fillText(t, W2 / 2, H2 / 2); }) })); o.rotation.set(-Math.PI / 2, 0, Math.PI / 2); o.position.set(x, .016, z); g.add(o); };
-    rotuloSuelo('RESERVADO · DEFENDER', 2.5, -16.1, 6.1, '#e7a21a'); rotuloSuelo('UNIDAD SWAT', 2.6, -20.3, 2.95, '#9db4ff');
+    rotuloSuelo('RESERVADO · DEFENDER', 2.5, -16.1, 6.1, '#e7a21a'); rotuloSuelo('BUS', 1.9, -13.4, 15.4, '#e7a21a'); rotuloSuelo('UNIDAD SWAT', 2.6, -20.3, 2.95, '#9db4ff');
     /* boca del hueco: jambas con aviso, marco de luz y letrero colgado */
     for (const z of [P.z0, P.z1]) { box(.34, P.h, .2, avisoM, X0 - .13, P.h / 2, z + (z === P.z0 ? -.1 : .1), g, .01); box(.03, P.h, .05, ledAmbar, X0 + .06, P.h / 2, z, g); } box(.34, .2, P.z1 - P.z0 + .4, MAT.black, X0 - .13, P.h + .1, (P.z0 + P.z1) / 2, g, .01); box(.03, .05, P.z1 - P.z0, ledAmbar, X0 + .06, P.h, (P.z0 + P.z1) / 2, g);
     const cart = canvasTexture(2048, 256, (c, W2, H2) => { c.fillStyle = '#0b0b11'; c.fillRect(0, 0, W2, H2); c.strokeStyle = '#ffa62b'; c.lineWidth = 8; roundRect(c, 10, 10, W2 - 20, H2 - 20, 40); c.stroke(); c.fillStyle = '#1f5bff'; roundRect(c, 50, 42, 172, 172, 30); c.fill(); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 150px "Chakra Petch", sans-serif'; c.fillText('P', 136, 136); c.textAlign = 'left'; c.font = '700 118px "Chakra Petch", sans-serif'; c.shadowColor = '#ffa62b'; c.shadowBlur = 26; c.fillStyle = '#ffe2ae'; c.fillText('PARKING', 278, 136); const x = 278 + c.measureText('PARKING').width + 50; c.shadowBlur = 0; c.fillStyle = '#ffa62b'; c.fillRect(x, 60, 7, 136); c.font = '700 78px "Chakra Petch", sans-serif'; c.fillStyle = '#f2effa'; c.fillText('EDICIÓN JUEGO NSOUND', x + 46, 138, W2 - x - 100); });
@@ -1411,13 +1425,13 @@ function arranca(id, obj, name) {
 function stepMotor(dt) { if (!motor.obj || motor.audio.paused) return; motor.t += dt; const k = REDUCED ? 0 : .0016; motor.obj.rotation.z = motor.x + Math.sin(motor.t * 71) * k; motor.obj.position.y = motor.y + Math.abs(Math.sin(motor.t * 47)) * k * 1.4; }
 
 /* --- parking de la edición juego: el SWAT y los coches de calle se traen al entrar (en PC, también al terminar todo lo demás) --- */
-const PARK_NAMES = { swat: 'Unidad SWAT', taxi: 'Taxi', 'compacto-rojo': 'Compacto deportivo', 'sedan-plata': 'Berlina plateada', 'suv-azul': 'SUV', 'furgoneta-blanca': 'Furgoneta de reparto', 'pickup-verde': 'Pickup clásica', 'compacto-azul': 'Utilitario', 'familiar-gris': 'Familiar', 'sedan-negro': 'Berlina negra', 'urbano-naranja': 'Urbano', 'moto-reparto': 'Moto de reparto', scooter: 'Scooter' };
+const PARK_NAMES = { swat: 'Unidad SWAT', taxi: 'Taxi', 'compacto-rojo': 'Compacto deportivo', 'sedan-plata': 'Berlina plateada', 'suv-azul': 'SUV', 'furgoneta-blanca': 'Furgoneta de reparto', 'pickup-verde': 'Pickup clásica', 'compacto-azul': 'Utilitario', 'familiar-gris': 'Familiar', 'sedan-negro': 'Berlina negra', 'urbano-naranja': 'Urbano', 'moto-reparto': 'Moto de reparto', scooter: 'Scooter', autobus: 'Autobús urbano' };
 async function loadParking() {
   if (PARK.state) return; PARK.state = 1;
   for (const [id, x, z, yaw] of PARK.cars) try {
     const r = await fetch(`models/calle/${id}.glb`); if (!r.ok) throw new Error(r.status); const { scene: car } = await parseModel(await r.arrayBuffer());
     const g = new THREE.Group(); g.add(car); g.position.set(x, .004, z); g.rotation.y = yaw * Math.PI / 180; g.userData.parked = id;
-    car.traverse(o => { if (!o.isMesh) return; const m = o.material; o.castShadow = false; o.receiveShadow = false; m.envMap = carStudio; m.envMapIntensity = id === 'swat' ? 1.6 : 1.15; if (id !== 'swat') m.metalness = .45; if (/^Sirena_(Roja|Azul)$/.test(m.name)) EDICION.sirens.push(m); });
+    car.traverse(o => { if (!o.isMesh) return; const m = o.material; o.castShadow = false; o.receiveShadow = false; m.envMap = carStudio; m.envMapIntensity = id === 'swat' ? 1.6 : 1.15; if (id !== 'swat') m.metalness = .45; if (id === 'autobus') { m.envMapIntensity = .8; m.clearcoatRoughness = .25; } if (/^Sirena_(Roja|Azul)$/.test(m.name)) EDICION.sirens.push(m); });
     if (PROFILES[quality].tex < 1024) limitTextures(car, PROFILES[quality].tex);
     const s = new THREE.Box3().setFromObject(car).getSize(V()); contactShadow(s.x * 1.02, s.z * .98, g, .012).material.opacity = .85; PARK.group.add(g); invalidate(true);
   } catch (e) { console.error('parking', id, e); }
@@ -1445,52 +1459,64 @@ for (const [x, z, m] of [[-2.05, -1.95, MAT.red], [2.2, -1.95, MAT.blue]]) { con
 for (const [x, m, f] of [[3.15, MAT.red, MAT.pipe], [3.5, MAT.blue, null]]) { cyl(.1, .125, .07, m, x, DECK + .035, -2.05, furni, 24); cyl(.085, .085, .01, f || shared(new THREE.MeshStandardMaterial({ color: 0x8fd0ff, roughness: .1 })), x, DECK + .068, -2.05, furni, 24); }
 floorWash(6.4, 4.6, 0xffa658, .3, .1, -4.1);
 
-/* ---- el dueño y los perros: las láminas de los fondos, siempre de cara ---- */
-const people = [];
-function figure(url, cols, rows, px, foot, x, z, y = DECK) {
-  const im = { chico: [440, 760], perros: [320, 256] }[url], w = im[0] / px, h = im[1] / px; let alpha = null; /* silueta, para que los toques no cuenten el recuadro transparente */
-  const tex = loadTex(`img/${url}.webp`, t => { const k = 330 / t.image.width, [c, g] = makeCanvas(330, Math.round(t.image.height * k)); g.drawImage(t.image, 0, 0, c.width, c.height); alpha = g.getImageData(0, 0, c.width, c.height); }); tex.repeat.set(1 / cols, 1 / rows); tex.generateMipmaps = true;
-  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, alphaTest: .12, color: 0xd9cfe0, toneMapped: false, side: THREE.DoubleSide }), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.geometry.translate(0, h / 2 - foot / px, 0);
-  m.userData.solid = uv => { if (!alpha || !uv) return true; const x = Math.floor((uv.x * tex.repeat.x + tex.offset.x) * alpha.width), y = Math.floor((1 - (uv.y * tex.repeat.y + tex.offset.y)) * alpha.height); return (alpha.data[(y * alpha.width + x) * 4 + 3] ?? 0) > 60; };
-  const g = new THREE.Group(); g.position.set(x, y, z); g.add(m); room.add(g); const sh = contactShadow(.5, .3, g, .03);
-  const f = { g, m, mat, sh, cell: -1, dir: 1, t: 0, set(c) { if (c === f.cell) return; f.cell = c; tex.offset.set((c % cols) / cols + .001, 1 - (Math.floor(c / cols) + 1) / rows + .001); } };
-  people.push(f); return f;
+/* ---- el dueño y los perros: el dibujo de los fondos, con relieve y rumbo propio (laminas.js) ---- */
+const SITIOS = { arcade: [-2.94, -7.66], paso: [-2.3, -6.9], pie: [1.75, -6.55], mimos: [2.1, -3.85], sofa: [3.33, -4.5] }, RUTA = Object.keys(SITIOS), RATO = { arcade: 30, pie: 17, mimos: 13, sofa: 26 };
+const ropaVista = () => { try { const r = localStorage.getItem('nsound-hq-ropa'); if (ROPAS[r]) return r; } catch {} return 'rayo'; };
+let boss = null, bolso = null, ropa = ropaVista(), lleva = true; const dogs = []; try { lleva = localStorage.getItem('nsound-hq-bolso') !== '0'; } catch {}
+const giraHacia = (f, r, dt, v = 7) => { const d = Math.atan2(Math.sin(r - f.rumbo), Math.cos(r - f.rumbo)); f.rumbo += d * Math.min(1, dt * v); };
+cargaLaminas('img/chico/').then(datos => {
+  const mitad = quality === 'lite', sombra = (w, d) => { const g = new THREE.Group(); return contactShadow(w, d, g, .012), g.children[0]; };
+  boss = new Lamina(THREE, datos, ropa, { mitad, sombra: sombra(.62, .36) }); boss.vestir(ropa).then(() => boss.g.visible = true, () => {}); Object.assign(boss, { place: 'arcade', path: null, left: 28, swap: 0, rumbo: Math.PI, accion: 'arcade' }); boss.g.position.set(SITIOS.arcade[0], DECK + .012, SITIOS.arcade[1]); room.add(boss.g); hot.push([boss.g, () => camName === 'chico' ? bossGo() : flyTo('chico')]);
+  /* su mochila o su bolsa, suelta en el suelo cuando no la lleva */
+  bolso = new Lamina(THREE, datos, 'bolsos', { mitad, sombra: sombra(.36, .22) }); bolso.escala = .517; bolso.accion = 'mochila'; bolso.g.visible = false; room.add(bolso.g); bolso.vestir('bolsos').catch(() => {}); hot.push([bolso.g, () => { if (boss.place !== 'pie') bossGo('pie'); else { boss.accion = 'quieto'; boss.swap = 4; } }]);
+  for (const [base, x, z, r] of [[0, -1.0, -2.75, -1.9], [14, 1.15, -2.9, 1.2]]) { const d = new Lamina(THREE, datos, 'perros', { mitad, sombra: sombra(.52, .26) }); Object.assign(d, { base, state: 'lie', wait: 3 + Math.random() * 4, tx: x, tz: z, rumbo: r, escala: .8, fija: base + 12 }); d.vestir('perros').catch(() => {}); d.g.position.set(x, DECK + .035, z); room.add(d.g); hot.push([d.g, () => { d.state = 'howl'; d.wait = 1.8; }]); dogs.push(d); }
+  const gancho = location.hash.includes('prueba'); if (gancho) window.__chico = { PARK, flyTo, boss, dogs, bolso, ir: bossGo, llega: bossLlega, camera, orbit, quieta: () => { fly = null; } }; invalidate();
+}).catch(() => {});
+/* va andando de un sitio a otro por el pasillo del salón; sin destino, elige él */
+function bossGo(goal) {
+  if (!boss || boss.path || REDUCED) return; const libres = ['arcade', 'pie', 'mimos', 'sofa'].filter(k => k !== boss.place && !(k === 'mimos' && boss.id === 'abrigo')); goal ??= libres[Math.floor(Math.random() * libres.length)]; if (goal === boss.place) { boss.left = RATO[goal]; return; }
+  if (boss.place === 'sofa') { boss.g.position.set(SITIOS.mimos[0], DECK + .02, SITIOS.mimos[1]); if (goal === 'mimos') { bossLlega(goal); return; } } let i = RUTA.indexOf(boss.place === 'sofa' ? 'mimos' : boss.place); const j = RUTA.indexOf(goal === 'sofa' ? 'mimos' : goal); boss.path = []; while (i !== j) { i += Math.sign(j - i); boss.path.push(SITIOS[RUTA[i]]); }
+  if (!boss.path.length) { boss.path = null; bossLlega(goal); return; } boss.goal = goal; boss.place = 'walk'; boss.accion = 'andar';
 }
-/* el chico reparte el rato entre la recreativa y el sofá, y va andando de un sitio a otro */
-const boss = figure('chico', 6, 3, 390, 20, -2.86, -7.7); Object.assign(boss, { place: 'arcade', path: null, left: 28, pose: 13, swap: 0 }); boss.set(10);
-const BOSS_WAY = [[-2.86, -7.7], [-2.3, -6.9], [1.75, -6.55], [2.1, -3.85]];
-function bossGo(place) { if (boss.path || REDUCED) return; boss.path = place === 'sofa' ? BOSS_WAY.slice(1) : BOSS_WAY.slice(0, -1).reverse(); if (place === 'arcade') boss.g.position.set(2.1, DECK + .035, -3.85); boss.goal = place; boss.place = 'walk'; }
+function bossLlega(goal) { boss.place = goal; boss.left = RATO[goal]; boss.swap = 0; boss.turno = 0; if (goal === 'mimos') { const d = dogs[1]; if (d) { d.state = 'walk'; d.tx = 1.3; d.tz = -3.35; d.cita = true; } } }
 function stepBoss(dt, now, beat) {
-  const p = boss.g.position; boss.t += dt; arcadeGame.on = boss.place === 'arcade';
+  if (!boss) return; const p = boss.g.position, x0 = p.x, z0 = p.z; arcadeGame.on = boss.place === 'arcade'; boss.pulso = beat; boss.accion ??= 'quieto';
   if (boss.path) {
     const [x, z] = boss.path[0], dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz), v = Math.min(d, dt * 1.25);
-    if (d < .05) { boss.path.shift(); if (!boss.path.length) { boss.path = null; boss.place = boss.goal; boss.left = boss.place === 'arcade' ? 30 : 26; boss.swap = 0; boss.dir = 1; } }
-    else { p.x += dx / d * v; p.z += dz / d * v; boss.dir = dx * Math.cos(camera.rotation.y) - dz * Math.sin(camera.rotation.y) > 0 ? -1 : 1; }
-    boss.set(4 + Math.floor(boss.t * 8) % 6); p.y = DECK + .02; boss.m.scale.y = 1; return;
+    if (d < .05) { boss.path.shift(); if (!boss.path.length) { boss.path = null; bossLlega(boss.goal); } }
+    else { p.x += dx / d * v; p.z += dz / d * v; giraHacia(boss, Math.atan2(dx, dz), dt); } p.y = DECK + .02;
+  } else {
+    boss.left -= dt; boss.swap -= dt;
+    if (boss.place === 'arcade') { boss.accion = 'arcade'; giraHacia(boss, Math.PI, dt); p.set(SITIOS.arcade[0] + Math.sin(now * 5.2) * .008, DECK + .012, SITIOS.arcade[1]); }
+    else if (boss.place === 'sofa') { if (boss.swap <= 0) { boss.swap = 9 + Math.random() * 4; boss.accion = boss.accion === 'mando' ? 'relax' : 'mando'; } boss.rumbo = -.35; boss.dir = 1; p.set(SITIOS.sofa[0], DECK, SITIOS.sofa[1]); }
+    else if (boss.place === 'mimos') { boss.accion = 'cuclillas'; giraHacia(boss, -Math.PI / 2, dt, 12); }
+    else { giraHacia(boss, .12, dt); if (boss.swap <= 0) { const L = ['quieto', 'bebe', 'quieto', 'movil', 'baile']; boss.accion = L[boss.turno++ % L.length]; boss.swap = boss.accion === 'bebe' ? 2.2 : 3.8; } }
+    if (boss.left <= 0) bossGo();
   }
-  boss.left -= dt; if (boss.left <= 0) { bossGo(boss.place === 'arcade' ? 'sofa' : 'arcade'); return; }
-  if (boss.place === 'arcade') { boss.set(10); p.set(-2.86 + Math.sin(now * 5.2) * .008, DECK + .012, -7.7); boss.m.scale.y = 1 + Math.sin(now * 6) * .004 + beat * .6; return; }
-  boss.swap -= dt; if (boss.swap <= 0) { boss.swap = 9 + Math.random() * 4; boss.pose = boss.pose === 13 ? 12 : 13; } boss.set(boss.pose); p.set(3.33, DECK, -4.5); boss.m.scale.y = 1 + Math.sin(now * 1.7) * .006 + beat;
+  /* lo lleva puesto al andar y de pie; para sentarse, bailar o agacharse lo deja al lado */
+  const tipo = BOLSO[boss.id] ?? 'mochila', puesto = lleva && (boss.place === 'walk' || (boss.place === 'arcade' && tipo === 'mochila') || (boss.place === 'pie' && boss.accion === 'quieto')); boss.bolso = puesto; if (bolso) { bolso.g.visible = lleva && !puesto && boss.listo && bolso.listo; if (bolso.g.visible) { const [x, z, r] = { arcade: [.62, .32, .5], sofa: [-.95, .42, -.35], mimos: [.58, .1, -.5], pie: [.56, .06, .35] }[boss.place] ?? [.6, 0, 0]; bolso.accion = tipo; bolso.rumbo = r; bolso.g.position.set(p.x + x, DECK + .012, p.z + z); bolso.paso(dt, camera); } }
+  /* en su cámara, la vista le acompaña */
+  if (camName === 'chico' && !fly && (p.x !== x0 || p.z !== z0) && Math.hypot(p.x - x0, p.z - z0) < .5 && boss.path) { const q = V(p.x - x0, 0, p.z - z0); camera.position.add(q); orbit.target.add(q); }
+  boss.paso(dt, camera);
 }
-hot.push([boss.g, () => bossGo(boss.place === 'arcade' ? 'sofa' : 'arcade')]);
-const dogs = [['k0', 0, -1.0, -2.75, .62], ['k1', 14, 1.15, -2.9, .7]].map(([, base, x, z, s]) => { const d = figure('perros', 5, 6, 390, 12, x, z, DECK + .035); Object.assign(d, { base, state: 'lie', wait: 3 + Math.random() * 4, tx: x, tz: z }); d.set(base + 12); hot.push([d.g, () => { d.state = 'howl'; d.wait = 1.8; }]); return d; });
 function stepLife(dt, now) {
-  const cx = camera.position.x, cz = camera.position.z;
-  for (const f of people) { f.g.rotation.y = Math.atan2(cx - f.g.position.x, cz - f.g.position.z); f.m.scale.x = f.dir; }
   for (const w of faceCam) w.quaternion.copy(camera.quaternion);
   const beat = audio.bass * .035;
   stepBoss(dt, now, beat); arcadeGame.step(dt); stepMotor(dt);
   /* sirenas de la patrulla de la edición juego */
   if (EDICION.sirens.length) { const on = REDUCED ? -1 : Math.floor(now * 3.2) % 2; for (const m of EDICION.sirens) m.emissiveIntensity = on < 0 || (m.name === 'Sirena_Roja') === !!on ? 2.6 : .12; }
   for (const d of dogs) {
-    d.wait -= dt; const p = d.g.position, k = d.base;
+    d.wait -= dt; const p = d.g.position, k = d.base; d.corre = d.state === 'walk'; d.pulso = beat;
     if (d.state === 'walk') {
-      const dx = d.tx - p.x, dz = d.tz - p.z, l = Math.hypot(dx, dz), v = .62 * dt; if (l < .05) { d.state = ['sit', 'lie', 'sleep', 'pant'][Math.floor(Math.random() * 4)]; d.wait = 5 + Math.random() * 9; }
-      else { p.x += dx / l * v; p.z += dz / l * v; d.dir = dx * Math.cos(d.g.rotation.y) - dz * Math.sin(d.g.rotation.y) > 0 ? -1 : 1; d.t += dt * 9; d.set(k + 4 + Math.floor(d.t) % 6); }
+      const dx = d.tx - p.x, dz = d.tz - p.z, l = Math.hypot(dx, dz), v = .62 * dt;
+      if (l < .05) { if (d.cita) { d.cita = false; d.state = 'sit'; d.mira = Math.PI / 2; d.wait = Math.max(2, boss?.left ?? 2); } else { d.state = ['sit', 'lie', 'sleep', 'pant'][Math.floor(Math.random() * 4)]; d.wait = 5 + Math.random() * 9; } }
+      else { p.x += dx / l * v; p.z += dz / l * v; giraHacia(d, Math.atan2(dx, dz), dt, 6); d.ciclo = (d.ciclo ?? 0) + dt * 9; d.fija = k + 4 + Math.floor(d.ciclo) % 6; }
     } else {
-      d.set(k + { sit: 0, howl: 1, sleep: 2, pant: 11, lie: 12, bow: 13 }[d.state]); d.m.scale.y = 1 + Math.sin(now * (d.state === 'sleep' ? 1.3 : 2.4) + k) * .012 + beat;
-      if (d.wait <= 0) { if (d.state === 'howl') { d.state = 'bow'; d.wait = 1.4; } else { d.state = 'walk'; d.tx = -2 + Math.random() * 4.1; d.tz = -3.1 + Math.random() * 1.3; } }
+      if (d.mira != null) { giraHacia(d, d.mira, dt, 5); }
+      d.fija = k + { sit: 0, howl: 1, sleep: 2, pant: 11, lie: 12, bow: 13 }[d.state];
+      if (d.wait <= 0) { d.mira = null; if (d.state === 'howl') { d.state = 'bow'; d.wait = 1.4; } else { d.state = 'walk'; d.tx = -2 + Math.random() * 4.1; d.tz = -3.1 + Math.random() * 1.3; } }
     }
+    d.paso(dt, camera);
   }
   /* ventiladores y RGB del ordenador */
   for (const f of fans) f.rotation.z -= dt * 7; rgb.forEach((m, i) => m.color.setHSL((now * .06 + i * .12) % 1, .95, .52).multiplyScalar(1 + audio.bass));
@@ -2882,6 +2908,7 @@ function goalPoint(g, x = 0, y = 0, z = 0) { const q = g.userData.goal; return V
 function framing(name) {
   const up = (yaw, lift, dist = 1) => V(Math.sin(yaw), lift, Math.cos(yaw)).normalize();
   if (name === 'cars') return camera.aspect < 1 ? { c: V(-5.5, .9, 9.2), w: 6.2, h: 4.4, dir: V(.42, .16, -1).normalize(), max: 11 } : { c: V(-.6, 2.15, 10), w: 19, h: 5.9, dir: V(.03, .06, -1).normalize(), max: 14.6 };
+  if (name === 'parking' && PARK.side > 0) return camera.aspect < 1 ? { c: V(-17.4, 1.3, 15.3), w: 5.6, h: 3.6, dir: V(4.2, 1.5, -7.2).normalize(), max: 8.6 } : { c: V(-19.9, 1.35, 15), w: 12.4, h: 3.6, dir: V(6.6, 1.5, -9.6).normalize(), max: 11.8 };
   if (name === 'parking') return { c: V(-21.5, 1.15, 2.95), w: camera.aspect < 1 ? 5.4 : 15.5, h: 3.2, dir: V(1, .085, camera.aspect < 1 ? .12 : 0).normalize(), max: 13.8 };
   if (name === 'juego') return camera.aspect < 1 ? { c: V(EDICION.side * 5.5, 3.25, 11.4), w: 5.7, h: 3, dir: V(-EDICION.side * .2, .03, -1).normalize(), max: 9 } : { c: V(0, 3.25, 11.4), w: 20.5, h: 4, dir: V(0, .035, -1).normalize(), max: 18 };
   if (name === 'dj') return { c: goalPoint(dj, 0, 1.2, -.2), w: 8.2, h: 3.8, dir: up(dj.userData.goal.yaw, .36), max: 20 };
@@ -2892,6 +2919,7 @@ function framing(name) {
   if (name === 'wall') return { c: V(5.45, 1.55, -8.2), w: camera.aspect < 1 ? 2.6 : 5, h: 3.3, dir: V(-.12, .1, 1).normalize(), max: 6.4 };
   const tall = camera.aspect < 1;
   if (name === 'salon') return { c: V(tall ? 1.35 : .3, 1.05, -4.5), w: tall ? 5.4 : 8.6, h: 3.3, dir: V(-.12, .2, 1).normalize(), max: 9 };
+  if (name === 'chico') { const q = boss?.g.position ?? V(-2.86, .1, -7.7), m = boss?.place === 'arcade' ? .5 : .12; return { c: V(q.x, q.y + (tall ? .5 : .42), q.z), w: tall ? 1.9 : 2.6, h: tall ? 3.3 : 3.2, dir: V(m, .12, 1).normalize(), max: 5.2 }; }
   if (name === 'gaming') return { c: V(tall ? -3.5 : -4.7, 1.3, -7.9), w: tall ? 2.7 : 6, h: 2.9, dir: V(.3, .14, 1).normalize(), max: 7 };
   if (name === 'tokio' || name === 'medallo') { const s = name === 'tokio' ? -1 : 1; return { c: V(s * (TX + .9), 1.55, ROOM.back - 6), w: 3.4, h: 3.4, dir: V(-s * .1, .03, 1).normalize(), max: 7.6 }; }
   if (layoutIndex === 0) return { c: V(0, 1.95, -3.4), w: tall ? 8 : 18, h: 6.4, dir: V(0, .1, 1).normalize(), max: 15.5 };
@@ -2903,7 +2931,7 @@ function inside(p) {
   if (p.x < -11.3 && (p.x < -12.7 || (p.z > PARK.z0 + .5 && p.z < PARK.z1 - .5))) { const nave = p.x < -12.7; p.x = Math.max(p.x, PARK.x1 + .7); p.z = THREE.MathUtils.clamp(p.z, nave ? PARK.za + .6 : PARK.z0 + .5, nave ? PARK.zb - .6 : PARK.z1 - .5); p.y = THREE.MathUtils.clamp(p.y, .35, nave ? 2.9 : 2.6); return p; }
   p.x = THREE.MathUtils.clamp(p.x, -11.3, 11.3); p.y = THREE.MathUtils.clamp(p.y, .35, vaultY(p.x) - .55); p.z = THREE.MathUtils.clamp(p.z, ROOM.back + .7, ROOM.front - .6); return p; }
 function flyTo(name, instant = false) {
-  if (name === 'parking') loadParking();
+  if (name === 'parking') { loadParking(); PARK.side = camName === 'parking' ? -PARK.side : -1; } /* otro toque pasa a la dársena del autobús */
   /* dos lámparas del salón iluminan el parking mientras se visita: así no hacen falta luces nuevas */
   { const p = name === 'parking'; lampA.position.set(...(p ? [-20.6, 3.0, -2.6] : [5.1, 1.75, -5.3])); lampC.position.set(...(p ? [-20.6, 3.0, 8.6] : [.1, 2.75, -4.1])); for (const l of [lampA, lampC]) { l.intensity = p ? 20 : 15; l.distance = p ? 19 : 9; l.color.setHex(p ? 0xfff0dc : l === lampA ? 0xffa35a : 0xffb070); } }
   if (name === 'juego') EDICION.side *= -1; /* en vertical solo cabe un coche: cada toque pasa al otro */
@@ -2916,8 +2944,13 @@ function flyTo(name, instant = false) {
   inside(pos);
   if (instant || REDUCED) { camera.position.copy(pos); orbit.target.copy(f.c); orbit.update(); fly = null; }
   else fly = { t: 0, p0: camera.position.clone(), t0: orbit.target.clone(), p1: pos, t1: f.c };
-  $$('#cams button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === name)); invalidate();
+  $$('#cams button').forEach(b => b.setAttribute('aria-pressed', b.dataset.cam === name)); armario(name === 'chico'); invalidate();
 }
+/* --- su armario: las once ropas y qué quiere hacer --- */
+function armario(abre) { const c = $('#ropa'); c.hidden = !abre; if (abre) c.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
+$('#ropas').innerHTML = Object.entries(ROPAS).map(([k, n], i) => `<button type="button" data-ropa="${k}" aria-pressed="${k === ropa}"><i style="background-position:${-i * 50}px 0"></i>${n}</button>`).join('');
+$('#ropas').onclick = async e => { const b = e.target.closest('[data-ropa]'); if (!b || !boss) return; ropa = b.dataset.ropa; try { localStorage.setItem('nsound-hq-ropa', ropa); } catch {} $$('#ropas button').forEach(q => q.setAttribute('aria-pressed', q === b)); $('#ropas').setAttribute('aria-busy', 'true'); try { await boss.vestir(ropa); } catch { toast('No se pudo cargar esa ropa. Inténtalo otra vez.'); } $('#ropas').removeAttribute('aria-busy'); invalidate(); };
+$('#planes').onclick = e => { const k = e.target.closest('[data-plan]')?.dataset.plan; if (k) { bossGo(k); invalidate(); } }; const bMochila = $('#conbolso'); bMochila.setAttribute('aria-pressed', lleva); bMochila.onclick = () => { lleva = !lleva; bMochila.setAttribute('aria-pressed', lleva); try { localStorage.setItem('nsound-hq-bolso', lleva ? '1' : '0'); } catch {} invalidate(); }; $('#ropacierra').onclick = () => armario(false); $('#jugar').onclick = () => goTo('../juegos/');
 function stepCamera(dt) {
   if (!fly) return false;
   fly.t = Math.min(1, fly.t + dt / 1.15 * (fly.speed || 1)); const e = fly.t < .5 ? 4 * fly.t ** 3 : 1 - Math.pow(-2 * fly.t + 2, 3) / 2;
