@@ -1,13 +1,12 @@
 // Apuntar, disparar, recargar y recibir daño.
 import * as THREE from 'three';
 import { WEAPONS } from '../datos/armas.js';
-import { rayDist } from './reglas.js';
 import { sfx } from './sonido.js';
 import { rnd, touch } from './util.js';
 import { G, yaw, mouse } from './estado.js';
 import { scene, camera } from './escena.js';
 import { end } from './partida.js';
-import { see, sameLv } from './mapa.js';
+import { see, sameLv, coverDist } from './mapa.js';
 import { alive, say, noise, panic } from './gente.js';
 
 export const tracers = [];
@@ -22,7 +21,7 @@ export function aimDir() {
   ray.setFromCamera(new THREE.Vector2(mouse.x, mouse.y), camera);
   const p = G.p, o = ray.ray.origin, d = ray.ray.direction, l = Math.hypot(d.x, d.z) || 1, hx = d.x / l, hz = d.z / l, slope = d.y / l;
   const from = (p.x - o.x) * hx + (p.z - o.z) * hz; // lo que queda entre la cámara y el jugador no cuenta
-  let reach = Math.min(45, rayDist(G.cover[p.lv], o.x + hx * from, o.z + hz * from, hx, hz, 45) + from);
+  let reach = Math.min(45, coverDist(p.lv, o.x + hx * from, o.z + hz * from, hx, hz, 45) + from);
   if (slope < 0) reach = Math.min(reach, Math.max(from + 2, (o.y - p.y - 0.2) / -slope));
   let best = Infinity, goal = { x: o.x + hx * reach, z: o.z + hz * reach };
   for (const n of G.npcs) {
@@ -47,7 +46,7 @@ export function fire() {
   p.dx = Math.cos(a); p.dz = Math.sin(a);
   for (let i = 0; i < (w.pellets || 1); i++) {
     const s = a + rnd(-w.spread, w.spread), dx = Math.cos(s), dz = Math.sin(s);
-    let reach = rayDist(G.cover[p.lv], p.x, p.z, dx, dz, 50), target = null, cam = null;
+    let reach = coverDist(p.lv, p.x, p.z, dx, dz, 50), target = null, cam = null;
     for (const n of G.npcs) {
       if (!alive(n) || !sameLv(n, p)) continue;
       const t = (n.x - p.x) * dx + (n.z - p.z) * dz;

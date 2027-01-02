@@ -1,4 +1,6 @@
 // Los locales. Cada uno se describe mirando a su fachada: x a la derecha y d hacia dentro.
+import { CELLS } from './ciudad.js';
+
 /** f: hacia dónde mira la fachada (s, n, e, o). (cx, cz): centro de la fachada. */
 const turn = { s: (b, x, d) => [b.cx + x, b.cz - d], n: (b, x, d) => [b.cx - x, b.cz + d], e: (b, x, d) => [b.cx - d, b.cz - x], o: (b, x, d) => [b.cx + d, b.cz + x] };
 export const at = (b, x, d) => { const [wx, wz] = turn[b.f](b, x, d); return { x: wx, z: wz }; };
@@ -11,6 +13,30 @@ export function rectOf(b, x0, x1, d0, d1) {
 // style: fachada (relieve = la de los fondos; las demás están en mundo/fachadas.js). ys: altura de cada planta. lift: ascensor.
 const STEP = 4.7;
 const shop = (o) => ({ hw: 10.55, in: 9.2, d: 17.6, open: 6.2, part: 8.2, door: [0, 0.94], lift: [-8.35, 6.9], ...o, ys: o.ys || o.levels.map((_, i) => i * STEP) });
+/** Locales de la ciudad nueva: también se entra en todos. tema: su fachada en mundo/ciudad/locales-nuevos.js. */
+const nuevo = (o) => shop({ style: 'servicio', part: 8.4, far: true, ...o });
+const NEW_SHOPS = [
+  nuevo({ id: 'hotel', name: 'Gran Hotel Malecón', f: 's', cx: 97, cz: 338.5, neon: 0xffc46b, style: 'hotel', floors: 11, sign: ['GRAN HOTEL MALECÓN', '★ ★ ★ ★ ★'], wall: 'marmol', part: 9.6, door: [5, 0.94], lift: [-8.35, 7.6], levels: ['Recepción', 'Habitaciones', 'Suites'] }),
+  nuevo({ id: 'hostal', name: 'Hotel Neón', f: 's', cx: 254, cz: 36.5, neon: 0xff4fa0, style: 'hotel', floors: 8, sign: ['HOTEL NEÓN', 'HABITACIONES · 24H'], wall: 'madera', part: 8.8, door: [5, 0.94], lift: [-8.35, 7], levels: ['Recepción', 'Habitaciones'] }),
+  nuevo({ id: 'super', name: 'Supermercado La 70', f: 's', cx: 24, cz: -19.5, neon: 0x3ddc84, sign: ['SUPERMERCADO LA 70', 'ABIERTO TODA LA NOCHE'], wall: 'concreto', part: 11.6, door: [6.6, 0.94], lift: null, levels: ['Tienda'] }),
+  nuevo({ id: 'clinica', name: 'Clínica del Río', f: 's', cx: 170, cz: -19.5, neon: 0x6fe3ff, sign: ['CLÍNICA DEL RÍO', 'URGENCIAS 24H'], wall: 'concreto', door: [6.6, 0.94], levels: ['Urgencias', 'Consultas'] }),
+  nuevo({ id: 'gimnasio', name: 'Gimnasio Titán', f: 's', cx: 97, cz: -19.5, neon: 0xff6a3d, sign: ['GIMNASIO TITÁN', 'PESAS · BOXEO · CARDIO'], wall: 'ladrillo', part: 11.6, door: [6.6, 0.94], lift: null, levels: ['Sala'] }),
+  nuevo({ id: 'barberia', name: 'Barbería El Corte', f: 'n', cx: -60, cz: -2.5, neon: 0x4aa8ff, sign: ['BARBERÍA EL CORTE', 'FADE · BARBA · ESTILO'], wall: 'madera', door: [6.6, 0.94], lift: null, levels: ['Salón'] }),
+  nuevo({ id: 'recreativos', name: 'Recreativos Pixel', f: 'n', cx: 254, cz: 53.5, neon: 0xa06bff, sign: ['RECREATIVOS PIXEL', 'ゲームセンター'], wall: 'concreto', part: 12.6, door: [6.6, 0.94], lift: null, levels: ['Sala'] }),
+  nuevo({ id: 'restaurante', name: 'Restaurante La Brasa', f: 's', cx: 24, cz: 338.5, neon: 0xff8a2a, sign: ['LA BRASA', 'COCINA AL CARBÓN · VISTA AL MAR'], wall: 'ladrillo', part: 10.6, door: [6.6, 0.94], lift: null, levels: ['Comedor'] }),
+  nuevo({ id: 'comisaria', name: 'Comisaría Central', f: 's', cx: 348, cz: -19.5, neon: 0x3f7bff, sign: ['POLICÍA', 'COMISARÍA CENTRAL'], wall: 'concreto', door: [6.6, 0.94], levels: ['Atención', 'Detectives'] }),
+  nuevo({ id: 'boutique', name: 'Boutique Provenza', f: 's', cx: 254, cz: 150.5, neon: 0xff7ab8, sign: ['BOUTIQUE PROVENZA', 'MODA · CALLE · LUJO'], wall: 'marmol', door: [6.6, 0.94], lift: null, levels: ['Tienda'] }),
+  nuevo({ id: 'museo', name: 'Museo de la Ciudad', f: 'n', cx: 170, cz: 167.5, neon: 0xffe6b0, sign: ['MUSEO DE LA CIUDAD', 'ARTE · ORO · MEMORIA'], wall: 'marmol', part: 11.6, door: [6.6, 0.94], levels: ['Sala principal', 'Colección'] }),
+  nuevo({ id: 'concesionario', name: 'Concesionario Nitro', f: 's', cx: -60, cz: 150.5, neon: 0xff3b4e, sign: ['NITRO MOTORS', 'NUEVOS Y DE OCASIÓN'], wall: 'concreto', part: 11.6, door: [6.6, 0.94], lift: null, levels: ['Exposición'] }),
+  nuevo({ id: 'taller', name: 'Taller El Pistón', f: 's', cx: -154, cz: 150.5, neon: 0xffd23e, sign: ['TALLER EL PISTÓN', 'PINTURA · MOTOR · LLANTAS'], wall: 'ladrillo', part: 11.6, door: [6.6, 0.94], lift: null, levels: ['Taller'] }),
+];
+/** Mansiones del barrio rico: la de siempre, reinterpretada. look: paleta, alas, cubierta, piscina y jardín. */
+const VILLA_NAMES = ['Villa Aurora', 'Casa Coral', 'El Mirador', 'Villa Ónix', 'Casa Guayacán', 'La Marina', 'Villa Índigo', 'Casa del Árbol', 'El Refugio', 'Villa Perla', 'Casa Brava', 'Los Laureles', 'Villa Ámbar', 'Casa Zafiro', 'La Cascada', 'Villa Orquídea', 'Casa Cobre', 'El Balcón', 'Villa Niebla', 'Casa Mar', 'Las Terrazas', 'Villa Sol', 'Casa Lino', 'El Cafetal', 'Villa Luna', 'Casa Roble', 'La Colina', 'Villa Jade', 'Casa Nácar', 'El Palmar'];
+const MODELS = 6, NEONS = [0xffc46b, 0xff8f6b, 0x6fd8ff, 0xff6fb0, 0xa8ff9a, 0x9a8cff, 0xffe08a];
+export const VILLAS = CELLS.filter((q) => q.kind === 'ricos').flatMap((q) => { const xs = [q.x0 + 21, q.x1 - 21], tall = q.z1 - q.z0 > 60; return tall ? xs.flatMap((x) => [[x, q.z0, 'n'], [x, q.z1, 's']]) : xs.map((x, i) => [x, i ? q.z1 : q.z0, i ? 's' : 'n']); }).map(([x, edge, f], i) => {
+  const model = (i * 5 + (i / 6 | 0)) % MODELS, floors = [3, 2, 3, 2, 3, 3][model];
+  return shop({ id: `villa${i + 1}`, name: VILLA_NAMES[i % VILLA_NAMES.length], villa: true, far: true, f, cx: x, cz: edge + (f === 's' ? -17.5 : 17.5), hw: 11.3, in: 11, d: 12.6, open: null, part: 7, door: [6.5, 0.94], neon: NEONS[i % NEONS.length], style: 'villa', look: { model, tone: (i * 3 + 1) % 7, pool: i % 4, garden: i % 5 }, wall: ['madera', 'marmol', 'madera', 'concreto'][i % 4], lift: [-10.1, 5.4], ys: [0, 4.7, 9.4].slice(0, floors), levels: ['Planta baja', 'Habitaciones', 'Suite principal'].slice(0, floors) });
+});
 export const BUILDINGS = [
   shop({ id: 'medallo', name: 'Medallo Exotics', f: 's', cx: 21.8, cz: 36.5, neon: 0xff3b4e, style: 'relieve', skin: 'medallo', stack: ['base', 'medio', 'club', 'rotulo'], feature: 'medallo-local', wall: 'ladrillo', ys: [0, 6.7, 10.7], levels: ['Exposición', 'Simuladores', 'Rooftop VIP'] }),
   shop({ id: 'banco', name: 'Banco del Neón', f: 's', cx: 43, cz: 36.5, neon: 0x3fd8ff, style: 'banco', sign: ['BANCO DEL NEÓN', 'CÁMARA ACORAZADA · 24H'], wall: 'marmol', door: [0, 1.5], part: 9, lift: [-8.35, 7.4], levels: ['Vestíbulo', 'Oficinas', 'Dirección'] }),
@@ -23,13 +49,18 @@ export const BUILDINGS = [
   shop({ id: 'joyeria', name: 'La Esmeralda', f: 's', cx: 30, cz: 92.5, neon: 0x35e59a, style: 'colonial', sign: ['LA ESMERALDA', 'JOYERÍA · MEDELLÍN'], feature: 'logo-esmeralda', wall: 'marmol', door: [6.6, 0.94], levels: ['Tienda', 'Taller de joyas'] }),
   shop({ id: 'bodega', name: 'Bodega del Puerto', f: 'n', cx: 97, cz: 110, hw: 19, in: 18.6, d: 27, open: 4, part: null, door: null, lift: null, neon: 0xff6a3d, style: 'bodega', sign: ['BODEGA DEL PUERTO', 'CARGA · DESCARGA'], wall: 'chapa', tall: 6, levels: ['Nave'] }),
   shop({ id: 'torre', name: 'Penthouse 77', f: 'n', cx: 162, cz: 110, neon: 0xb86bff, style: 'torre', sign: ['PENTHOUSE 77', 'CALLE DEL NEÓN #7-77'], feature: 'ventanal', wall: 'madera', door: [-7.8, 0.94], lift: [8.35, 6.9], levels: ['Recepción', 'Apartamento', 'Penthouse'] }),
-  shop({ id: 'mansion', name: 'La Mansión', f: 's', cx: 82.55, cz: 15.75, hw: 11.3, in: 11, d: 12.6, open: null, part: 7, door: [6.5, 0.94], neon: 0xffc46b, style: 'mansion', wall: 'madera', lift: [-10.1, 5.4], ys: [0, 5.6, 9.9], levels: ['Planta baja', 'Habitaciones', 'Suite del patrón'] }),
+  shop({ id: 'mansion', name: 'La Mansión', f: 's', villa: true, cx: 82.55, cz: 15.75, hw: 11.3, in: 11, d: 12.6, open: null, part: 7, door: [6.5, 0.94], neon: 0xffc46b, style: 'mansion', wall: 'madera', lift: [-10.1, 5.4], ys: [0, 5.6, 9.9], levels: ['Planta baja', 'Habitaciones', 'Suite del patrón'] }),
+  ...NEW_SHOPS, ...VILLAS,
 ];
+/** Giro de un edificio para que su fachada mire a la calle. */
+export const FACING = { s: 0, n: Math.PI, e: Math.PI / 2, o: -Math.PI / 2 };
+/** Los del casco antiguo: los que tienen contrato, guardias y cerraduras. */
 export const byId = Object.fromEntries(BUILDINGS.map((b) => [b.id, b]));
 /** Edificio que contiene un punto (con margen), o undefined. */
 export const buildingAt = (x, z, pad = 0) => BUILDINGS.find((b) => { const r = rectOf(b, -b.hw, b.hw, 0, b.d); return x > r.x - pad && x < r.x + r.w + pad && z > r.z - pad && z < r.z + r.d + pad; });
+export const CLASSIC = BUILDINGS.filter((b) => !b.far);
 /** En las plantas altas el tabique queda al centro. */
-export const partOf = (b, lv) => (lv ? { part: b.id === 'mansion' ? 6.4 : 8.4, door: [0, 0.94] } : { part: b.part, door: b.door });
+export const partOf = (b, lv) => (lv ? { part: b.villa ? 6.4 : 8.4, door: [0, 0.94] } : { part: b.part, door: b.door });
 
 /** Vecinos originales de Medallo y Fusion, en relieve. */
 export const RELIEF = [['medallo-izq', 's', 11, 36.5], ['tokyo-izq', 'n', 34.8, 53.5], ['tokyo-der', 'n', 13.2, 53.5]]

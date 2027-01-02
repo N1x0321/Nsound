@@ -8,7 +8,7 @@ export function buildWalls() {
   const add = (b, x0, x1, d0, d1, o = {}) => out.push({ ...rectOf(b, x0, x1, d0, d1), h: b.tall || TALL, b: b.id, l: [x0, x1, d0, d1], ...o });
   for (const b of BUILDINGS) {
     const { hw, d } = b;
-    if (b.id === 'mansion') {
+    if (b.villa) {
       add(b, -hw, -7.4, 0, 0.12, { glass: true }); add(b, -7.4, 0.3, 0, 0.12, { glass: true });
       add(b, 3.3, hw, 0, 0.4);
     } else {

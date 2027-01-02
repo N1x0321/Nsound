@@ -1,12 +1,12 @@
 // Guardias, civiles y cámaras: lo que ven, lo que oyen y lo que hacen.
 import { RESTRICTED, WALKS } from '../datos/gente.js';
 import { DEVICES } from '../datos/seguridad.js';
-import { inside, move, next, rayDist } from './reglas.js';
+import { inside, move, next } from './reglas.js';
 import { intensity, sfx } from './sonido.js';
 import { clamp, dist, rnd } from './util.js';
 import { G } from './estado.js';
 import { billboard, shadow, upright } from './figuras.js';
-import { floorY, lvOf, near, pathField, sameLv, see } from './mapa.js';
+import { floorY, lvOf, near, pathField, sameLv, see, coverDist } from './mapa.js';
 import { hurt, tracer } from './tiros.js';
 
 export function addNpc(kind, x, z, extra = {}) {
@@ -114,7 +114,7 @@ export function updateNpc(n, dt) {
   }
   if (G.phase === 'sigilo') { n.t -= dt; if (n.t <= 0) alarm('Un guardia dio el aviso'); }
   // busca un tiro limpio: si algo tapa, sigue avanzando
-  const cover = G.cover[n.lv], covered = d > 0.1 && rayDist(cover, n.x, n.z, (p.x - n.x) / d, (p.z - n.z) / d, d) < d - 0.1, range = n.kind === 'swat' ? 6 : 10;
+  const covered = d > 0.1 && coverDist(n.lv, n.x, n.z, (p.x - n.x) / d, (p.z - n.z) / d, d) < d - 0.1, range = n.kind === 'swat' ? 6 : 10;
   if (seesP && !covered && d < range) { n.dx = (p.x - n.x) / d; n.dz = (p.z - n.z) / d; } else { const step = next(G.field, n.x, n.z); if (step) squeeze(n, step, n.kind === 'swat' ? 2.7 : 3.5, dt); }
   n.cool -= dt;
   if (seesP && d < 18 && n.cool <= 0) {

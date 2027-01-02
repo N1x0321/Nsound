@@ -1,5 +1,5 @@
 // Coches aparcados, muebles, plantas y farolas.
-import { at, rectOf, BUILDINGS, byId } from './edificios.js';
+import { at, rectOf, CLASSIC, byId } from './edificios.js';
 import { CAR_SIZE, ESCAPE } from './coches.js';
 
 const B = (id) => byId[id];
@@ -31,7 +31,7 @@ export const PROPS = [
 
 /** Plantas y mobiliario fino: [pieza, x, z, radio]. */
 export const PLANTS = [
-  ...BUILDINGS.filter((b) => b.open && b.id !== 'bodega').flatMap((b) => [-5.4, 5.4].map((x) => { const p = at(b, x, -3.2); return [['medallo', 'joyeria', 'estudio', 'casino'].includes(b.id) ? 'maceta-medallo0' : 'maceta-tokyo0', p.x, p.z]; })),
+  ...CLASSIC.filter((b) => b.open && b.id !== 'bodega').flatMap((b) => [-5.4, 5.4].map((x) => { const p = at(b, x, -3.2); return [['medallo', 'joyeria', 'estudio', 'casino'].includes(b.id) ? 'maceta-medallo0' : 'maceta-tokyo0', p.x, p.z]; })),
   ...[[71.5, 33], [71, 12], [123, 31], [105.4, 21], [123, 5], [4, 112], [48, 112], [4, 146], [48, 146], [14, 134], [36, 134], [12, 117], [38, 118], [49.5, 60], [49.5, 84], [191, 46], [2, 51.5], [139, 92], [139, 112]].map(([x, z]) => ['palma1', x, z]),
   ...[[99.4, 24], [95, 27], [99, 29.6], [18, 121], [30, 129], [18, 129], [30, 121], [45, 65], [45, 78], [188, 60], [194, 70]].map(([x, z]) => ['maceta-tokyo0', x, z]),
 ];

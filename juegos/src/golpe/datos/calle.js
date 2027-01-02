@@ -1,6 +1,6 @@
 // Lo que hay en las aceras: qué es cada cosa, dónde está y cuánto ocupa. Todo sale de reglas para no tapar puertas ni pasos.
 import { ROADS, W, H } from './ciudad.js';
-import { BUILDINGS, BLOCKS } from './edificios.js';
+import { CLASSIC, BLOCKS } from './edificios.js';
 import { CIVILIANS, COP_SPAWNS, GUARDS } from './gente.js';
 import { LAMPS, PLANTS, VANS } from './muebles.js';
 
@@ -22,7 +22,7 @@ const put = (kind, x, z, ry, side = false) => { const [l, d, h] = SIZE[kind], w 
 for (const [x, z] of LAMPS) taken.push([x, z, 0.5]);
 for (const [, x, z] of PLANTS) taken.push([x, z, 0.9]);
 for (const v of VANS) taken.push([v.x, v.z, 1.6]);
-for (const b of BUILDINGS) if (b.open) taken.push([b.cx, b.cz + (b.f === 's' ? 2 : -2), b.id === 'bodega' ? 5 : 3.1]);
+for (const b of CLASSIC) if (b.open) taken.push([b.cx, b.cz + (b.f === 's' ? 2 : -2), b.id === 'bodega' ? 5 : 3.1]);
 for (const [x, z] of [...CIVILIANS, ...COP_SPAWNS, ...GUARDS.filter((g) => !g.lv).flatMap((g) => g.pts)]) taken.push([x, z, 0.9]);
 // esquinas libres para cruzar y para los semáforos
 for (const x of ROADS.v) for (const z of ROADS.h) for (const a of [-2, 12]) for (const b of [-2, 12]) taken.push([x + a, z + b, 3.4]);
