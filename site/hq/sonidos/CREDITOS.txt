@@ -1,0 +1,18 @@
+Motores y sirena: grabaciones reales de los paquetes «GDC Game Audio Bundle» que Sonniss.com regala para juegos y proyectos
+interactivos (licencia: uso libre y sin pagos, personal y comercial, sin obligación de citar; no se pueden revender sueltas ni usar
+para entrenar inteligencia artificial). Recortadas, igualadas de volumen y unidas para Nsound.
+
+gtr, gtrpoli ....... Nissan GT-R (R35), motor en marcha
+ferrari ............ Ferrari 458 con escape directo
+puro, puronegro .... Ferrari 812 (V12 de la misma familia que el del Purosangue)
+m2 ................. BMW M4 (seis cilindros en línea biturbo, como el M2)
+rolls .............. BMW 760i V12 (misma familia de motor que el Rolls-Royce Phantom), suavizado
+swat ............... Dodge Ram diésel, con sirena de policía
+taxi ............... Volkswagen Golf V 1.6          sedan-plata ..... BMW 114i
+sedan-negro ........ Ford Probe                     familiar-gris ... BMW 520i
+compacto-rojo ...... Ford Focus RS                  compacto-azul ... Volkswagen Polo
+suv-azul ........... Toyota C-HR                    urbano-naranja .. Fiat 500
+furgoneta-blanca ... Renault Master dCi 135         pickup-verde .... FSO Polonez 1500
+moto-reparto ....... Honda 450R                     scooter ......... Vespa 125 de 1962
+
+No son productos oficiales; las marcas pertenecen a sus dueños.
