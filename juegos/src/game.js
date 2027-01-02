@@ -7,6 +7,10 @@ import { LEVELS } from './levels.js';
 
 export const LEAD = LEVELS.medio.letra.lead; // segundos mínimos para pensar antes de que empiece la línea
 
+const AHEAD = 3; // segundos de más, como mucho, entre que sale la pregunta y se canta la frase: ni en la intro ni en un solo
+/** Cuándo sale la pregunta: con la frase anterior, pero sin esperar todo un silencio largo. */
+export const opening = (previous, time, lead) => Math.max(0, Math.min(Math.max(previous, time - lead - AHEAD), time - lead));
+
 export const usable = (w) => w.length >= 3 && !FILLER.has(w.toLowerCase());
 
 function shuffle(list, random) {
@@ -29,7 +33,7 @@ export function buildQuestions(lines, random = Math.random, level = 'medio') {
   for (let i = 0; i < lines.length; i++) {
     const { time, text } = lines[i];
     const previous = level === 'dificil' ? time : i > 0 ? lines[i - 1].time : 0;
-    const open = Math.max(0, Math.min(previous, time - lead));
+    const open = opening(previous, time, lead);
     const close = i + 1 < lines.length ? lines[i + 1].time : time + 5;
     if (open < freeFrom || close - time < 1) continue;
 

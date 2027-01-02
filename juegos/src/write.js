@@ -1,6 +1,6 @@
 // Modo «Escribe la letra», sin pantalla: qué palabra falta, qué letras se dan y cuánto tiempo hay.
 import { LEVELS } from './levels.js';
-import { WORD, usable } from './game.js';
+import { WORD, usable, opening } from './game.js';
 import { fold } from './search.js';
 
 export const ROWS = ['qwertyuiop', 'asdfghjklñ', 'zxcvbnm'];
@@ -17,7 +17,7 @@ export function buildSpelling(lines, random = Math.random, level = 'medio') {
   for (let i = 0; i < lines.length; i++) {
     const { time, text } = lines[i];
     const previous = level === 'dificil' ? time : i > 0 ? lines[i - 1].time : 0;
-    const open = Math.max(freeFrom, Math.min(previous, time - lead));
+    const open = Math.max(freeFrom, opening(previous, time, lead));
     const next = i + 1 < lines.length ? lines[i + 1].time : time + 5;
     const close = next + extra; // un poco más que la frase: hay que oírla y escribirla
     if (open > time || next - time < 1 || (text.match(WORD) || []).length < 3) continue;
