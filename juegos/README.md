@@ -30,7 +30,7 @@ Código en `src/golpe/`, cada cosa en su apartado:
 | `estilos/` | Un CSS por pantalla |
 | `motor/` | Las reglas: partida, tiros, guardias, policía, perros, acciones, cámara, teclado y sonido |
 | `mundo/` | La ciudad en 3D: locales, mansión, calle, suelo, cielo, muebles, coches y luces |
-| `personajes/` | Animación, uniformes, armas, máscara y bolsos sobre los dibujos originales |
+| `personajes/` | El chico: sus hojas (las del HQ), las posturas con armas, máscara y bolsos, y el relieve. `arte/gente` guarda a los vecinos y la policía ya vestidos |
 | `datos/` | Lo que más se retoca: locales, botín, precios, armas, ropa, rutas y muebles |
 | `arte/` | Imágenes y modelos por tipo; créditos en `arte/LEEME.md` |
 
@@ -44,5 +44,9 @@ Cómo se alarga y se piensa el juego:
 - **Aparato y memoria** (`motor/equipo.js`): detecta el dispositivo y fija el presupuesto de cada nivel (distancias, texturas, coches, gente). Lo que queda lejos se libera con `scrap()` y se reconstruye igual al volver. Si la página murió a mitad de partida, la siguiente vez arranca un nivel por debajo.
 - **Calles** (`motor/calles.js`): carriles, giros y GPS. **Servicios, encargos y partida guardada:** `motor/servicios.js`, `motor/encargos.js` y `motor/memoria.js`, con sus datos en `datos/servicios.js`.
 - **Plantas** (`datos/interiores.js`): cada sala es una receta de muebles; las pruebas comprueban que se llega a todo.
+
+- **Personajes** (`motor/figuras.js`): cada persona es una lámina con relieve que sabe hacia dónde mira: enseña frente, perfil o espalda según la cámara, gira entre vista y vista, respira y coge la luz del neón. El chico se monta al vuelo con su ropa, su arma y su mochila Shark; los demás salen de `arte/gente`.
+- **Más vecinos** (`herramientas/gente/`): `tipos.js` dice de qué conjunto sale cada uno y con qué ropa, piel, pelo y ojos. Con `npx vite` abierto, `herramientas/gente/index.html` prepara su hoja: `await bake('civ0')` en la consola la devuelve con su relieve y sus medidas.
+- **Autobús**: circula con el tráfico, para en las marquesinas (`BUS_STOPS` en `datos/servicios.js`) y desde cada parada se viaja a otro barrio.
 
 `motor/avisos.js` es el puente: el motor publica lo que pasa y React lo pinta. Para cambiar un precio, un botín o un conjunto basta con tocar `datos/`.

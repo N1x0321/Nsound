@@ -1,5 +1,5 @@
 // Los negocios funcionan: dormir en el hotel, comer, curarse, entrenar, comprar coche, pintarlo… Cada oficio da su lista de opciones.
-import { SERVICES } from '../datos/servicios.js';
+import { BUS_STOPS, SERVICES } from '../datos/servicios.js';
 import { at, byId } from '../datos/edificios.js';
 import { furnitureOf } from '../datos/interiores.js';
 import { OUTFITS } from '../datos/conjuntos.js';
@@ -39,6 +39,7 @@ const TRADE = {
   boutique: () => [...Object.entries(OUTFITS).filter(([k]) => k !== save.outfit).slice(0, 9).map(([k, o]) => ({ label: `Conjunto ${o}`, note: 'Te lo pones aquí mismo.', run: async () => { const { wear } = await import('./index.js'); await wear(k); G.p.fresh = Math.max(G.p.fresh || 0, 120); say('Te queda de lujo.', 3); } })), { label: 'Entregar un encargo', note: 'Una prenda que corre prisa.', run: () => startErrand('boutique') }],
   museo: () => [buy('Entrada', 25, 'El arte de la ciudad, sin prisas.', () => 'Disfrute de la visita. La colección sigue en la planta de arriba.')],
   concesionario: () => SHOWROOM.map(([m, price, color]) => buy(carName(m), price, 'Te espera en la puerta con el depósito lleno.', () => { deliver(m, color, byId.concesionario); return `${carName(m)} en la puerta. Tuyo.`; })),
+  bus: (s) => BUS_STOPS.filter((q) => q !== s.stop).map((q) => ({ ...q, far: dist(q, s.stop) })).sort((a, b) => a.far - b.far).map((q) => ({ label: q.name, price: 10, note: `${(q.far / 1000).toFixed(1)} km de trayecto`, run: () => { if (G.errand?.kind === 'carrera') { say('En una carrera no vale ir en autobús.', 3); return; } if (pay(10)) drop(q, 'autobús'); } })),
   taller(s) {
     const r = carNear(s); if (!r) return [{ label: 'Trae un coche tuyo a la puerta', note: 'Aparca delante y te lo arreglamos, pintamos o le ponemos nitro.', off: true }];
     return [buy(`Reparar ${carName(r.car.model)}`, 150, 'Como salido de fábrica.', () => { r.hp = 100; return 'Chapa y motor, nuevos.'; }, r.hp >= 100), buy('Instalar nitro', 2500, 'Mantén Mayús al volante.', () => { r.nitro = 1; return 'Nitro listo. Agárrate.'; }, !!r.nitro), ...(r.car.paintable ? PAINT : []).map(([n, c]) => buy(`Pintar: ${n}`, 200, '', () => { r.car.color(c); r.car.paintHex = c; return `Recién pintado: ${n.toLowerCase()}.`; }))];
@@ -64,8 +65,13 @@ export function taxiNear() {
   const far = dist(to, p); if (far < 60) return null; const price = Math.round((20 + far * 0.18) / 5) * 5;
   return { text: `Taxi a ${to.name} · ${money(price)}`, time: 0.6, run: () => { if (G.phase !== 'sigilo') { say('El taxista ve las sirenas y se niega.', 3); return; } if (G.errand?.kind === 'carrera') { say('En una carrera no vale ir en taxi.', 3); return; } if (!pay(price)) return; drop(to); } };
 }
+/** En la parada eliges a qué barrio vas. */
+export function busNear() {
+  const p = G.p, stop = BUS_STOPS.find((q) => Math.abs(q.x - p.x) < 2.6 && Math.abs(q.z - p.z) < 2.2); if (!stop) return null;
+  return { text: `🚌 Parada ${stop.name}: coger el autobús`, time: 0.3, run: () => { if (G.phase !== 'sigilo') { say('Con la policía encima, el autobús no para.', 3); return; } openService({ type: 'bus', name: `Parada ${stop.name}`, icon: '🚌', stop }); } };
+}
 /** Te deja en la acera más cercana al destino. */
-function drop(to) {
+function drop(to, how = 'taxi') {
   const p = G.p, g = G.grids[0]; let best = null; for (let r = 0; r < 14 && !best; r += 0.5) for (let a = 0; a < 16 && !best; a++) { const x = to.x + Math.cos(a * 0.3927) * r, z = to.z + Math.sin(a * 0.3927) * r; if (!g[cellZ(z) * GW + cellX(x)] && !onRoad(x, z, 0.3)) best = { x, z }; }
-  if (!best) best = to; p.x = best.x; p.z = best.z; G.fade = 1; G.fieldT = 0; if (G.errand) G.errand.t -= Math.round(dist(to, p) / 14); if (G.way) clearWay(); sfx('puerta'); say(`Has llegado en taxi: ${to.name}.`, 4);
+  if (!best) best = to; p.x = best.x; p.z = best.z; G.fade = 1; G.fieldT = 0; if (G.errand) G.errand.t -= Math.round(dist(to, p) / 14); if (G.way) clearWay(); sfx('puerta'); say(`Has llegado en ${how}: ${to.name}.`, 4);
 }

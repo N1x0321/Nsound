@@ -26,6 +26,7 @@ for (const b of CLASSIC) if (b.open) taken.push([b.cx, b.cz + (b.f === 's' ? 2 :
 for (const [x, z] of [...CIVILIANS, ...COP_SPAWNS, ...GUARDS.filter((g) => !g.lv).flatMap((g) => g.pts)]) taken.push([x, z, 0.9]);
 // esquinas libres para cruzar y para los semáforos
 for (const x of ROADS.v) for (const z of ROADS.h) for (const a of [-2, 12]) for (const b of [-2, 12]) taken.push([x + a, z + b, 3.4]);
+export const STOPS_OLD = [[76, 38.9, 'Banco del Neón'], [146, 107.2, 'Casino'], [13, 95, 'Casco antiguo']];
 put('parada', 76, 38.9, 0); put('parada', 146, 107.2, Math.PI); put('parada', 13, 95, 0); put('quiosco', 50, 37.6, 0); put('quiosco', 188, 52.6, Math.PI); put('quiosco', 86, 93.4, 0); put('carrito', 145, 51.6, Math.PI); put('carrito', 176.5, 94.6, 0); put('carrito', 34, 111.4, Math.PI); put('carrito', 70.6, 60, -Math.PI / 2, true);
 // pegado a la fachada de cada bloque, lo suyo
 for (const b of BLOCKS) { const list = BY_SIGN.find(([re]) => re.test(b.sign))[1], s = b.f === 's' ? 1 : -1; list.forEach((kind, i) => { const x = b.cx + (i - (list.length - 1) / 2) * 3.4, z = b.cz + s * (SIZE[kind][1] / 2 + 0.25); if (free(x, z, 0.8)) put(kind, x, z, s > 0 ? 0 : Math.PI); }); }

@@ -1,7 +1,7 @@
 // Minimapa centrado en el jugador.
 import { DISTRICTS, X0, Z0 } from '../datos/ciudad.js';
 import { PLACES } from '../datos/lugares.js';
-import { RACES, SERVICES } from '../datos/servicios.js';
+import { BUS_STOPS, RACES, SERVICES } from '../datos/servicios.js';
 import { goalNow, setWay } from './gps.js';
 import { at, byId } from '../datos/edificios.js';
 import { clamp, dist } from './util.js';
@@ -15,7 +15,7 @@ import { sameLv } from './mapa.js';
 /** La ruta del GPS, como una cinta sobre la calle. */
 function trail(map, X, Y, w) { if (!G.path) return; map.strokeStyle = '#ff5fd0'; map.globalAlpha = 0.85; map.lineWidth = w; map.lineJoin = map.lineCap = 'round'; map.beginPath(); G.path.forEach((q, i) => (i ? map.lineTo(X(q.x), Y(q.z)) : map.moveTo(X(q.x), Y(q.z)))); map.stroke(); map.globalAlpha = 1; }
 /** Sitios con icono en el plano grande. */
-export const PLACES_ON_MAP = [...SERVICES.map((s) => [s.icon, s.name, s.door.x, s.door.z]), ...[['aeropuerto', '✈️', 98, -326], ['feria', '🎡'], ['estadio', '🏟️'], ['plaza', '⛪'], ['lago', '🛶'], ['golf1', '⛳'], ['puerto', '🏗️'], ['muelle', '🎣'], ['marina', '⛵'], ['faro', '🗼']].map(([id, icon, x, z]) => { const p = PLACES.find((q) => q.id === id); return [icon, p.name, x ?? p.x, z ?? (id === 'muelle' || id === 'faro' ? p.area.z + 4 : p.z)]; }), ...RACES.map((r) => ['🏁', r.name, r.points[0].x, r.points[0].z])];
+export const PLACES_ON_MAP = [...SERVICES.map((s) => [s.icon, s.name, s.door.x, s.door.z]), ...BUS_STOPS.map((s) => ['🚌', `Parada ${s.name}`, s.x, s.z]), ...[['aeropuerto', '✈️', 98, -326], ['feria', '🎡'], ['estadio', '🏟️'], ['plaza', '⛪'], ['lago', '🛶'], ['golf1', '⛳'], ['puerto', '🏗️'], ['muelle', '🎣'], ['marina', '⛵'], ['faro', '🗼']].map(([id, icon, x, z]) => { const p = PLACES.find((q) => q.id === id); return [icon, p.name, x ?? p.x, z ?? (id === 'muelle' || id === 'faro' ? p.area.z + 4 : p.z)]; }), ...RACES.map((r) => ['🏁', r.name, r.points[0].x, r.points[0].z])];
 export const planView = (c) => ({ x: G.p.x, z: G.p.z, s: Math.max(0.5, Math.min(c.width / 700, c.height / 480)) });
 export const markAt = (x, z, name) => setWay(x, z, name || PLACES_ON_MAP.find((q) => Math.hypot(q[2] - x, q[3] - z) < 16)?.[1] || 'Destino');
 /** El plano de toda la ciudad. v: centro y píxeles por metro. */
@@ -40,6 +40,7 @@ trail(map, X, Y, 4);
   for (const o of G.loot) if (!o.done && sameLv(o, p) && dist(o, p) < 60) dot(o, o.goal ? '#3ddc84' : '#ffd23e', o.goal ? 4 : 2.4);
   for (const n of G.npcs) if (alive(n) && enemy(n) && sameLv(n, p) && (dist(n, p) < 14 || n.state === 'combat' || G.radar.has(n.b))) dot(n, '#ff4b62', 2.8);
   if (!p.lv) for (const q of SERVICES) if (dist(q.door, p) < 46) { map.font = '12px sans-serif'; map.textAlign = 'center'; map.textBaseline = 'middle'; map.fillText(q.icon, X(q.door.x), Y(q.door.z)); }
+  if (!p.lv) for (const q of BUS_STOPS) if (dist(q, p) < 46) { map.font = '12px sans-serif'; map.textAlign = 'center'; map.textBaseline = 'middle'; map.fillText('🚌', X(q.x), Y(q.z)); }
   const way = goalNow(); if (way && !p.lv && (G.way || G.errand)) { map.strokeStyle = '#ff5fd0'; map.lineWidth = 3; map.beginPath(); map.arc(clamp(X(way.x), 9, mw - 9), clamp(Y(way.z), 9, mh - 9), 6, 0, 7); map.stroke(); }
   if (G.job && !p.lv) { const q = at(byId[G.job.b], 0, 2); map.strokeStyle = '#3ddc84'; map.lineWidth = 3; map.beginPath(); map.arc(clamp(X(q.x), 9, mw - 9), clamp(Y(q.z), 9, mh - 9), 7 + Math.sin(G.time * 4) * 1.5, 0, 7); map.stroke(); }
   for (const d of DEVICES) if (d.type === 'ascensor' && sameLv(d, p) && dist(d, p) < 60) { map.fillStyle = '#ffb040'; map.fillRect(X(d.x) - 3, Y(d.z) - 3, 6, 6); }

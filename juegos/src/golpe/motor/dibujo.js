@@ -1,18 +1,19 @@
 // Cada fotograma: cámara al hombro, personajes, botín y destellos.
 import * as THREE from 'three';
 import { TALL } from '../datos/ciudad.js';
-import { dog } from '../personajes/index.js';
+import { dressed } from '../personajes/index.js';
+import { BAG_OF } from '../datos/conjuntos.js';
 import { clamp, dist } from './util.js';
 import { G, yaw, mouse, pitch, zoom, stage } from './estado.js';
 import { save } from './guardado.js';
 import { scene, camera, renderScene, world } from './escena.js';
-import { setMap, viewOf, pose } from './figuras.js';
+import { drawDog, drawHero, drawNpc, prepare, prepareOne, rimLight } from './figuras.js';
 import { alive, enemy } from './gente.js';
 import { tracers, gunOf } from './tiros.js';
 import { isLocked, lightsOut } from './entorno.js';
 import { sameLv, wallDist } from './mapa.js';
 
-let camDist = 4.4;
+let camDist = 4.4, worn = '';
 const tint = new THREE.Color(), warm = new THREE.Color(0xe2dcea), night = new THREE.Color(0xc9c5ea);
 const look = new THREE.Vector3();
 let fov = 0;
@@ -20,7 +21,7 @@ let fov = 0;
 const lens = (k) => { const base = camera.aspect < 1 ? 76 : 62, want = base + k; if (Math.abs(want - fov) < 0.05) return; fov += (want - fov) * 0.08; camera.fov = fov; camera.updateProjectionMatrix(); };
 /** Cámara de persecución: sigue al coche, se abre con la velocidad y tiembla en los golpes. */
 function chase(p, dt) {
-  const r = p.car, fx = -Math.sin(yaw), fz = -Math.cos(yaw), cp = Math.cos(pitch), v = Math.hypot(...r.v), want = ((camera.aspect < 1 ? 8.6 : 7) + v * 0.05) * zoom;
+  const r = p.car, fx = -Math.sin(yaw), fz = -Math.cos(yaw), cp = Math.cos(pitch), v = Math.hypot(...r.v), want = ((camera.aspect < 1 ? 8.6 : 7) + Math.max(0, r.car.spec.length - 5.8) * 0.9 + v * 0.05) * zoom;
   const room = wallDist(0, p.x, p.z, -fx, -fz, want * cp + 0.4) - 0.4, d = clamp(room / cp, 2.6, want); camDist += (d - camDist) * Math.min(1, dt * (d < camDist ? 14 : 4));
   const s = G.shake, j = () => (Math.random() - 0.5) * s * 0.5;
   camera.position.set(p.x - fx * camDist * cp + j(), Math.max(0.5, 1.15 + Math.sin(pitch) * camDist + 0.55) + j(), p.z - fz * camDist * cp + j());
@@ -41,20 +42,23 @@ export function draw(dt) {
 
   const armed = (p.mask || p.uniform) && (p.shot < 1.4 || (p.mask && G.phase !== 'sigilo') || mouse.down);
   tint.copy(G.indoor ? warm : night);
-  if (!p.car) pose(p, { kind: p.uniform ? 'guard' : 'hero', outfit: save.outfit, low: p.low, mask: p.mask, armed, gun: p.duffel ? 'pistola' : gunOf(p), bag: p.duffel ? 'bolso' : p.pack.length ? 'mochila' : '', crouch: G.act?.pet && G.hold > 0 });
-  p.sprite.material.color.copy(tint);
+  p.still = p.moving || armed || p.mask || p.car ? 0 : (p.still || 0) + dt;
+  if (!p.car) {
+    const suit = p.uniform && dressed('uniforme'), loot = p.duffel ? 'bolso' : p.pack.length ? 'mochila' : '', look = { outfit: suit ? 'uniforme' : save.outfit, low: p.low, mask: p.mask, armed, gun: p.duffel ? 'pistola' : gunOf(p), bag: loot || (save.bag && !suit ? BAG_OF[save.outfit] : '') };
+    const key = [look.outfit, look.armed, look.gun, look.bag, look.mask, look.low].join(); if (key !== worn) { worn = key; prepare(look); } prepareOne();
+    drawHero(p, dt, { ...look, still: G.act?.pet && G.hold > 0 ? 'cuclillas' : '' }, p.still);
+  }
+  rimLight(G.indoor); p.sprite.material.color.copy(tint);
   for (const n of G.npcs) {
     n.hop = Math.max(0, (n.hop || 0) - dt);
     const far = dist(n, p) > (n.lv || p.lv ? 40 : 75) || !sameLv(n, p) || n.ride > 0; n.sprite.visible = n.shadow.visible = !far;
     if (far) continue;
-    pose(n, { kind: n.kind, armed: enemy(n) && n.state === 'combat', gun: n.kind === 'swat' ? 'rifle' : 'pistola' }, !alive(n) || n.state === 'down');
+    const down = n.state === 'down'; drawNpc(n, dt, { armed: enemy(n) && n.state === 'combat', flat: !alive(n), act: down ? 'cuclillas' : n.state === 'idle' ? n.act : '', seat: n.seat });
     n.sprite.material.color.copy(tint); if (!alive(n)) n.sprite.material.color.multiplyScalar(0.5); else if (n.red > 0) n.sprite.material.color.setRGB(1, 0.35, 0.35);
   }
   for (const o of G.dogs) {
-    const [view, turned] = viewOf(o), f = Math.floor(o.walk * 0.9), across = o.dx * Math.cos(yaw) - o.dz * Math.sin(yaw), flip = o.moving ? turned : across > 0 ? -1 : 1;
-    o.sprite.visible = o.shadow.visible = dist(o, p) < 40 && !p.lv; const raised = G.dogs.includes(o) && dist(o, o.bed) < 0.6 ? 0.1 : 0;
-    setMap(o.sprite, dog(o.kind, !o.moving ? o.pose : view === 'side' ? 4 + (f % 6) : view === 'front' ? 14 + (f % 2) : 16 + (f % 2)));
-    o.sprite.rotation.y = yaw; o.sprite.scale.x = flip; o.sprite.position.set(o.x, raised, o.z); o.shadow.position.set(o.x, 0.035, o.z); o.sprite.material.color.copy(tint);
+    o.sprite.visible = o.shadow.visible = dist(o, p) < 40 && !p.lv; if (!o.sprite.visible) continue;
+    drawDog(o, dt, dist(o, o.bed) < 0.6 ? 0.1 : 0); o.sprite.material.color.copy(tint);
   }
   G.loot.forEach((o, i) => { const on = !o.done && G.drill?.o.id !== o.id && !(o.locked && G.vaultDoor) && sameLv(o, p) && dist(o, p) < (o.goal ? 30 : 11); o.icon.visible = o.ring.visible = on; o.icon.position.y = o.y + 1.95 + Math.sin(G.time * 2.4 + i) * 0.07; });
   G.flash.material.opacity = Math.max(0, G.flash.material.opacity - dt * 14);

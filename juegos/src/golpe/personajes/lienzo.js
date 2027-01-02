@@ -1,6 +1,8 @@
 // Trazos y utilidades para dibujar encima de los originales.
 export const CW = 264;
-export const CH = 456; // celda de la hoja del personaje
+export const CH = 456; // medidas en las que se dibuja a una persona
+export const FOOT = 444; // altura a la que apoyan los pies
+export const PXM = 234.5; // puntos de dibujo por metro
 export const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 export const loadImg = (src) => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 export const INK = '#120f18';

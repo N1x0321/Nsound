@@ -4,9 +4,9 @@ import * as THREE from 'three';
 const FILES = import.meta.glob(['../../arte/coches/calle/*.json', '!../../arte/coches/calle/*-cerca.json'], { eager: true, import: 'default' });
 const NEAR = import.meta.glob('../../arte/coches/calle/*-cerca.json'), MAPS = import.meta.glob('../../arte/coches/calle/*.webp', { eager: true, query: '?url', import: 'default' });
 const bytes = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0)).buffer;
-function geometry(q) {
+function geometry(q, k = 3.2) {
   const g = new THREE.BufferGeometry(), p = new Int16Array(bytes(q.p)), o = new Int16Array(bytes(q.n)), n = p.length / 3, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
-  for (let i = 0; i < n * 3; i++) pos[i] = (p[i] * 3.2) / 32767;
+  for (let i = 0; i < n * 3; i++) pos[i] = (p[i] * k) / 32767;
   for (let i = 0; i < n; i++) { let a = o[i * 2] / 32767, b = o[i * 2 + 1] / 32767; const y = 1 - Math.abs(a) - Math.abs(b); if (y < 0) [a, b] = [(1 - Math.abs(b)) * (a < 0 ? -1 : 1), (1 - Math.abs(a)) * (b < 0 ? -1 : 1)]; const l = Math.hypot(a, y, b) || 1; nor.set([a / l, y / l, b / l], i * 3); }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aGlow', new THREE.BufferAttribute(new Uint8Array(bytes(q.g)), 1));
   if (q.u) g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(bytes(q.u)), 2, true));
@@ -17,7 +17,7 @@ function geometry(q) {
 export const STREET_CARS = {};
 for (const [path, d] of Object.entries(FILES)) {
   const name = path.match(/([^/]+)\.json$/)[1]; const [f, b] = d.wheels, [fl, rl] = d.lamps.map(([x, y, z]) => ({ x, y, z }));
-  STREET_CARS[name] = { name, street: true, bike: d.bike, paint: d.paint, lamps: [fl, rl], sirens: d.sirens, far: { solid: geometry(d.far.solid) }, near: null, width: d.size[0], height: d.size[1], length: d.size[2], map: MAPS[`../../arte/coches/calle/${name}.webp`], relief: MAPS[`../../arte/coches/calle/${name}-relieve.webp`], load: async () => Object.fromEntries(Object.entries((await NEAR[`../../arte/coches/calle/${name}-cerca.json`]()).default).map(([k, v]) => [k, geometry(v)])), wheels: (d.bike ? [[f, 1], [b, 1]] : [[f, 1], [f, -1], [b, 1], [b, -1]]).map(([w, s]) => ({ x: w.x * s, y: w.y, z: w.z, r: w.r, side: s, front: w === f })) };
+  STREET_CARS[name] = { name, street: true, bike: d.bike, paint: d.paint, lamps: [fl, rl], sirens: d.sirens, far: { solid: geometry(d.far.solid, d.k) }, near: null, width: d.size[0], height: d.size[1], length: d.size[2], map: MAPS[`../../arte/coches/calle/${name}.webp`], relief: MAPS[`../../arte/coches/calle/${name}-relieve.webp`], load: async () => Object.fromEntries(Object.entries((await NEAR[`../../arte/coches/calle/${name}-cerca.json`]()).default).map(([k, v]) => [k, geometry(v, d.k)])), wheels: (d.bike ? [[f, 1], [b, 1]] : [[f, 1], [f, -1], [b, 1], [b, -1]]).map(([w, s]) => ({ x: w.x * s, y: w.y, z: w.z, r: w.r, side: s, front: w === f })) };
 }
 /** Quien va en moto: casco, chaqueta, brazos al manillar y piernas a los lados. */
 export function rider(name, coat = 0x2a2d38) {

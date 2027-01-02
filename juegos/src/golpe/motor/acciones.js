@@ -13,7 +13,7 @@ import { regrid, relist, sameLv, see } from './mapa.js';
 import { deviceAction, hasAll, isLocked, keypad, openLock } from './entorno.js';
 import { jobDone } from './contrato.js';
 import { raceNear } from './encargos.js';
-import { bedNear, openService, serviceNear, taxiNear } from './servicios.js';
+import { bedNear, busNear, openService, serviceNear, taxiNear } from './servicios.js';
 import { end } from './partida.js';
 import { carName, enter, headlights, hijack, horn, leave, rideNear, stash, trafficNear, patrolNear, takePatrol } from './conducir.js';
 
@@ -58,6 +58,7 @@ export function interaction() {
   const cop = !p.lv && patrolNear();
   if (cop) return { text: 'Llevarte la patrulla', time: 1.2, run: () => takePatrol(cop) };
   const cab = !p.lv && !p.mask && taxiNear(); if (cab) return cab;
+  const bus = !p.lv && !p.mask && busNear(); if (bus) return bus;
   const t = !p.lv && trafficNear();
   if (t) return p.mask ? { text: `¡Fuera del coche! · ${carName(t.car.model)}`, time: 0.8, run: () => hijack(t) } : { text: 'Ponte la máscara para llevarte este coche', blocked: true };
   const race = raceNear(); if (race) return race;
