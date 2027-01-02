@@ -71,7 +71,7 @@ const FILL = {
 };
 // casco antiguo: las manzanas que daban al vacío se cierran con viviendas
 const INFILL = [['n', -4.5, 54.5, -2.5], ['n', 139.5, 198.5, -2.5], ['s', 68, 126, 150.5], ['s', 139.5, 198.5, 150.5]];
-for (const [, x0, x1, z] of INFILL) busy.push({ x: x0 - 0.1, z: z > 0 ? 131 : 16, w: 0.05, d: 1 });
+for (const [, x0, , z] of INFILL) busy.push({ x: x0 - 0.1, z: z > 0 ? 131 : 16, w: 0.05, d: 1 });
 for (const [f, a, b, z] of INFILL) side(f, a, b, z, MIX.barrio);
 for (const q of CELLS) FILL[q.kind]?.(q);
 
