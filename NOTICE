@@ -35,8 +35,10 @@ no forman parte del producto, no se venden y se retirarán o se sustituirán por
     modificado (todo negro, body kit ancho de carbono y suspensión más baja); conserva la licencia CC BY-NC-SA 4.0.
     gtr-policia.glb parte del Nissan GT-R de terceros (autor y licencia por confirmar), con librea y luces de policía ficticias.
   - Camión SWAT, autobús y coches de calle (site/hq/models/calle): modelos de Mint (https://mint.gg), licencia CC0 1.0, retocados.
-  - El chico, sus ropas, los perros, la mochila y la bolsa (site/hq/img/chico): dibujos aportados por Nico. Las marcas que se
-    reconocen en la ropa y los bolsos son de sus dueños; no es producto oficial ni hay relación con ellas.
+  - El chico, sus ropas, la mochila y la bolsa (site/hq/models/chico, site/hq/img/chico): modelos 3D hechos para Nsound en Blender a
+    partir de los dibujos de Nico; las manos salen del cuerpo base de MakeHuman (CC0 1.0). Las marcas que se reconocen en la ropa,
+    las gafas y los bolsos son de sus dueños; no es producto oficial ni hay relación con ellas.
+  - Los perros (beagle y terrier): modelos de Mint (https://mint.gg), licencia CC0 1.0, con esqueleto y pelaje nuevos.
 Sonidos de motor (site/hq/sonidos): grabaciones de los paquetes «GDC Game Audio Bundle» de Sonniss.com, libres de pagos para juegos y
 proyectos interactivos; detalle en site/hq/sonidos/CREDITOS.txt. No se pueden revender sueltas ni usar para entrenar inteligencia artificial.
 Modelos 3D de la guía de instalación (site/guia): Galaxy S23 Ultra y MacBook Pro, de Imagigoo (https://sketchfab.com/Imagigoo), y
