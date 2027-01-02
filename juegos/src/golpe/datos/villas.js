@@ -2,7 +2,7 @@
 import { at, rectOf, VILLAS } from './edificios.js';
 
 /** Medio ancho de la parcela, fondo del jardín delantero y dónde queda el portón. */
-export const PLOT = { hw: 20.6, front: -14, gate: 9, gateHw: 3.3 };
+export const PLOT = { hw: 20.25, front: -14, gate: 9, gateHw: 3.3 };
 const POOLS = [[[-19, -9, -11.5, -5]], [[-17.5, -10.5, -11.5, -5]], [[-19, -8.5, -11.5, -8], [-19, -14, -8, -3.5]], [[-19.2, -7.6, -10.6, -6.4]]];
 export const poolOf = (b) => POOLS[b.look.pool];
 /** Fondo del jardín trasero: las manzanas bajas tienen más sitio. */

@@ -65,6 +65,7 @@ export function createGarage(k, { low }) {
     const seat = { m2: [1.06, -0.12], puro: [1.27, 0.12], patrulla: [1.05, -0.18], huida: [1.24, 0.12], ferrari: [0.99, -0.12], rolls: [1.25, 0.3] }[model];
     const text = `${o.plate || letters()} ${String((Math.random() * 1000) | 0).padStart(3, '0')}`;
     const car = {
+      paintHex: color,
       group: g, body, model, spec: c, wheels: null, near: null, far, paint, on: 0, brake: false, shine: [0, 0], dist: 99, spin: 0, lean: 0, dive: 0, flares: [fl, rl], isNear: false,
       /** Luces: 0 apagado, 1 posición, 2 cruce. */
       lights(on, brake = false) { if (on === this.on && brake === this.brake) return; if (!on && !brake) for (const s of [...fl, ...rl]) s.visible = false; this.on = on; this.brake = brake; light.uFront.value = [0, 0.9, 2.6][on]; light.uRear.value = brake ? 2.6 : on ? 0.75 : 0; this.shine = [[0, 0.3, 0.85][on], brake ? 0.9 : on ? 0.4 : 0]; beam.visible = on > 1; },

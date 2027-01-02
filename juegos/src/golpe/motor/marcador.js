@@ -30,7 +30,7 @@ export function updateHud(dt) {
     car: p.car ? { name: carName(p.car.car.model), kmh: Math.round(p.car.kmh || 0), gear: p.car.gear || 'N', hp: p.car.hp, radio: STATIONS[radioNow()]?.name || '', on: p.car.on } : null,
     gun: w.name, ammo: p.reload > 0 ? 'recargando…' : `${a.mag} / ${a.res}`,
     bag: p.duffel ? { type: 'bolso', text: `${p.duffel.loot} · ${money(p.duffel.value)}` } : p.pack.length ? { type: 'mochila', text: `${p.pack.length}/${packMax()} · ${money(p.pack.reduce((s, o) => s + o.value, 0))}` } : null,
-    msgs: G.msgs.map((m) => m.text),
+    msgs: G.msgs.map((m) => m.text), zone: G.zoneT > 0 ? { name: G.zone.name, note: G.zone.note } : null, errand: G.errand ? { text: G.errand.text, t: Math.ceil(G.errand.t) } : null,
     low: p.low, alt: act?.alt ? `${touch ? '🤏' : 'T'} · ${act.alt.text}` : '',
     job: G.job ? { name: G.job.name, steps: G.job.steps.map(([, , text, opt], i) => ({ text, opt: !!opt, ok: G.steps.has(i) })) } : null,
     inv: [...[...G.cards].map((b) => `🔑 ${byId[b].name}`), ...(G.notes.length ? [`📓 ${G.notes.length} ${G.notes.length > 1 ? 'pistas' : 'pista'} (N)`] : []), ...Object.keys(G.cut).filter((b) => G.cut[b] > 0).map((b) => `🌑 ${Math.ceil(G.cut[b])} s`), ...Object.keys(G.music).filter((b) => G.music[b] > 0).map((b) => `🔊 ${Math.ceil(G.music[b])} s`)],

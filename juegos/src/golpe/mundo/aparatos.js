@@ -27,7 +27,7 @@ const MAKE = {
 };
 export function buildDevices(k) {
   const clues = [], crates = [], lights = {}, locks = {}, lifts = [];
-  for (const d of DEVICES) {
+  const build = (d, parent) => {
     const b = byId[d.b], q = at(b, ...d.at), y = b.ys[d.lv], ry = (b.f === 's' ? 0 : Math.PI) + (d.rot * Math.PI) / 2;
     const g = k.zone((group) => {
       const o = local(k, group, q.x, y, q.z, ry, b.neon);
@@ -44,9 +44,10 @@ export function buildDevices(k) {
       }
       if (d.type === 'pista') { const c = canvasOf(256, 256), t = tex(c); clues.push({ d, c, t }); const big = d.clue === 'colores' || d.clue === 'ruleta' ? 1.5 : 1; o.b(big + 0.1, big + 0.1, 0.05, o.p(0x1a1720, 0.4, 0.3), 0, 1.75, 0.04); o.add(new THREE.Mesh(new THREE.PlaneGeometry(big, big), flat({ map: t })), 0, 1.75, 0.075); o.b(big * 0.7, 0.05, 0.1, o.g(0xffe6b8, 1.3), 0, 1.75 + big / 2 + 0.14, 0.14); if (d.clue === 'serie') { o.r(0.7, 0.9, 0.5, o.p(0x15141f, 0.4, 0.3), 0, 0.45, 0.35); o.add(model(SHOES[0], 1.6), 0, 0.91, 0.35, 0.7); } }
       if (d.type === 'color') { const c = canvasOf(128, 128), t = tex(c); crates.push({ d, c, t }); const col = COLORS[d.color][1]; o.b(0.9, 0.9, 0.9, o.p(new THREE.Color(col).getHex(), 0.75), 0, 0.45, 0); for (const s of [-0.42, 0.42]) { o.b(0.94, 0.08, 0.94, o.p(0x2a1c12, 0.9), 0, 0.45 + s, 0); } for (const r of [0, 1, 2, 3]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62), flat({ map: t })); o.add(m, Math.sin((r * Math.PI) / 2) * 0.456, 0.45, Math.cos((r * Math.PI) / 2) * 0.456, (r * Math.PI) / 2); } }
-    });
-    Object.assign(g.userData, { lv: d.lv, b: d.b, far: 26 });
-  }
+    }, parent);
+    if (!parent) Object.assign(g.userData, { lv: d.lv, b: d.b, far: 26 });
+  };
+  for (const d of DEVICES) if (!byId[d.b].far) build(d);
   // hojas de las puertas cerradas
   for (const l of LOCKS) {
     const b = byId[l.b], ry = b.f === 's' ? 0 : Math.PI;
@@ -55,6 +56,7 @@ export function buildDevices(k) {
   }
   return {
     lights, locks,
+    add(id, lv, parent) { for (const d of DEVICES) if (d.b === id && d.lv === lv) build(d, parent); },
     /** Las hojas del ascensor corren al acercarse. */
     tick(dt, p) { const w = new THREE.Vector3(); for (const l of lifts) { if (l.d.lv !== (p.lv || 0) || Math.abs(l.x - p.x) > 20 || Math.abs(l.z - p.z) > 20) continue; const want = Math.hypot(l.x - p.x, l.z - p.z) < 1.9 ? 0.66 : 0; if (Math.abs(l.a - want) < 0.003) continue; l.a += (want - l.a) * Math.min(1, dt * 5); for (const { h, s } of l.leaves) { w.setFromMatrixPosition(l.at(s * (0.373 + l.a), 0, 0.29)); h.position.copy(w); } } },
     /** Pinta las pistas con las claves de la partida: codes[b] = { code, order }. */

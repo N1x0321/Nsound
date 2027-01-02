@@ -11,17 +11,22 @@ function twin(m) {
 /** Funde un grupo en una geometría por material. */
 function bake(g) {
   g.updateMatrixWorld(true); const by = new Map();
-  g.traverse((o) => { if (!o.isMesh) return; let q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(o.matrixWorld); (by.get(o.material) || by.set(o.material, []).get(o.material)).push(q); });
-  return [...by].map(([mat, list]) => { const names = list.map((q) => Object.keys(q.attributes)).reduce((a, b) => a.filter((n) => b.includes(n))); for (const q of list) for (const n of Object.keys(q.attributes)) if (!names.includes(n)) q.deleteAttribute(n); const geo = list.length > 1 ? mergeGeometries(list) : list[0]; return [geo, twin(mat)]; });
+  g.traverse((o) => {
+    if (!o.isMesh) return; const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(), m = o.matrixWorld.clone(); let pre = null, key = o.material.uuid;
+    if (o.material.isShaderMaterial) { const e = m.elements; if (Math.abs(e[0] - 1) > 1e-3) { pre = new THREE.Matrix4().extractRotation(m); m.premultiply(pre.clone().invert()); key += Math.round(e[0] * 9) + ',' + Math.round(e[2] * 9); } }
+    q.applyMatrix4(m); (by.get(key) || by.set(key, { mat: o.material, pre, list: [] }).get(key)).list.push(q);
+  });
+  return [...by.values()].map(({ mat, pre, list }) => { const names = list.map((q) => Object.keys(q.attributes)).reduce((a, b) => a.filter((n) => b.includes(n))); for (const q of list) for (const n of Object.keys(q.attributes)) if (!names.includes(n)) q.deleteAttribute(n); const geo = list.length > 1 ? mergeGeometries(list) : list[0]; return [geo, twin(mat), pre]; });
 }
 export function createRepeater(k, scene) {
   const kinds = new Map(), queue = []; let px = 1e9, pz = 1e9, dirty = false, shown = true;
-  const make = (q) => { const off = new THREE.Group(); k.zone(q.build, off); q.parts = bake(off).map(([geo, mat]) => { const m = new THREE.InstancedMesh(geo, mat, q.cap); m.frustumCulled = false; m.count = 0; m.userData.merged = true; m.visible = false; scene.add(m); return m; }); };
+  const make = (q) => { const off = new THREE.Group(); k.zone(q.build, off); q.parts = bake(off).map(([geo, mat, pre]) => { const m = new THREE.InstancedMesh(geo, mat, q.cap); m.frustumCulled = false; m.count = 0; m.userData.merged = true; m.userData.pre = pre; m.visible = false; scene.add(m); return m; }); };
+  const tmp = new THREE.Matrix4();
   const fill = (q, p) => {
     const near = q.list.filter((o) => Math.hypot(o.x - p.x, o.z - p.z) < q.range + (o.r || 0)); q.want = near.length; if (!near.length) { if (q.parts) for (const m of q.parts) m.visible = false; return; }
     if (!q.parts) { if (!queue.includes(q)) queue.push(q); return; }
     if (near.length > q.cap) near.sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
-    const n = Math.min(near.length, q.cap); for (const m of q.parts) { for (let i = 0; i < n; i++) m.setMatrixAt(i, near[i].m); m.count = n; m.instanceMatrix.needsUpdate = true; m.visible = shown || q.mirror; }
+    const n = Math.min(near.length, q.cap); for (const m of q.parts) { for (let i = 0; i < n; i++) m.setMatrixAt(i, m.userData.pre ? tmp.multiplyMatrices(near[i].m, m.userData.pre) : near[i].m); m.count = n; m.instanceMatrix.needsUpdate = true; m.visible = shown || q.mirror; }
   };
   return {
     /** build recibe el grupo; list: [{ m, x, z, r? }]; range: hasta dónde se ve con detalle. */

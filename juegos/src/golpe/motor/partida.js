@@ -16,20 +16,27 @@ import { save, change, has } from './guardado.js';
 import { publish } from './avisos.js';
 import { scene, world } from './escena.js';
 import { textureOf, upright, dogGeo, billboard, shadow } from './figuras.js';
-import { relist, near, floorY, regrid } from './mapa.js';
+import { relist, near, floorY, regrid, addSolids } from './mapa.js';
 import { addNpc, alive, say, updateNpc, updateCams, noise } from './gente.js';
 import { tracers, gunOf, fire } from './tiros.js';
 import { updateCars, updatePolice } from './policia.js';
 import { updateDog } from './perros.js';
 import { interaction, updateDrill } from './acciones.js';
 import { STREET_SOLIDS } from '../datos/calle.js';
-import { FURNITURE } from '../datos/interiores.js';
+import { FURNITURE, furnitureOf } from '../datos/interiores.js';
+import { CITY_SOLIDS } from '../datos/distritos.js';
+import { GARDENS } from '../datos/villas.js';
 import { LOCKS } from '../datos/seguridad.js';
 import { contract, stars, updateJob } from './contrato.js';
 import { makeCodes, updateDevices, updateForce, updateTask } from './entorno.js';
 import { populate, updateLife } from './vida.js';
 import { drive, parkAll, updateRides } from './conducir.js';
 import { updateEffects } from './efectos.js';
+import { updateErrands } from './encargos.js';
+import { updateGps } from './gps.js';
+import { autoKeep, forget } from './memoria.js';
+import { PLACES } from '../datos/lugares.js';
+import { districtAt } from '../datos/ciudad.js';
 
 const icons = {};
 function lootIcon(need, big) {
@@ -49,16 +56,16 @@ export function newGame(jobId = null) {
   const max = has('chaleco') ? 160 : 100;
   const vaultDoor = { ...rectOf(byId.banco, -1.5, 1.5, 9, 9.35), h: TALL };
   world.vault.rotation.y = 0; world.vault.position.x = byId.banco.cx;
-  const solids = [...world.walls, ...PROPS.filter((q) => q.kind !== 'car'), ...FURNITURE.filter((f) => f.h), ...STREET_SOLIDS, vaultDoor, ...LOCKS.map((l) => LOCKED(byId[l.b]))];
+  const solids = [...world.walls, ...CITY_SOLIDS, ...GARDENS.flatMap((g) => g.solids), ...PROPS.filter((q) => q.kind !== 'car'), ...FURNITURE.filter((f) => f.h), ...BUILDINGS.filter((b) => b.far).flatMap((b) => b.levels.flatMap((_, lv) => (world.floors.ready.has(b.id + lv) ? furnitureOf(b, lv).filter((o) => o.h) : []))), ...STREET_SOLIDS, vaultDoor, ...LOCKS.map((l) => LOCKED(byId[l.b]))];
   const guns = save.owned.filter((k) => WEAPONS[k]);
   setGame({
     objects, solids, vaultDoor, field: null, fieldT: 0, paths: new Map(), codes: makeCodes(), job, steps: new Set(),
     rides: [], shake: 0,
     p: { car: null, x: SPAWN.x, z: SPAWN.z, y: 0, lv: 0, b: 'hq', dx: 0, dz: 1, hp: 100, armor: max, maxArmor: max, mask: false, uniform: false, low: false, pack: [], duffel: null, gun: 0, guns, ammo: guns.map((k) => ({ mag: WEAPONS[k].mag, res: WEAPONS[k].reserve })), cool: 0, reload: 0, walk: 0, hurt: 9, shot: 9 },
     npcs: [], dogs: [], cams: [], loot: [], cars: [], traffic: [], drill: null, force: null, task: null, panel: null, phase: 'sigilo', wave: 0, waveT: 0, time: 0, acted: -9, place: '', secured: 0, kills: 0, penalty: 0, hold: 0, holdAlt: 0, shout: 0, msgs: [], lights: [], fade: 0,
-    cards: new Set(), hints: new Set(), solved: new Set(), radar: new Set(), used: new Set(), safe: new Set(), honk: new Set(), open: {}, cut: {}, music: {}, hacked: {}, notes: [],
+    cards: new Set(), hints: new Set(), solved: new Set(), radar: new Set(), used: new Set(), safe: new Set(), honk: new Set(), open: {}, cut: {}, music: {}, hacked: {}, notes: [], rooms: {}, errand: null, way: null,
   });
-  G.solids.push(...parkAll()); relist(); regrid(); world.resetLoose();
+  G.solids.push(...parkAll()); relist(); regrid(); world.resetLoose(); world.floors.hooks.furnished = addSolids;
   world.devices.setCodes(G.codes);
   for (const g of [...Object.values(world.loot), ...Object.values(world.devices.locks)]) g.userData.gone = false;
   G.p.sprite = own(billboard(upright)); G.p.shadow = own(shadow(1.1));
@@ -85,9 +92,12 @@ export function newGame(jobId = null) {
   say(job ? `${job.name}: ve a ${byId[job.b].name}. Está marcado en el mapa.` : 'Modo libre: la ciudad es tuya.', 8);
 }
 
+/** Al cambiar de barrio, su nombre sale en grande. */
+function zone(dt) { const p = G.p; G.zoneT = Math.max(0, (G.zoneT || 0) - dt); if (p.lv) return; const d = districtAt(p.x, p.z); if (d && d.name !== G.zone?.name) { G.zone = d; G.zoneT = 4.2; } }
 export function update(dt) {
   const p = G.p;
   G.time += dt;
+  p.boost = Math.max(0, (p.boost || 0) - dt); p.fresh = Math.max(0, (p.fresh || 0) - dt); updateErrands(dt); updateGps(dt); autoKeep(dt); zone(dt);
   p.cool -= dt; p.hurt += dt; p.shot += dt; G.shout -= dt; G.fade = Math.max(0, G.fade - dt * 1.6);
   const free = !G.panel;
   if (keys.KeyQ || keys.KeyC) setView(yaw + ((keys.KeyQ ? 1 : 0) - (keys.KeyC ? 1 : 0)) * dt * 2.2);
@@ -97,7 +107,7 @@ export function update(dt) {
   if (p.car) { drive(dt); if (mode !== 'play') return; } else if (p.moving) {
     mx /= Math.max(1, m); my /= Math.max(1, m);
     const dx = -Math.sin(yaw) * my + Math.cos(yaw) * mx, dz = -Math.cos(yaw) * my - Math.sin(yaw) * mx, run = keys.ShiftLeft || keys.ShiftRight || (touch && m > 0.95);
-    let speed = p.low ? 2.3 : run ? 7.4 : 4.4;
+    let speed = p.low ? 2.3 : run ? 7.4 * (1 + 0.05 * (save.fit || 0)) * (p.boost > 0 ? 1.25 : 1) : 4.4;
     if (p.duffel) speed *= has('mochila') ? 0.82 : 0.64; else if (p.pack.length) speed *= 0.95;
     move(near(p), p, dx * speed * dt, dz * speed * dt);
     p.walk += dt * speed * 2.1;
@@ -112,7 +122,7 @@ export function update(dt) {
   G.fieldT -= dt;
   if (G.fieldT <= 0) {
     G.fieldT = 0.4; G.field = flow(G.grids[p.lv], p.x, p.z);
-    if (!p.lv) { const b = buildingAt(p.x, p.z); p.b = b?.id || ''; G.indoor = !!b; G.place = b ? `${b.name} · ${b.levels[0]}` : BUILDINGS.find((q) => inside(rectOf(q, -q.hw, q.hw, -4, 0), p.x, p.z))?.name || ''; } else { G.indoor = true; G.place = `${byId[p.b].name} · ${byId[p.b].levels[p.lv]}`; }
+    if (!p.lv) { const b = buildingAt(p.x, p.z); p.b = b?.id || ''; G.indoor = !!b; G.place = b ? `${b.name} · ${b.levels[0]}` : BUILDINGS.find((q) => inside(rectOf(q, -q.hw, q.hw, -4, 0), p.x, p.z))?.name || PLACES.find((q) => q.area && inside(q.area, p.x, p.z))?.name || districtAt(p.x, p.z)?.name || 'Afueras'; } else { G.indoor = true; G.place = `${byId[p.b].name} · ${byId[p.b].levels[p.lv]}`; }
   }
   for (const n of [...G.npcs]) { updateNpc(n, dt); if (mode !== 'play') return; }
   updateCams(dt); updateDrill(dt); updateForce(dt); updateTask(dt); updateDevices(dt); updateCars(dt); updatePolice(dt); updateLife(dt); updateJob(dt); updateEffects(dt); updateRides(dt); G.shake = Math.max(0, G.shake - dt);
@@ -130,7 +140,7 @@ export function update(dt) {
 
 export function end(won, why = '') {
   setMode('over'); document.exitPointerLock?.(); mouse.down = false; stopSound();
-  const job = G.job, rate = won ? stars() : 0, pay = won && job ? job.pay : 0, clean = won && G.phase === 'sigilo', bonus = clean ? Math.round((G.secured + pay) * 0.25) : 0, total = won ? Math.max(0, G.secured + pay + bonus - G.penalty) : 0;
+  forget(); const job = G.job, rate = won ? stars() : 0, pay = won && job ? job.pay : 0, clean = won && G.phase === 'sigilo', bonus = clean ? Math.round((G.secured + pay) * 0.25) : 0, total = won ? Math.max(0, G.secured + pay + bonus - G.penalty) : 0;
   const first = won && job && !save.done[job.id];
   change({ cash: save.cash + total, best: Math.max(save.best, total), done: won && job ? { ...save.done, [job.id]: Math.max(save.done[job.id] || 0, rate) } : save.done });
   G.panel = null; publish({ screen: 'over', panel: null, result: { won, clean, why, job: job?.name, pay, rate, gives: first ? job.gives : null, last: job?.id === 'final', secured: G.secured, bonus, penalty: G.penalty, total, best: save.best } });

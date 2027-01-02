@@ -57,7 +57,8 @@ export function windows(w, h, { rw = 3, rh = 3.2, depth = 4, kind = 0, seed = 1 
 
 /** De lejos: un solo dibujo para todas las fachadas de la ciudad. aPane: ancho, alto, columnas y filas; aKind: fondo, semilla y tipo. */
 const farGlass = new THREE.ShaderMaterial({
-  uniforms: common, fragmentShader: glass.fragmentShader,
+  uniforms: common,
+  fragmentShader: glass.fragmentShader.replace('void main(){vec2 ce', 'void main(){vec2 fw=fract(vUv);float kw=floor(vS.y+.5);vec2 mw=kw<.5?vec2(.23,.24):kw<1.5?vec2(.045,.11):vec2(.03,.04);if(fw.x<mw.x||fw.x>1.-mw.x||fw.y<mw.y||fw.y>1.-mw.y*.8){vec3 c=mix(vec3(.060,.048,.060),vec3(.12,.085,.075),fract(vS.x*.37))*(kw>.5?vec3(.55,.6,.85):vec3(1.));float fg=smoothstep(55.,230.,length(cameraPosition-vW));gl_FragColor=vec4(mix(c,uFog,fg),1.);\n#include <colorspace_fragment>\nreturn;}vec2 ce'),
   vertexShader: 'attribute vec4 aPane;attribute vec3 aKind;varying vec2 vUv;varying vec3 vV,vRoom,vW;varying vec2 vS;void main(){mat4 mm=modelMatrix*instanceMatrix;vec3 l=vec3(position.xy*aPane.xy,0.);vUv=uv*aPane.zw;vRoom=vec3(aPane.xy/aPane.zw,aKind.x);vS=aKind.yz;vec4 w=mm*vec4(l,1.);vW=w.xyz;vV=l-(inverse(mm)*vec4(cameraPosition,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
 });
 /** list: { m: matriz, w, h, rw, rh, kind, seed }. */

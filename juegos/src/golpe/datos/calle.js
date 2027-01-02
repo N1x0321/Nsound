@@ -1,5 +1,5 @@
 // Lo que hay en las aceras: qué es cada cosa, dónde está y cuánto ocupa. Todo sale de reglas para no tapar puertas ni pasos.
-import { ROADS, W, H } from './ciudad.js';
+import { CROSSES, H, ROADS, W } from './ciudad.js';
 import { CLASSIC, BLOCKS } from './edificios.js';
 import { CIVILIANS, COP_SPAWNS, GUARDS } from './gente.js';
 import { LAMPS, PLANTS, VANS } from './muebles.js';
@@ -42,4 +42,10 @@ export const SIGNALS = ROADS.v.flatMap((v, i) => ROADS.h.flatMap((h, j) => [
   { x: v - 3.9, z: h + 10.85, along: 'x', dir: 1, arm: [0, -1] }, { x: v + 13.9, z: h - 0.85, along: 'x', dir: -1, arm: [0, 1] },
   { x: v - 0.85, z: h - 3.9, along: 'z', dir: 1, arm: [1, 0] }, { x: v + 10.85, z: h + 13.9, along: 'z', dir: -1, arm: [-1, 0] },
 ].map((s) => ({ ...s, v, h, cross: i * 2 + j }))));
+const S4 = ({ v, h, n, s, o, e }) => (n + s + o + e < 3 ? [] : [
+  ...(o ? [{ x: v - 3.9, z: h + 10.85, along: 'x', dir: 1, arm: [0, -1] }] : []), ...(e ? [{ x: v + 13.9, z: h - 0.85, along: 'x', dir: -1, arm: [0, 1] }] : []),
+  ...(n ? [{ x: v - 0.85, z: h - 3.9, along: 'z', dir: 1, arm: [1, 0] }] : []), ...(s ? [{ x: v + 10.85, z: h + 13.9, along: 'z', dir: -1, arm: [-1, 0] }] : []),
+]);
+/** Los cruces de la ciudad nueva. */
+export const SIGNALS_NEW = CROSSES.flatMap((c, i) => (ROADS.v.includes(c.v) && ROADS.h.includes(c.h) ? [] : S4(c).map((s) => ({ ...s, v: c.v, h: c.h, cross: (i * 3) % 4 }))));
 export const STREET_SOLIDS = STREET.filter((o) => o.h);

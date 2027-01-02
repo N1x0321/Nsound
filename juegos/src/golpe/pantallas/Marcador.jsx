@@ -24,9 +24,11 @@ export default function Marcador({ hud, onPause }) {
       <div className="top panel">
         <div className={`phase ${hud.phase}`}>{hud.status}</div>
         {hud.place && <div className="place">{hud.place}</div>}
+        {hud.errand && <div className={`errand ${hud.errand.t < 15 ? 'late' : ''}`}>{hud.errand.text} · {hud.errand.t} s</div>}
         {hud.detect > 0.03 && <Bar name="detect" value={hud.detect * 100} />}
       </div>
       <Mapa />
+      {hud.zone && <div className="zone" key={hud.zone.name}><b>{hud.zone.name}</b><span>{hud.zone.note}</span></div>}
       {hud.job && (
         <div className="steps panel">
           <b>{hud.job.name}</b>

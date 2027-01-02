@@ -1,11 +1,12 @@
 // Fachadas inventadas: cada local y cada bloque de viviendas tiene su propia arquitectura, con volumen y ventanas vivas.
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { at, BLOCKS, BUILDINGS, FACING } from '../datos/edificios.js';
+import { at, BLOCKS, CLASSIC, FACING } from '../datos/edificios.js';
 import { images } from './imagenes.js';
 import { flat, noiseSeed, sign, tex, TILE } from './texturas.js';
 import { ledPanel, windows } from './ventanas.js';
 import { model } from './modelos.js';
+import { NUEVAS, useSign } from './ciudad/locales-nuevos.js';
 
 export const KIND = { casa: 0, oficina: 1, club: 2, tienda: 3 };
 /** Herramientas en coordenadas de la fachada: x a la derecha, y arriba, z hacia la calle. */
@@ -32,6 +33,8 @@ export const shell = (t, w, d, H, mat, tile, y0 = 3.95) => { for (const s of [-1
 /** Aparato de aire, con su goteo de óxido. */
 export const aircon = (t, x, y, z) => { t.box(0.9, 0.62, 0.4, t.plain(0xc2c6d0, 0.7), x, y, z + 0.2); t.put(new THREE.CylinderGeometry(0.22, 0.22, 0.03, 18).rotateX(Math.PI / 2), t.plain(0x3a3d48, 0.6), t.mtx(x - 0.15, y, z + 0.41)); };
 export function plantbox(t, x, y, z, w) { t.box(w, 0.22, 0.28, t.plain(0x8a4a2c, 0.9), x, y, z); for (let i = 0; i < w * 4; i++) { const c = [0x2f8a4a, 0x3fa85c, 0x247040, 0xff5a7a, 0xffc83d][Math.floor(noiseSeed() * (i % 3 ? 3 : 5))]; t.put(new THREE.IcosahedronGeometry(0.13 + noiseSeed() * 0.1, 0), t.plain(c, 0.95), t.mtx(x - w / 2 + (i + 0.5) / 4, y + 0.2 + noiseSeed() * 0.14, z + (noiseSeed() - 0.5) * 0.16)); } }
+
+useSign(sign);
 
 // ---------- locales ----------
 const STYLE = {
@@ -139,19 +142,17 @@ export function houseModel(k, g, b) {
 }
 
 /** Fachadas de todos los locales inventados y de los bloques de viviendas. */
-export function buildFacades(k) {
-  for (const b of BUILDINGS) {
-    const make = STYLE[b.style];
-    if (!make) continue;
+export function buildFacades(k) { for (const b of CLASSIC) facade(k, b); for (const b of BLOCKS) block(k, b); }
+export function facade(k, b, parent) {
+    const make = STYLE[b.style] || NUEVAS[b.style];
+    if (!make) return;
     k.zone((g) => {
       g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI;
       const t = tools(k, g, b), w = b.hw * 2, side = b.style === 'colonial' ? t.plain(0x6f766c, 0.95) : t.lam('ventanas'), H = make(t, b);
       shell(t, w, b.d, H, side, TILE.ventanas); roof(t, w, b.d, H, t.plain(0x2c2a38, 0.9));
       const out = ['banco', 'casino', 'contenedores'].includes(b.style) ? 1 : 0; // el letrero sale por delante de columnas y contenedores
       const frame = t.plain(b.style === 'colonial' ? 0x3a4a40 : 0x17161f, 0.6, 0.2); for (const s of [-1, 1]) { t.box(b.hw - b.open, 4.4, 0.5, frame, s * ((b.hw + b.open) / 2), 2.2, 0.06); t.box(0.1, 3.9, 0.1, t.neon, s * (b.open + 0.1), 1.95, 0.34); }
-      t.box(w, 0.6, 0.9, frame, 0, 4.2, 0.2); t.box(b.open * 2, 0.08, 0.16, t.glow(0xffffff, 1.5), 0, 3.88, 0.5); t.box(13.6, 2.5, 0.25, t.plain(0x0c0c14, 0.5), 0, 5.55, 0.62 + out); t.poster(sign(b.sign, b.neon), 13.2, 2.24, 0, 5.55, 0.78 + out); t.halo(0, 5.4, 1.6, b.neon, 15, 0.14);
+      t.box(w, 0.6, 0.9, frame, 0, 4.2, 0.2); t.box(b.open * 2, 0.08, 0.16, t.glow(0xffffff, 1.5), 0, 3.88, 0.5); if (b.style !== 'hotel') { t.box(13.6, 2.5, 0.25, t.plain(0x0c0c14, 0.5), 0, 5.55, 0.62 + out); t.poster(sign(b.sign, b.neon), 13.2, 2.24, 0, 5.55, 0.78 + out); } t.halo(0, 5.4, 1.6, b.neon, 15, 0.14);
       for (const x of [-5, 5]) t.lit(x, 3.4, 2.4, new THREE.Color(0xffffff).lerp(new THREE.Color(b.neon), 0.6), 19);
-    });
-  }
-  for (const b of BLOCKS) block(k, b);
+    }, parent);
 }

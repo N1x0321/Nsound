@@ -12,6 +12,8 @@ import { alive, noise, say } from './gente.js';
 import { regrid, relist, sameLv, see } from './mapa.js';
 import { deviceAction, hasAll, isLocked, keypad, openLock } from './entorno.js';
 import { jobDone } from './contrato.js';
+import { raceNear } from './encargos.js';
+import { bedNear, openService, serviceNear } from './servicios.js';
 import { end } from './partida.js';
 import { carName, enter, headlights, hijack, horn, leave, rideNear, stash, trafficNear, patrolNear, takePatrol } from './conducir.js';
 
@@ -46,6 +48,7 @@ export function interaction() {
   const p = G.p, carrying = p.duffel || p.pack.length;
   if (G.force) return null;
   if (G.drill?.jammed && close(G.drill, 2.6)) return { text: 'Desatascar el taladro', time: 1.5, run: () => { G.drill.jammed = false; say('Taladro en marcha.', 2); } };
+  if (p.car) { const race = raceNear(); if (race && p.car.kmh < 20) return { ...race, alt: { text: 'Bajar del coche', time: 0.25, run: leave } }; }
   if (p.car) return p.car.kmh < 14 ? { text: 'Bajar del coche', quiet: true, time: 0.25, run: leave } : null;
   const ride = !p.lv && rideNear();
   if (ride?.mine) {
@@ -56,6 +59,9 @@ export function interaction() {
   if (cop) return { text: 'Llevarte la patrulla', time: 1.2, run: () => takePatrol(cop) };
   const t = !p.lv && trafficNear();
   if (t) return p.mask ? { text: `¡Fuera del coche! · ${carName(t.car.model)}`, time: 0.8, run: () => hijack(t) } : { text: 'Ponte la máscara para llevarte este coche', blocked: true };
+  const race = raceNear(); if (race) return race;
+  const shop = serviceNear(); if (shop) return { text: `${shop.icon} ${shop.name}: atender`, time: 0.25, run: () => openService(shop) };
+  const bed = bedNear(); if (bed) return bed;
   const guard = guardActions();
   if (guard) return guard;
   for (const o of G.loot) {

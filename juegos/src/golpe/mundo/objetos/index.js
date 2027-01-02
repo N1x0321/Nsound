@@ -5,8 +5,9 @@ import { TALLER } from './taller.js';
 import { OFICINA, GYM } from './oficina.js';
 import { TIENDA } from './tienda.js';
 import { OCIO } from './ocio.js';
+import { SERVICIOS } from './servicios.js';
 import { PARED, TECHO } from './pared.js';
 import { STREET_OBJ } from '../calle/mobiliario.js';
 
-export const OBJ = { ...BASE, ...SALON, ...CASA, ...TALLER, ...OFICINA, ...GYM, ...TIENDA, ...OCIO, ...PARED, moto: (o) => STREET_OBJ.moto(o) };
+export const OBJ = { ...BASE, ...SALON, ...CASA, ...TALLER, ...OFICINA, ...GYM, ...TIENDA, ...OCIO, ...SERVICIOS, ...PARED, moto: (o) => STREET_OBJ.moto(o) };
 export { local, TECHO };

@@ -1,6 +1,6 @@
 const KEYS = [
   ['WASD', 'mover'], ['Mayús', 'correr'], ['Ratón', 'apuntar y disparar'], ['Q / C', 'girar'], ['G', 'máscara'], ['E', 'usar (mantener)'],
-  ['T', 'robar tarjeta'], ['X', 'agacharse'], ['N', 'cuaderno'], ['F', '«¡al suelo!»'], ['R', 'recargar'], ['1-4', 'armas'], ['Rueda', 'acercar'], ['P', 'pausa'], ['M', 'silencio'],
+  ['T', 'robar tarjeta'], ['X', 'agacharse'], ['N', 'cuaderno'], ['F', '«¡al suelo!»'], ['R', 'recargar'], ['1-4', 'armas'], ['Rueda', 'acercar'], ['P', 'pausa'], ['M', 'mapa y GPS'], ['K', 'silencio'],
 ];
 
 export default function Ayuda() {

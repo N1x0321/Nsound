@@ -4,23 +4,23 @@ import { clamp } from './util.js';
 import { G, mode, yaw, keys, mouse, stick, setView, turn, pitch, zoom } from './estado.js';
 import { reload, swap } from './tiros.js';
 import { shout, toggleMask, crouch } from './acciones.js';
-import { closePanel, notebook } from './entorno.js';
+import { closePanel, notebook, openPanel } from './entorno.js';
 import { say } from './gente.js';
 
 /** Acciones con nombre, para teclas y botones por igual. */
 export const ACTIONS = {
   fire: (on) => { mouse.down = on; }, use: (on) => { keys.KeyE = on; },
-  alt: (on) => { keys.KeyT = on; }, low: (on) => on && crouch(), notes: (on) => on && notebook(),
+  alt: (on) => { keys.KeyT = on; }, low: (on) => on && crouch(), notes: (on) => on && notebook(), map: (on) => on && openPanel({ type: 'plano' }),
   mask: (on) => on && toggleMask(), reload: (on) => on && (G.p.car ? tune() : reload()), shout: (on) => on && shout(), swap: (on) => on && (G.p.car ? tune() : swap(G.p.gun + 1)), mute: (on) => { if (on) audio.muted = !audio.muted; },
 };
 const tune = () => { const n = radio(radioNow() + 1); say(n ? `📻 ${n}` : 'Radio apagada', 2); };
 export const press = (name, on) => { if (mode === 'play' || !on) ACTIONS[name](on); };
-const KEYS = { KeyG: 'mask', KeyR: 'reload', KeyF: 'shout', KeyM: 'mute', KeyX: 'low', KeyN: 'notes' };
+const KEYS = { KeyG: 'mask', KeyR: 'reload', KeyF: 'shout', KeyM: 'map', KeyK: 'mute', KeyX: 'low', KeyN: 'notes' };
 
 export function listen(view, pause) {
   addEventListener('keydown', (e) => {
     if (e.code.startsWith('Arrow') || e.code === 'Space') { if (mode === 'play') e.preventDefault(); }
-    if (G?.panel) { if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyN') { if (!e.repeat) closePanel(); } return; }
+    if (G?.panel) { if (e.code === 'Escape' || e.code === 'KeyE' || e.code === 'KeyN' || e.code === 'KeyM') { if (!e.repeat) closePanel(); } return; }
     if (e.code === 'Escape' || e.code === 'KeyP') return pause(mode === 'play');
     if (mode !== 'play') return;
     keys[e.code] = true;

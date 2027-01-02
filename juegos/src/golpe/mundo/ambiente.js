@@ -31,7 +31,7 @@ export function dress(k, g, b, lv, room) {
   const H = room.H ?? (lv ? TALL - 0.3 : TALL - 0.02), tone = (list) => list[(b.id.length * 5 + b.id.charCodeAt(0) + lv * 2 + room.type.length) % list.length];
   // suelo
   if (t.suelo) { const [kind, color, rough] = FLOOR[t.suelo], c = color ?? tone(t.suelo === 'moqueta' ? CARPET : BATH); k.box(W, 0.02, L, k.stuff(kind, c, rough), on(cx, lv ? 0.0 : 0.012, cd), TILE[kind]); }
-  else if (lv) k.box(W, 0.02, L, k.stuff('tarima', 0xc8b49c, 0.42), on(cx, 0, cd), TILE.tarima);
+  else if (lv || b.far) { const kind = lv || b.wall === 'madera' ? 'tarima' : b.wall === 'marmol' ? 'marmol' : 'epoxi'; k.box(W, 0.02, L, k.stuff(kind, kind === 'tarima' ? 0xc8b49c : 0xd0d0d8, 0.3), on(cx, lv ? 0 : 0.012, cd), TILE[kind]); }
   if (t.suelo === 'epoxi' && W > 5) for (const s of [-1, 1]) k.box(0.08, 0.022, L - 0.9, k.plain(0xd8a418, 0.6), on(cx + s * (W / 2 - 0.95), lv ? 0.002 : 0.014, cd));
   // paredes: cada lado con su recorrido y los huecos de sus puertas
   const plan = PLANS[b.id][lv], holeAt = (axis, pos) => plan.doors.filter((q) => q.axis === axis && Math.abs((axis === 'x' ? q.d : q.x) - pos) < 0.35);

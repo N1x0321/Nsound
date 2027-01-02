@@ -10,6 +10,7 @@ import { CIVILIANS, GUARDS, UPSTAIRS_CIVS } from './gente.js';
 import { PETS, SPAWN } from './refugio.js';
 import { buildWalls } from './muros.js';
 import { ENTRANCES, PLANS } from './planos.js';
+import { SERVICES } from './servicios.js';
 import { HANG, SIZE } from './medidas.js';
 
 // pared: muebles altos o bajos contra el muro · bajo: los que caben bajo una ventana · centro: islas · cuelga: cuadros, baldas… · fijo: piezas protagonistas
@@ -132,6 +133,7 @@ function floorOf(b, lv) {
   if (!lv) keep.push([door.x - door.hw - 0.2, door.x + door.hw + 0.2, 0, 2.2]);
   if (b.lift) { const s = Math.sign(b.lift[0]), x = b.lift[0]; keep.push([Math.min(x - 1.2, x + 1.2, s * b.in), Math.max(x - 1.2, x + 1.2, s * b.in), b.lift[1] - 1, b.lift[1] + 1]); }
   for (const o of [...DEVICES, ...OBJECTIVES].filter((s) => s.b === b.id && (s.lv || 0) === lv)) { const [x, d] = o.at, q = o.shape ? 0.95 : 0.8; keep.push([x - q, x + q, d - q, d + q]); goals.push([x, d, 1.35]); }
+  for (const s of SERVICES) if (s.b === b.id && !lv) { const [x, d] = s.at; keep.push([x - 0.7, x + 0.7, d - 0.7, d + 0.7]); goals.push([x, d, 0.6]); }
   const feet = lv ? [...GUARDS.filter((g) => g.lv === lv).flatMap((g) => g.pts.map(([x, z]) => ({ x, z }))), ...UPSTAIRS_CIVS.filter((c) => c.lv === lv)] : [...GUARDS.filter((g) => !g.lv).flatMap((g) => g.pts), ...CIVILIANS].map(([x, z]) => ({ x, z })).concat(PETS.beds, PETS.bowls, SPAWN);
   for (const p of feet) { const [x, d] = loc(p); if (Math.abs(x) < b.in && d > 0 && d < b.d) { keep.push([x - 0.72, x + 0.72, d - 0.72, d + 0.72]); goals.push([x, d, 0.3]); } }
   if (!lv) for (const p of PROPS) { const q = [loc({ x: p.x, z: p.z }), loc({ x: p.x + p.w, z: p.z + p.d })], r = [Math.min(q[0][0], q[1][0]), Math.max(q[0][0], q[1][0]), Math.min(q[0][1], q[1][1]), Math.max(q[0][1], q[1][1])]; if (r[1] > -b.in && r[0] < b.in && r[3] > 0 && r[2] < b.d) { solid.push(r); keep.push([r[0] - 0.3, r[1] + 0.3, r[2] - 0.3, r[3] + 0.3]); } }

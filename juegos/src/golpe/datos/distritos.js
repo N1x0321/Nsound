@@ -1,7 +1,7 @@
 // La ciudad nueva: qué hay en cada manzana. Casas, torres, naves, árboles, farolas y suelos, todo como datos.
-import { CELLS, NORTH, SEA, SOUTH, STREETS, X0, X1, onRoad } from './ciudad.js';
+import { CELLS, DISTRICTS, onRoad, RIVER, shore, STREETS, X0, X1, Z0, Z1 } from './ciudad.js';
 import { at, BUILDINGS, rectOf, VILLAS } from './edificios.js';
-import { PLACES } from './lugares.js';
+import { AIRPORT, HILLS, PLACES } from './lugares.js';
 
 let seed = 4177;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -24,7 +24,7 @@ export const SIGN_LIST = SIGNS.map((text, i) => [text, [0x3ddc84, 0xffa94d, 0xff
 export const MODELS = {
   ladrillo4: [14, 16, 17.5], ladrillo6: [14, 16, 23.9], ladrillo5e: [10, 16, 20.7], colonial3: [14, 16, 14.6], colonial4: [14, 16, 17.9], colonial3e: [10, 16, 14.6], brutal5: [14, 16, 20.7], brutal7: [14, 16, 27.1], brutal5e: [10, 16, 20.7], cristal6: [14, 16, 23.9], cristal9: [14, 16, 33.5], cristal7e: [10, 16, 27.1],
   torre16: [24, 22, 60], torre22: [24, 22, 82], torre28: [24, 22, 104], torre19: [24, 22, 71],
-  casa1: [7.2, 7.6, 4], casa2: [7.2, 7.6, 7], casa3: [7.2, 7.6, 10], casa2b: [7.2, 7.6, 7], casa3b: [7.2, 7.6, 10],
+  casa1: [7.2, 7.6, 2.9], casa2: [7.2, 7.6, 5.85], casa3: [7.2, 7.6, 8.8], casa2b: [7.2, 7.6, 5.85], casa3b: [7.2, 7.6, 8.8],
   nave1: [26, 20, 10], nave2: [20, 20, 8.5], hotel9: [24, 16, 34], hotel12: [24, 16, 44], hotel7: [24, 16, 27.5],
 };
 const MIX = { barrio: [['ladrillo4', 'colonial3', 'brutal5', 'ladrillo6', 'colonial4'], ['ladrillo5e', 'colonial3e', 'brutal5e']], comercial: [['cristal6', 'brutal7', 'ladrillo6', 'cristal9', 'colonial4'], ['cristal7e', 'ladrillo5e', 'brutal5e']], hoteles: [['cristal6', 'colonial4', 'brutal5'], ['colonial3e', 'cristal7e']] };
@@ -57,10 +57,10 @@ function ring(q, kinds) {
 const FILL = {
   barrio: (q) => ring(q, MIX.barrio), comercial: (q) => ring(q, MIX.comercial),
   hoteles(q) { const x0 = q.x0 + WALK, x1 = q.x1 - WALK, z0 = q.z0 + WALK, z1 = q.z1 - WALK; let x = x0; const free = busy.filter((r) => r.x < x1 && r.x + r.w > x0 && r.z < z1 && r.z + r.d > z1 - 16).map((r) => [r.x, r.x + r.w]).sort((a, b) => a[0] - b[0]); const spans = []; for (const [a, b] of free) { spans.push([x, a]); x = b; } spans.push([x, x1]);
-    for (const [a, b] of spans) { const n = Math.floor((b - a) / 24.4); for (let i = 0; i < n; i++) lot('s', a + ((b - a - n * 24) / (n + 1)) * (i + 1) + 24 * i + 12, z1, ['hotel9', 'hotel12', 'hotel7'][(q.c + i) % 3]); }
+    for (const [a, b] of spans) { const n = Math.floor((b - a) / 24.4), rest = b - a - n * 24, gap = rest > 12 ? 0.9 : rest / (n + 1); for (let i = 0; i < n; i++) lot('s', a + gap * (i + 1) + 24 * i + 12, z1, ['hotel9', 'hotel12', 'hotel7'][(q.c + i) % 3]); }
     side('s', x0, x1, z1, MIX.hoteles); side('n', x0, x1, z0, MIX.hoteles); side('o', z0 + 17, z1 - 17, x0, MIX.hoteles, 5); side('e', z0 + 17, z1 - 17, x1, MIX.hoteles, 5);
     const a = x0 + 16.6, b = x1 - 16.6, c = z0 + 16.6, d = z1 - 16.6, cx = (a + b) / 2, cz = (c + d) / 2; PATCHES.push(['piscina', a, c, b - a, d - c, q.c]); for (let i = 0; i < 8; i++) for (const s of [-1, 1]) THINGS.push(['tumbona', cx - 11 + i * 3.1, cz + s * 9.4, s > 0 ? Math.PI : 0]); for (const sx of [-1, 1]) for (const z of [-13, -5, 5, 13]) THINGS.push(['palmera', cx + sx * (Math.min(b - a, 46) / 2 - 2.4), cz + z, 0]); THINGS.push(['barra', cx, cz + 15, Math.PI]); },
-  centro(q) { const w = q.x1 - q.x0, tall = q.z1 - q.z0 > 60, n = Math.floor((w - 7) / 25), x = (i) => q.x0 + WALK + ((i + 0.5) * (w - 7)) / n, set = ['torre16', 'torre22', 'torre28', 'torre19']; for (let i = 0; i < n; i++) { lot('s', x(i), q.z1 - WALK, set[(i + q.c + q.r) % 4]); if (tall) lot('n', x(i), q.z0 + WALK, set[(i + q.c + q.r + 2) % 4]); }
+  centro(q) { const w = q.x1 - q.x0, tall = q.z1 - q.z0 > 60, n = Math.floor((w - 7) / 24.2), x = (i) => q.x0 + WALK + ((i + 0.5) * (w - 7)) / n, set = ['torre16', 'torre22', 'torre28', 'torre19']; for (let i = 0; i < n; i++) { lot('s', x(i), q.z1 - WALK, set[(i + q.c + q.r) % 4]); if (tall) lot('n', x(i), q.z0 + WALK, set[(i + q.c + q.r + 2) % 4]); }
     side('s', q.x0 + WALK, q.x1 - WALK, q.z1 - WALK, MIX.comercial); side('n', q.x0 + WALK, q.x1 - WALK, q.z0 + WALK, MIX.comercial);
     const c = tall ? q.z0 + 28.5 : q.z0 + 20, d = tall ? q.z1 - 28.5 : q.z0 + 21; if (tall) { PATCHES.push(['plaza', q.x0 + WALK, c, w - 7, d - c]); for (let i = 0; i < 7; i++) THINGS.push(['arbol', q.x0 + 8 + i * ((w - 16) / 6), c + 4, 0], ['arbol', q.x0 + 8 + i * ((w - 16) / 6), d - 4, 0]); THINGS.push(['fuente', (q.x0 + q.x1) / 2, (c + d) / 2, 0]); for (const s of [-1, 1]) for (const z of [-3, 3]) THINGS.push(['banco', (q.x0 + q.x1) / 2 + s * 14, (c + d) / 2 + z, z > 0 ? Math.PI : 0], ['puesto', (q.x0 + q.x1) / 2 + s * 26, (c + d) / 2 + z * 1.6, z > 0 ? Math.PI : 0]); } },
   comuna(q) { const rows = Math.floor((q.z1 - q.z0 - 7 + 2.6) / 18.4), gap = (q.z1 - q.z0 - 7 - rows * 15.8) / Math.max(1, rows - 1), n = 9, step = (q.x1 - q.x0 - 7) / n, kinds = ['casa2', 'casa3', 'casa1', 'casa2b', 'casa3b', 'casa2'];
@@ -77,7 +77,7 @@ for (const q of CELLS) FILL[q.kind]?.(q);
 
 // aceras de la ciudad nueva: farola, árbol y mobiliario junto al bordillo, sin tapar puertas ni esquinas
 const STREETSIDE = ['papelera', 'banco', 'arbol', 'moto', 'parquimetro', 'arbol', 'hidrante', 'bicis', 'papelera', 'arbol', 'buzon', 'expendedora', 'arbol', 'scooter', 'armario', 'quiosco'], doors = BUILDINGS.filter((b) => b.far).map((b) => at(b, 0, -2));
-const old = (x, z) => x > -7 && x < 201 && z > -5 && z < 153;
+export const old = (x, z) => x > -7 && x < 201 && z > -5 && z < 153;
 for (const q of CELLS) {
   if (q.kind === 'casco') continue; let n = q.c * 7 + q.r * 3; const palms = q.kind === 'ricos' || q.kind === 'hoteles';
   for (const [x0, z0, x1, z1, ry] of [[q.x0, q.z0 + 0.75, q.x1, q.z0 + 0.75, Math.PI], [q.x0, q.z1 - 0.75, q.x1, q.z1 - 0.75, 0], [q.x0 + 0.75, q.z0, q.x0 + 0.75, q.z1, -Math.PI / 2], [q.x1 - 0.75, q.z0, q.x1 - 0.75, q.z1, Math.PI / 2]]) {
@@ -86,17 +86,32 @@ for (const q of CELLS) {
   }
 }
 // malecón y playa
-for (let x = -196; x < 590; x += 11) { if (!STREETS.v.some((v) => Math.abs(x - v - 5) < 4)) THINGS.push(['palmera', x, SOUTH + 2.2, 0]); THINGS.push([x % 3 ? 'banco' : 'papelera', x + 5, SOUTH + 8.6, 0]); LAMPS_NEW.push([x + 3, SOUTH + 1.2, Math.PI]); }
-const pier = PLACES.filter((p) => p.beach).map((p) => p.area), clear = (x, z, r = 2) => !pier.some((a) => x > a.x - r && x < a.x + a.w + r && z > a.z - r && z < a.z + a.d + r);
-for (let x = -190; x < 390; x += 6.2) for (const z of [371, 379, 388]) { const a = x + (z % 2) * 3; if (!clear(a, z, 3) || rnd() < 0.2) continue; THINGS.push(['sombrilla', a, z, rnd() * 6], ['tumbona', a - 1, z + 0.5, 0], ['tumbona', a + 1, z + 0.5, 0]); }
-for (let x = -170; x < 380; x += 78) if (clear(x, 396, 5)) THINGS.push(['socorrista', x, 396, 0]);
-for (let x = -130; x < 380; x += 118) if (clear(x, 366, 6)) THINGS.push(['chiringuito', x, 366.5, 0]);
-for (let x = -190; x < 590; x += 17) if (clear(x, 365)) THINGS.push(['palmera', x + rnd() * 5, 364.6 + rnd() * 3, 0]);
+const reserved = PLACES.filter((p) => p.area).map((p) => p.area), clear = (x, z, r = 2) => !reserved.some((a) => x > a.x - r && x < a.x + a.w + r && z > a.z - r && z < a.z + a.d + r), PROM = 434;
+for (let x = -44; x < 424; x += 11) { if (clear(x, PROM + 12, 1)) THINGS.push(['palmera', x, PROM + 2.2, 0]); THINGS.push([x % 3 ? 'banco' : 'papelera', x + 5, PROM + 8.6, 0]); LAMPS_NEW.push([x + 3, PROM + 1.2, Math.PI]); }
+for (let x = -24; x < 398; x += 6.2) for (const z of [455, 463, 472]) { const a = x + (z % 2) * 3; if (!clear(a, z, 3) || z > shore(a) - 9 || rnd() < 0.2) continue; THINGS.push(['sombrilla', a, z, rnd() * 6], ['tumbona', a - 1, z + 0.5, 0], ['tumbona', a + 1, z + 0.5, 0]); }
+for (let x = 10; x < 390; x += 74) if (clear(x, 478, 5)) THINGS.push(['socorrista', x, 477, 0]);
+for (let x = -4; x < 390; x += 96) if (clear(x, 449, 6)) THINGS.push(['chiringuito', x, 449, 0]);
+for (let x = -24; x < 420; x += 15) if (clear(x, 447)) THINGS.push(['palmera', x + rnd() * 5, 447 + rnd() * 3, 0]);
+for (let x = 446; x < 620; x += 12) { THINGS.push(['palmera', x, 368, 0], ['banco', x + 5, 373, 0]); LAMPS_NEW.push([x + 3, 366.6, Math.PI]); }
+
+// avenidas entre barrios: farolas y árboles a los dos lados
+const inTown = (x, z, pad) => DISTRICTS.some((d) => x > d.v[0] - pad && x < d.v.at(-1) + 10 + pad && z > d.h[0] - pad && z < d.h.at(-1) + 10 + pad), bridge = (x, z) => Math.abs(x - RIVER.x(z)) < RIVER.half + 9;
+for (const [axis, list] of Object.entries(STREETS)) for (const q of list) for (const s of [-1, 1]) { const line = s < 0 ? q.p - 2.2 : q.p + 12.2, ry = axis === 'h' ? (s < 0 ? 0 : Math.PI) : s < 0 ? Math.PI / 2 : -Math.PI / 2; let n = s > 0 ? 1 : 0; for (let a = q.a + 6; a < q.b - 4; a += 13, n++) { const x = axis === 'h' ? a : line, z = axis === 'h' ? line : a; if (inTown(x, z, 6) || onRoad(x, z, 1.4)) continue; if (n % 2) { const c = s < 0 ? q.p - 0.9 : q.p + 10.9; LAMPS_NEW.push(axis === 'h' ? [x, c, ry] : [c, z, ry]); } else if (!(axis === 'h' && bridge(x, z))) THINGS.push([n % 4 ? 'arbol' : 'seto', x, z, ry]); } }
+/** El campo entre barrios: bosque, claros con flores, rocas y senderos. Nada de descampados vacíos. */
+const hill = (x, z) => HILLS.some(([a, b, rx, rz]) => ((x - a) / rx) ** 2 + ((z - b) / rz) ** 2 < 1), wild = (x, z) => Math.sin(x / 47) * Math.cos(z / 39) + Math.sin((x + z) / 71);
+export const FIELD = [];
+for (let x = X0 + 5; x < X1 - 4; x += 8.5) for (let z = Z0 + 5; z < Z1 - 6; z += 8.5) {
+  const a = x + (rnd() - 0.5) * 6, b = z + (rnd() - 0.5) * 6, k = rnd(), w = wild(a, b);
+  if (inTown(a, b, 7) || onRoad(a, b, 4.6) || b > shore(a) - 6 || Math.abs(a - RIVER.x(b)) < RIVER.half + 3 || !clear(a, b, 3) || (a > AIRPORT.x0 - 3 && a < AIRPORT.x1 + 3 && b < -322) || (b > 430 && a > -60) || hill(a, b)) continue;
+  const near = Math.abs(a - RIVER.x(b)) < RIVER.half + 9; if (near) { FIELD.push([k < 0.35 ? 'palmera' : k < 0.7 ? 'arbusto' : 'roca', a, b, k * 6]); continue; }
+  FIELD.push([w > 0.25 ? (k < 0.5 ? 'pino' : k < 0.86 ? 'arbol' : 'arbusto') : w > -0.6 ? (k < 0.34 ? 'arbol' : k < 0.5 ? 'pino' : k < 0.72 ? 'arbusto' : k < 0.84 ? 'flores2' : k < 0.9 ? 'roca' : 'hierba') : k < 0.3 ? 'flores2' : k < 0.5 ? 'arbusto' : k < 0.6 ? 'roca' : k < 0.72 ? 'arbol' : 'hierba', a, b, k * 6]);
+}
+THINGS.push(...FIELD);
 
 /** Paseos de la ciudad nueva: la acera de cada manzana. */
-export const WALKS_NEW = CELLS.filter((q) => q.kind !== 'casco').map((q) => [[q.x0 + 2.2, q.z0 + 2.2], [q.x1 - 2.2, q.z0 + 2.2], [q.x1 - 2.2, q.z1 - 2.2], [q.x0 + 2.2, q.z1 - 2.2]]).concat([[[-190, 358], [200, 358]], [[200, 358], [570, 358]], [[-150, 384], [60, 384]], [[120, 384], [370, 384]]]);
+export const WALKS_NEW = CELLS.filter((q) => q.kind !== 'casco').map((q) => [[q.x0 + 2.2, q.z0 + 2.2], [q.x1 - 2.2, q.z0 + 2.2], [q.x1 - 2.2, q.z1 - 2.2], [q.x0 + 2.2, q.z1 - 2.2]]).concat([[[-30, 440], [200, 440]], [[200, 440], [410, 440]], [[-20, 468], [84, 468]], [[112, 468], [380, 468]], [[450, 370], [620, 370]]]);
 /** Tamaño de lo que estorba: [ancho, fondo, alto]. Lo que no sale aquí se atraviesa. */
-export const THING_SIZE = { arbol: [0.5, 0.5, 2.6], palmera: [0.5, 0.5, 2.6], banco: [1.8, 0.6, 0.9], papelera: [0.5, 0.5, 1], moto: [1.9, 0.75, 1.1], scooter: [1.7, 0.7, 1.1], hidrante: [0.4, 0.4, 0.8], bicis: [2, 0.7, 1], buzon: [0.5, 0.5, 1.3], expendedora: [1, 0.8, 1.9], armario: [1, 0.5, 1.3], quiosco: [2.6, 1.3, 2.6], basura: [1.9, 1.1, 1.4], contenedorbasura: [1.9, 1.1, 1.4], cajas: [1.3, 1, 1.5], palet: [1.3, 1.3, 1.1], fuente: [5, 5, 1], juegos: [4.6, 3, 2.4], grada: [12, 1.8, 1.1], aro: [0.5, 0.5, 3], seto: [3, 0.9, 1.1], barra: [5, 1.6, 1.2], puesto: [2.4, 1.6, 2.4], maceta: [0.7, 0.7, 1], contenedor: [6.1, 2.5, 2.6], tanque: [4, 4, 6], bolardo: [0.3, 0.3, 0.9], tumbona: [0.7, 1.9, 0.4], sombrilla: [0.14, 0.14, 2.2], socorrista: [2, 2, 3], chiringuito: [6, 3, 2.8] };
+export const THING_SIZE = { arbol: [0.5, 0.5, 2.6], palmera: [0.5, 0.5, 2.6], banco: [1.8, 0.6, 0.9], papelera: [0.5, 0.5, 1], moto: [1.9, 0.75, 1.1], scooter: [1.7, 0.7, 1.1], hidrante: [0.4, 0.4, 0.8], bicis: [2, 0.7, 1], buzon: [0.5, 0.5, 1.3], expendedora: [1, 0.8, 1.9], armario: [1, 0.5, 1.3], quiosco: [2.6, 1.3, 2.6], basura: [1.9, 1.1, 1.4], contenedorbasura: [1.9, 1.1, 1.4], cajas: [1.3, 1, 1.5], palet: [1.3, 1.3, 1.1], fuente: [5, 5, 1], juegos: [4.6, 3, 2.4], grada: [12, 1.8, 1.1], aro: [0.5, 0.5, 3], seto: [3, 0.9, 1.1], barra: [5, 1.6, 1.2], puesto: [2.4, 1.6, 2.4], maceta: [0.7, 0.7, 1], contenedor: [6.1, 2.5, 2.6], tanque: [4, 4, 6], bolardo: [0.3, 0.3, 0.9], tumbona: [0.7, 1.9, 0.4], pino: [0.5, 0.5, 2.6], roca: [1.5, 1.3, 1], sombrilla: [0.14, 0.14, 2.2], socorrista: [2, 2, 3], chiringuito: [6, 3, 2.8] };
 const quarter = (ry) => Math.abs(Math.sin(ry)) > 0.7;
 const own = THINGS.filter(([k, x, z]) => !(THING_SIZE[k] && (onRoad(x, z, 0.1) || old(x, z) || busy.some((q) => x > q.x - 0.3 && x < q.x + q.w + 0.3 && z > q.z - 0.3 && z < q.z + q.d + 0.3)))); THINGS.length = 0; THINGS.push(...own);
 /** Todo lo que para el paso en la ciudad nueva. */
@@ -107,6 +122,6 @@ export const CITY_SOLIDS = [
   // el mar y la valla del aeropuerto
   ...PLACES.find((p) => p.id === 'mar').solids,
 ].filter((s, i, a) => a.indexOf(s) === i);
-export const EXITS = STREETS.h.flatMap((z) => [{ x: X0, z: z + 5, ry: Math.PI / 2 }, { x: X1, z: z + 5, ry: -Math.PI / 2 }]);
+/** Salidas: las avenidas que llegan al borde del mapa. */
+export const EXITS = STREETS.h.flatMap((q) => [...(q.a <= X0 ? [{ x: X0, z: q.p + 5, ry: Math.PI / 2, name: 'AUTOPISTA SUR' }] : []), ...(q.b >= X1 ? [{ x: X1, z: q.p + 5, ry: -Math.PI / 2, name: 'RUTA DE LA SIERRA' }] : [])]);
 export const POSTS_NEW = LAMPS_NEW.filter(([x, z]) => !old(x, z)).map(([x, z]) => [x, z, 0.14]);
-void NORTH; void SEA;

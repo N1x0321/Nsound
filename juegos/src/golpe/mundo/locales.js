@@ -1,32 +1,32 @@
 // Los locales: muros, techos, fachadas, pared protagonista y puertas.
 import * as THREE from 'three';
 import { S, TALL } from '../datos/ciudad.js';
-import { BUILDINGS, byId } from '../datos/edificios.js';
+import { BUILDINGS, byId, CLASSIC } from '../datos/edificios.js';
 import { buildWalls } from '../datos/muros.js';
 import { TILE, pane } from './texturas.js';
 
 export function buildShops(k) {
   const { scene, light, halo, lam, plain, glow, put, mtx, box, cyl, piece, M } = k;
   const inner = Object.fromEntries(BUILDINGS.map((b) => [b.id, []])); // inner: lo que se oculta al estar dentro, arriba
-  const walls = buildWalls();
+  const walls = buildWalls(); let into = scene;
   /** Escaparate: zócalo, montantes, travesaño y cristal. En la bodega, chapa fija a los lados del portón. */
   const shopfront = (w, cx, cz, b) => {
     if (w.gate) { box(w.w, 4.4, 0.16, lam('chapa'), mtx(cx, 2.2, cz), 2); return; }
     const fr = plain(0x1a1a22, 0.35, 0.7), n = Math.max(1, Math.round(w.w / 1.7)); box(w.w, 0.32, 0.2, fr, mtx(cx, 0.16, cz)); box(w.w, 0.1, 0.16, fr, mtx(cx, 2.78, cz)); box(w.w, 0.14, 0.2, fr, mtx(cx, TALL - 0.07, cz)); box(w.w, 0.03, 0.05, glow(b.neon, 1.5), mtx(cx, 0.34, cz + (b.f === 's' ? 0.1 : -0.1)));
     for (let i = 0; i <= n; i++) box(0.07, TALL, 0.16, fr, mtx(w.x + (i * w.w) / n, TALL / 2, cz));
-    const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL - 0.4, 0.02), (M.shopglass ||= pane({ color: 0xa8c0d8, roughness: 0.03, metalness: 0.6, opacity: 0.13 }))); p.position.set(cx, TALL / 2 + 0.15, cz); scene.add(p);
+    const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL - 0.4, 0.02), (M.shopglass ||= pane({ color: 0xa8c0d8, roughness: 0.03, metalness: 0.6, opacity: 0.13 }))); p.position.set(cx, TALL / 2 + 0.15, cz); into.add(p);
   };
-  for (const w of walls) {
+  const wall = (w) => {
     const cx = w.x + w.w / 2, cz = w.z + w.d / 2, b = byId[w.b];
-    if (w.fill || w.garage || w.bar || w.lv || w.thin) continue;
-    if (w.shop || w.gate) { shopfront(w, cx, cz, b); continue; }
-    if (w.fence) { box(w.w, 1, w.d, lam('piedra'), mtx(cx, 0.5, cz), TILE.piedra); const long = Math.max(w.w, w.d), alongX = w.w > w.d; for (let t = 0.3; t < long; t += 0.34) cyl(0.035, 0.035, 1.3, plain(0x14141c, 0.4, 0.7), mtx(alongX ? w.x + t : cx, 1.6, alongX ? cz : w.z + t), 5); box(alongX ? w.w : 0.08, 0.07, alongX ? 0.08 : w.d, plain(0x14141c, 0.4, 0.7), mtx(cx, 2.2, cz)); for (let t = 0; t <= long; t += 6) { const px = alongX ? w.x + Math.min(t, long - 0.3) : cx, pz = alongX ? cz : w.z + Math.min(t, long - 0.3); box(0.8, 2.4, 0.8, lam('piedra'), mtx(px, 1.2, pz), TILE.piedra); box(0.44, 0.34, 0.44, glow(0xffcf80, 0.95), mtx(px, 2.57, pz)); if (t % 12 === 0) light(px, 2.9, pz, 0xffc98a, 6); } continue; }
-    if (w.glass) { const m = (M.glass ||= new THREE.MeshStandardMaterial({ color: 0x9fb8e0, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.16, depthWrite: false })); const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL, w.d), m); p.position.set(cx, TALL / 2, cz); scene.add(p); for (let t = 0; t <= w.w + 0.01; t += w.w / 3) box(0.12, TALL, 0.2, plain(0x1a1a22, 0.4, 0.6), mtx(w.x + t, TALL / 2, cz)); continue; }
-    if (b.open && b.id !== 'bodega' && w.l[2] === 0 && w.l[3] === 0.5) { box(w.w, w.h, Math.max(0.1, w.d - 0.2), plain(0x0d0d16, 0.9), mtx(...[cx, w.h / 2, cz + (b.f === 's' ? -0.15 : 0.15)])); continue; }
+    if (w.fill || w.garage || w.bar || w.lv || w.thin) return;
+    if (w.shop || w.gate) { shopfront(w, cx, cz, b); return; }
+    if (w.fence) { box(w.w, 1, w.d, lam('piedra'), mtx(cx, 0.5, cz), TILE.piedra); const long = Math.max(w.w, w.d), alongX = w.w > w.d; for (let t = 0.3; t < long; t += 0.34) cyl(0.035, 0.035, 1.3, plain(0x14141c, 0.4, 0.7), mtx(alongX ? w.x + t : cx, 1.6, alongX ? cz : w.z + t), 5); box(alongX ? w.w : 0.08, 0.07, alongX ? 0.08 : w.d, plain(0x14141c, 0.4, 0.7), mtx(cx, 2.2, cz)); for (let t = 0; t <= long; t += 6) { const px = alongX ? w.x + Math.min(t, long - 0.3) : cx, pz = alongX ? cz : w.z + Math.min(t, long - 0.3); box(0.8, 2.4, 0.8, lam('piedra'), mtx(px, 1.2, pz), TILE.piedra); box(0.44, 0.34, 0.44, glow(0xffcf80, 0.95), mtx(px, 2.57, pz)); if (t % 12 === 0) light(px, 2.9, pz, 0xffc98a, 6); } return; }
+    if (w.glass) { const m = (M.glass ||= new THREE.MeshStandardMaterial({ color: 0x9fb8e0, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.16, depthWrite: false })); const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL, w.d), m); p.position.set(cx, TALL / 2, cz); into.add(p); for (let t = 0; t <= w.w + 0.01; t += w.w / 3) box(0.12, TALL, 0.2, plain(0x1a1a22, 0.4, 0.6), mtx(w.x + t, TALL / 2, cz)); return; }
+    if (b.open && b.id !== 'bodega' && w.l[2] === 0 && w.l[3] === 0.5) { box(w.w, w.h, Math.max(0.1, w.d - 0.2), plain(0x0d0d16, 0.9), mtx(...[cx, w.h / 2, cz + (b.f === 's' ? -0.15 : 0.15)])); return; }
     const cut = w.l[2] === 0.1 && b.open && b.id !== 'bodega' ? 0.5 : 0; box(w.w, w.h, w.d - cut, lam(b.wall), mtx(cx, w.h / 2, cz + (b.f === 's' ? -cut : cut) / 2), TILE[b.wall]);
-  }
-  for (const b of BUILDINGS) {
-    const g = new THREE.Group(); g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI; scene.add(g);
+  };
+  const shop = (b) => {
+    const g = new THREE.Group(); g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI; into.add(g);
     const L = (x, d) => { const s = b.f === 's' ? 1 : -1; return [b.cx + x * s, b.cz - d * s]; }, ry = g.rotation.y, tall = b.tall || TALL, neon = glow(b.neon, 1.6);
     const at3 = (x, y, d, r = 0) => { const [X, Z] = L(x, d); return mtx(X, y, Z, ry + r); };
     // techo con tubos de luz
@@ -52,6 +52,10 @@ export function buildShops(k) {
       const gold = plain(0xd9a84a, 0.25, 0.9), rope = plain(0x9c1a26, 0.7);
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const d = -1 - i * 1.5; cyl(0.05, 0.05, 1, gold, at3(s * 1.75, 0.5, d), 10); cyl(0.2, 0.22, 0.06, gold, at3(s * 1.75, 0.03, d), 16); put(new THREE.SphereGeometry(0.09, 12, 8), gold, at3(s * 1.75, 1.05, d)); if (i < 2) put(new THREE.TorusGeometry(0.9, 0.03, 6, 12, 1.97).rotateZ(Math.PI + 0.585).rotateY(Math.PI / 2), rope, at3(s * 1.75, 1.62, d - 0.75)); }
     }
-  }
-  return { walls, inner };
+  };
+  for (const w of walls) if (!w.b || !byId[w.b].far) wall(w);
+  for (const b of CLASSIC) shop(b);
+  /** Un local de la ciudad nueva, en su propio grupo. */
+  const raise = (b, parent) => k.zone((g) => { into = g; for (const w of walls) if (w.b === b.id) wall(w); shop(b); into = scene; }, parent);
+  return { walls, inner, raise };
 }

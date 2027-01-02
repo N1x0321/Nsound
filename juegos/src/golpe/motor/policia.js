@@ -1,7 +1,7 @@
 // Patrullas GT-R y oleadas.
 import * as THREE from 'three';
-import { H, ROADS, W } from '../datos/ciudad.js';
-import { COP_SPAWNS } from '../datos/gente.js';
+import { STREETS } from '../datos/ciudad.js';
+import { spotNear } from './calles.js';
 import { CAR } from '../mundo/coches/index.js';
 import { intensity, sfx } from './sonido.js';
 import { rnd, clamp } from './util.js';
@@ -18,13 +18,12 @@ export function flash(c) {
 }
 /** Patrulla GT-R: entra por la calle más cercana, frena cerca y baja a los agentes. */
 export function patrol(crew) {
-  const p = G.p, rows = [...ROADS.h.map((r) => ({ along: 'x', c: r + 5, d: Math.abs(p.z - r - 5) })), ...ROADS.v.map((r) => ({ along: 'z', c: r + 5, d: Math.abs(p.x - r - 5) }))].sort((a, b) => a.d - b.d);
-  const road = rows[0], max = road.along === 'x' ? W : H, me = road.along === 'x' ? p.x : p.z;
-  let side = Math.random() < 0.5 ? -1 : 1, stop = me + side * rnd(11, 16);
-  if (stop < 8 || stop > max - 8) { side = -side; stop = me + side * 13; }
+  const p = G.p, rows = [...STREETS.h.map((q) => ({ along: 'x', q })), ...STREETS.v.map((q) => ({ along: 'z', q }))].map((r) => { const me = r.along === 'x' ? p.x : p.z, off = Math.max(0, r.q.a - me, me - r.q.b); return { ...r, me, c: r.q.p + 5, d: Math.abs((r.along === 'x' ? p.z : p.x) - r.q.p - 5) + off * 2 }; }).sort((a, b) => a.d - b.d);
+  const road = rows[0], me = clamp(road.me, road.q.a + 8, road.q.b - 8), room = (s) => (s > 0 ? road.q.b - me : me - road.q.a);
+  let side = Math.random() < 0.5 ? -1 : 1; if (room(side) < 40) side = -side; let stop = me + side * rnd(11, 16);
   while (G.cars.some((c) => c.road === road.c && Math.abs(c.stop - stop) < 7)) stop += side * 7;
-  stop = clamp(stop, 6, max - 6);
-  const lane = road.c - side * (road.along === 'x' ? 1 : -1) * 1.7, from = side > 0 ? max + 25 : -25, dir = -side;
+  stop = clamp(stop, road.q.a + 6, road.q.b - 6);
+  const lane = road.c - side * (road.along === 'x' ? 1 : -1) * 1.7, from = clamp(me + side * 115, road.q.a + 2, road.q.b - 2), dir = -side;
   const obj = world.carAt(PATROL, undefined, 0, 0, road.along === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : dir > 0 ? 0 : Math.PI, undefined, { plate: 'PON' }), unit = obj.userData.car; unit.lights(2); unit.driver(true, { coat: 0x1a2740 });
   const halos = CAR[PATROL].sirens.map(([x, y, z], i) => world.halo(x, y + 0.03, z, i ? 0x2f6bff : 0xff2030, 2.8, unit.body));
   G.objects.push(obj);
@@ -59,5 +58,5 @@ export function updatePolice(dt) {
   let n = Math.min(14 - G.npcs.filter((o) => alive(o) && (o.kind === 'cop' || o.kind === 'swat')).length, 2 + G.wave);
   const kinds = Array.from({ length: Math.max(0, n) }, (_, i) => (G.wave >= 3 && i % 3 === 0 ? 'swat' : 'cop'));
   while (kinds.length && G.cars.length < 7) patrol(kinds.splice(0, 3));
-  if (kinds.length) { const far = COP_SPAWNS.filter(([x, z]) => Math.hypot(x - G.p.x, z - G.p.z) > 30), [x, z] = far[(Math.random() * far.length) | 0]; kinds.forEach((k, i) => addNpc(k, x + (i - 1) * 0.9, z, { state: 'combat' })); }
+  if (kinds.length) { const q = spotNear(G.p, 34, 75) || { x: G.p.x + 40, z: G.p.z }, { x, z } = q; kinds.forEach((k, i) => addNpc(k, x + (i - 1) * 0.9, z, { state: 'combat' })); }
 }

@@ -22,6 +22,9 @@ import { createProbes } from './coches/reflejos.js';
 import { buildStreet } from './calle/index.js';
 import { buildRain } from './lluvia.js';
 import { createCulling } from './lejania.js';
+import { buildCity } from './ciudad/index.js';
+import { SPAWN } from '../datos/refugio.js';
+import { Hash } from '../motor/rejilla.js';
 import { createPool, createLighting } from './luces.js';
 
 export async function buildWorld(scene, renderer, { low, onProgress }) {
@@ -34,18 +37,19 @@ export async function buildWorld(scene, renderer, { low, onProgress }) {
 
   const lamp = new THREE.SpotLight(0xf0f4ff, 0, 42, 0.5, 0.7, 1.2); scene.add(lamp, lamp.target);
   const k = createKit(scene, low), pool = createPool(scene), { ground, maps, gu } = buildGround(scene, low, pool), garage = createGarage(k, { low }), { carAt } = garage;
-  const sky = buildSky(k), { walls, inner } = buildShops(k);
+  const sky = buildSky(k), { walls, inner, raise } = buildShops(k), city = buildCity(k, scene, low, raise, inner);
   buildFacades(k); buildWarehouse(k); inner.mansion.push(...buildMansion(k)); buildFurniture(k, carAt); buildPets(k); buildScreens(k); buildStage(k);
-  const floors = buildFloors(k, carAt), loot = buildLoot(k), devices = buildDevices(k);
+  const loot = buildLoot(k), devices = buildDevices(k), floors = buildFloors(k, carAt, devices);
   const vault = buildVault(k), street = buildStreet(k), { rain, fall } = buildRain(scene, low);
-  k.flush(); floors.near(82, 60, 30);
-  const cull = createCulling(scene, ground, [...sky, rain, ], low, garage, floors), probes = low ? null : createProbes(scene, renderer, ground), lighting = createLighting(pool, k.lights, gu);
+  k.flush(); floors.near(82, 60, 30); city.warm(SPAWN);
+  const cull = createCulling(scene, ground, [...sky.all, rain], low, garage, floors, city), probes = low ? null : createProbes(scene, renderer, ground), lighting = createLighting(pool, k.lights, gu);
   let floor = '';
   return {
-    walls, maps, vault, loot, devices, ground, carAt, garage, posts: street.posts, signals: street.signals, kick: street.kick, resetLoose: street.resetLoose, halo: k.halo, glowMap: k.glowMap,
+    city, pending: () => city.pending + floors.pending,
+    walls, maps, vault, loot, devices, ground, carAt, garage, posts: new Hash([...street.posts, ...city.posts, ...city.signalPosts].map(([x, z, r]) => ({ x, z, r: r || 0.12 }))), floors, signals: street.signals, kick: street.kick, resetLoose: street.resetLoose, halo: k.halo, glowMap: k.glowMap,
     /** Luces cercanas, puertas, pantallas y lluvia. */
     tick(t, dt, p, yaw, cam, indoor, extra = [], power = null, locked = null, people = []) {
-      cull(t, p); garage.tick(t, dt, p, probes, cam); probes?.tick(dt, p, (on) => { if (p.sprite) p.sprite.visible = !on; }); lighting(dt, p, extra, power); gu.uT.value = t; tickWindows(t);
+      cull(t, p); sky.follow(p); city.tick(t, p); garage.tick(t, dt, p, probes, cam); probes?.tick(dt, p, (on) => { if (p.sprite) p.sprite.visible = !on; }); lighting(dt, p, extra, power); gu.uT.value = t; tickWindows(t);
       // arriba solo existe la planta en la que estás; lo que la taparía se esconde
       floors.tick(p); const here = `${p.b}${p.lv || 0}`;
       if (here !== floor) { floor = here; for (const [id, list] of Object.entries(inner)) for (const m of list) m.visible = !(p.lv > 0 && id === p.b); }

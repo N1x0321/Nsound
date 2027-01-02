@@ -3,9 +3,12 @@ import Ascensor from './Ascensor.jsx';
 import Teclado from './Teclado.jsx';
 import Nota from './Nota.jsx';
 import Ordenador from './Ordenador.jsx';
+import Servicio from './Servicio.jsx';
+import Arcade from './Arcade.jsx';
+import Plano from './Plano.jsx';
 import '../../estilos/paneles.css';
 
-const KIND = { ascensor: Ascensor, teclado: Teclado, nota: Nota, ordenador: Ordenador };
+const KIND = { ascensor: Ascensor, teclado: Teclado, nota: Nota, ordenador: Ordenador, servicio: Servicio, arcade: Arcade, plano: Plano };
 
 /** Ventana sobre el juego. El mundo no se detiene mientras está abierta. */
 export default function Panel({ panel }) {

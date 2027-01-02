@@ -13,6 +13,7 @@ import { floorY } from './mapa.js';
 import { DEVICES, LOCKS } from '../datos/seguridad.js';
 import { byId } from '../datos/edificios.js';
 import { patrol } from './policia.js';
+import { keep, restore, stored } from './memoria.js';
 
 let last = 0;
 function frame(now) {
@@ -37,12 +38,14 @@ export async function boot(canvas) {
 /** job: contrato, null para el modo libre o nada para repetir el último. */
 let lastJob = null;
 export function play(job) { if (job !== undefined) lastJob = job; startSound(); newGame(lastJob); resetWatch(); setMode('play'); publish({ screen: 'play', hud: null, panel: null, result: null }); }
+/** Sigue la partida guardada donde la dejaste. */
+export function resume() { const s = stored(); if (!s) return; play(s.job); restore(s); }
 export function toMenu() { setMode('menu'); stopSound(); publish({ screen: 'menu', panel: null }); }
 export function pause(on) {
   if (mode !== (on ? 'play' : 'pause')) return;
   setMode(on ? 'pause' : 'play'); publish({ screen: on ? 'pause' : 'play' });
   mouse.down = false; for (const k in keys) keys[k] = false;
-  if (on) { stopSound(); document.exitPointerLock?.(); } else startSound();
+  if (on) { keep(false); stopSound(); document.exitPointerLock?.(); } else startSound();
 }
 /** Cambia de conjunto: primero carga su hoja y después lo pone. */
 export async function wear(outfit) { await loadOutfit(outfit); change({ outfit }); }
