@@ -10,20 +10,22 @@ import { bulbs, signalPost } from '../calle/semaforos.js';
 import { greens } from '../calle/verde.js';
 import { facade } from '../fachadas.js';
 import { local } from '../objetos/index.js';
-import { flat } from '../texturas.js';
+import { flat, reseed } from '../texturas.js';
 import { CITY_OBJ } from './cosas.js';
 import { BUILDERS } from './edificios.js';
 import { buildFar } from './lejos.js';
 import { buildVilla, gardenTrees } from './locales-nuevos.js';
 import { buildPlaces } from './lugares.js';
 import { createRepeater } from './repetir.js';
+import { fit } from '../../motor/equipo.js';
+import { scrap } from '../kit.js';
 
 const UP = new THREE.Vector3(0, 1, 0), spot = (x, z, ry, r = 0) => ({ x, z, r, m: new THREE.Matrix4().makeRotationAxis(UP, ry).setPosition(x, 0, z) });
 /** Farola con base, brazo curvo hacia la calzada y difusor. */
 function lamp(o) { const m = o.p(0x1b1b24, 0.5, 0.6); o.c(0.16, 0.2, 0.5, m, 0, 0.25, 0, 12); o.c(0.055, 0.095, 5, m, 0, 2.9, 0, 9); for (let i = 0; i < 5; i++) { const a = (i + 0.5) * 0.31; o.b(0.08, 0.34, 0.08, m, 0, 5.35 + Math.sin(a) * 0.5, 1 - Math.cos(a), 0, a); } o.b(0.3, 0.1, 0.95, m, 0, 5.84, 1.3); o.b(0.22, 0.03, 0.8, o.g(0xf0ecff, 1.9), 0, 5.78, 1.3); }
 
 export function buildCity(k, scene, low, raise, inner) {
-  const far = buildFar(scene), rep = createRepeater(k, scene), places = buildPlaces(k, scene), green = greens(k), Q = low ? 0.62 : 1;
+  const far = buildFar(scene), rep = createRepeater(k, scene), places = buildPlaces(k, scene), green = greens(k), Q = fit.range;
   const group = (list, key) => { const m = new Map(); for (const o of list) { const q = key(o); (m.get(q) || m.set(q, []).get(q)).push(o); } return m; };
   for (const [model, list] of group(LOTS, (l) => l.model)) rep.add(model, (g) => BUILDERS[model](k, g), list.map((l) => ({ x: l.r.x + l.r.w / 2, z: l.r.z + l.r.d / 2, r: l.hw, m: spot(l.cx, l.cz, FACING[l.f]).m })), (model.startsWith('torre') ? 120 : model.startsWith('hotel') ? 110 : 72) * Q, { cap: 70 });
   let n = 0; const trees = [...THINGS, ...gardenTrees].map((t) => (t[0] === 'arbol' ? [`arbol${n++ % 3}`, ...t.slice(1)] : t[0] === 'palmera' ? [`palmera${n++ % 2}`, ...t.slice(1)] : t));
@@ -47,8 +49,8 @@ export function buildCity(k, scene, low, raise, inner) {
   const exits = EXITS.map((e, i) => { const west = e.x < 0, x = e.x + (west ? 7 : -7), g = k.zone((g) => { const o = local(k, g, x, 0, e.z, e.ry), m = o.p(0x7b818c, 0.4, 0.7); for (const s of [-1, 1]) o.c(0.11, 0.14, 6, m, s * 5.7, 3, 0, 10); for (const y of [5.3, 5.9]) o.b(11.5, 0.1, 0.1, m, 0, y, 0); for (let j = 0; j < 12; j++) o.b(0.05, 0.75, 0.05, m, -5.4 + j * 0.98, 5.6, 0, 0, 0, j % 2 ? 0.75 : -0.75); for (const s of [0, Math.PI]) o.add(new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.5), flat({ map: roadText(`SALIDA ${i + 1}\n${e.name}`, '#0d5c38', 512, 150, 54), color: 0xb8b8b8 })), 0, 5.5, s ? -0.12 : 0.12, s); o.b(5.3, 1.6, 0.2, o.p(0x2a2d33), 0, 5.5, 0); }); g.userData.merged = true; return { g, x, z: e.z }; });
   // locales y mansiones: la fachada se levanta cuando te acercas
   const homes = BUILDINGS.filter((b) => b.far).map((b) => { const r = rectOf(b, -b.hw, b.hw, 0, b.d); return { b, x: r.x + r.w / 2, z: r.z + r.d / 2, g: null }; });
-  const raiseHome = (h) => { h.g = new THREE.Group(); h.g.userData.merged = true; scene.add(h.g); const before = new Set(scene.children); raise(h.b, h.g); if (h.b.villa) inner[h.b.id].push(...buildVilla(k, h.b)); else facade(k, h.b); for (const o of [...scene.children]) if (!before.has(o)) { scene.remove(o); h.g.add(o); } };
-  const seeHomes = (p, all) => { let best = null, d = 205; for (const h of homes) { const e = Math.hypot(h.x - p.x, h.z - p.z); h.near = e < 205; if (h.g) h.g.visible = e < 215; else if (e < d) { if (all) raiseHome(h); else { d = e; best = h; } } } if (best) raiseHome(best); };
+  const raiseHome = (h) => { h.g = new THREE.Group(); h.g.userData.merged = true; scene.add(h.g); k.state.mute = !!h.lit; reseed(h.b.id); const before = new Set(scene.children); raise(h.b, h.g); if (h.b.villa) inner[h.b.id].push(...buildVilla(k, h.b)); else facade(k, h.b); for (const o of [...scene.children]) if (!before.has(o)) { scene.remove(o); h.g.add(o); } k.state.mute = false; h.lit = true; };
+  const seeHomes = (p, all) => { let best = null, d = fit.homes; for (const h of homes) { const e = Math.hypot(h.x - p.x, h.z - p.z); h.near = e < fit.homes; if (h.g && e > fit.homesKeep && p.b !== h.b.id) { scrap(h.g); h.g = null; inner[h.b.id].length = 0; continue; } if (h.g) h.g.visible = e < fit.homes + 10; else if (e < d) { if (all) raiseHome(h); else { d = e; best = h; } } } if (best) raiseHome(best); };
   return {
     far, posts: POSTS_NEW, signalPosts: SIGNALS_NEW.map((s) => [s.x, s.z, 0.13]),
     warm(p) { rep.warm(p); },

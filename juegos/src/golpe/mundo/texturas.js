@@ -1,5 +1,6 @@
 // Texturas dibujadas por código: ladrillo, mármol, madera, ventanas, letreros…
 import * as THREE from 'three';
+import { fit } from '../motor/equipo.js';
 
 export const canvasOf = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 export const hex = (n) => '#' + n.toString(16).padStart(6, '0');
@@ -10,7 +11,10 @@ export function tex(img, repeat = false) {
   return t;
 }
 export const flat = (o) => new THREE.MeshBasicMaterial(o);
-export const noiseSeed = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+let dice = 7;
+export const noiseSeed = () => ((dice = (dice * 16807) % 2147483647) / 2147483647);
+/** Empieza la tirada desde un texto: así lo que se reconstruye sale idéntico. */
+export function reseed(text) { dice = 7; for (const c of text) dice = (dice * 31 + c.charCodeAt(0)) % 2147483646; dice += 1; }
 
 export function surface(kind) {
   const c = canvasOf(512, 512), g = c.getContext('2d'), rnd = noiseSeed;
@@ -62,6 +66,7 @@ export function surface(kind) {
     fill('#4a4855'); for (let i = 0; i < 40; i++) { const r = 40 + rnd() * 120, x = rnd() * 512, y = rnd() * 512, l = g.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(${rnd() > 0.5 ? '150,145,170' : '10,10,20'},.13)`); l.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = l; g.fillRect(0, 0, 512, 512); }
     g.strokeStyle = 'rgba(15,14,24,.8)'; g.lineWidth = 3; g.strokeRect(0, 0, 512, 512); g.beginPath(); g.moveTo(256, 0); g.lineTo(256, 512); g.stroke(); speck(5000, 0.08);
   }
+  if (fit.surface < 512) { const m = canvasOf(fit.surface, fit.surface); m.getContext('2d').drawImage(c, 0, 0, fit.surface, fit.surface); c.width = c.height = 0; return tex(m, true); }
   return tex(c, true);
 }
 /** Cristal sin destellos quemados: las farolas solo se insinúan. */
@@ -75,10 +80,12 @@ export function sign([title, sub], neon) {
   g.strokeStyle = col; g.shadowColor = col; g.shadowBlur = 16; g.lineWidth = 6; g.strokeRect(13, 13, 998, 146); g.lineWidth = 2; g.strokeStyle = '#fff'; g.shadowBlur = 0; g.strokeRect(13, 13, 998, 146);
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 82px "Chakra Petch", "Arial Narrow", sans-serif'; g.shadowColor = '#fff'; g.shadowBlur = 12; g.fillStyle = '#fff'; g.fillText(title, 512, sub ? 72 : 88, 900);
   if (sub) { g.shadowColor = col; g.fillStyle = col; g.font = '700 30px "Chakra Petch", sans-serif'; g.fillText(sub, 512, 132, 800); }
+  if (fit.sign < 1 && c.width === 1024) { const m = canvasOf(512, 86); m.getContext('2d').drawImage(c, 0, 0, 512, 86); c.width = c.height = 0; return tex(m); }
   return tex(c);
 }
 export function glowTexture() {
   const c = canvasOf(128, 128), g = c.getContext('2d'), l = g.createRadialGradient(64, 64, 0, 64, 64, 64);
   l.addColorStop(0, 'rgba(255,255,255,1)'); l.addColorStop(0.25, 'rgba(255,255,255,.35)'); l.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 128, 128);
+  if (fit.sign < 1 && c.width === 1024) { const m = canvasOf(512, 86); m.getContext('2d').drawImage(c, 0, 0, 512, 86); c.width = c.height = 0; return tex(m); }
   return tex(c);
 }

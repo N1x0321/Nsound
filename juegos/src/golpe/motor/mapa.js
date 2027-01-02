@@ -3,6 +3,7 @@ import { CELL, GH, GW, X0, Z0 } from '../datos/ciudad.js';
 import { BUILDINGS, byId, rectOf } from '../datos/edificios.js';
 import { cellX, cellZ, flow, grid, hits, rayDist, sees, stamp } from './reglas.js';
 import { Hash } from './rejilla.js';
+import { fit } from './equipo.js';
 import { G } from './estado.js';
 
 export const LV = [0, 1, 2];
@@ -43,6 +44,6 @@ export const see = (a, b) => sameLv(a, b) && sees(G.high[lvOf(a)].in(Math.min(a.
 /** Campo de distancias hasta un punto fijo de una planta, guardado para reutilizarlo. */
 export function pathField(lv, goal) {
   const key = `${lv},${goal.x | 0},${goal.z | 0}`;
-  if (!G.paths.has(key)) { if (G.paths.size > 70) G.paths.clear(); G.paths.set(key, flow(G.grids[lv], goal.x, goal.z)); }
+  if (!G.paths.has(key)) { if (G.paths.size > fit.paths) G.paths.clear(); G.paths.set(key, flow(G.grids[lv], goal.x, goal.z)); }
   return G.paths.get(key);
 }

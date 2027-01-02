@@ -41,6 +41,7 @@ Cómo se alarga y se piensa el juego:
 - **Coches** (`motor/conducir.js`, `mundo/coches/` y `datos/coches.js`): todos los de la calle se conducen. Salir de la ciudad con el botín en el maletero es escapar.
 - **Calle** (`datos/calle.js` y `mundo/calle/`): mobiliario, semáforos que regulan el tráfico y objetos sueltos que los coches mandan volando.
 - **Ciudad** (`datos/ciudad.js`): los barrios, sus calles y las avenidas que los unen. `datos/distritos.js` llena cada manzana, `datos/lugares.js` tiene los sitios singulares y `datos/villas.js` las parcelas de las mansiones. Se dibuja en `mundo/ciudad/`: de lejos en tres dibujos, de cerca repitiendo moldes y solo lo que hay alrededor.
+- **Aparato y memoria** (`motor/equipo.js`): detecta el dispositivo y fija el presupuesto de cada nivel (distancias, texturas, coches, gente). Lo que queda lejos se libera con `scrap()` y se reconstruye igual al volver. Si la página murió a mitad de partida, la siguiente vez arranca un nivel por debajo.
 - **Calles** (`motor/calles.js`): carriles, giros y GPS. **Servicios, encargos y partida guardada:** `motor/servicios.js`, `motor/encargos.js` y `motor/memoria.js`, con sus datos en `datos/servicios.js`.
 - **Plantas** (`datos/interiores.js`): cada sala es una receta de muebles; las pruebas comprueban que se llega a todo.
 

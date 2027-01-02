@@ -41,13 +41,26 @@ function pieceGeo(name) {
 }
 const piece = (name, hue) => new THREE.Mesh(pieceGeo(name), pieceMat(name, hue));
 
+const drop = function () { this.array = null; };
+/** Aligera una malla fija: normales y colores en enteros, y fuera la copia en memoria en cuanto está en la tarjeta. */
+export function slim(g, bright = false) {
+  const n = g.attributes.normal, c = g.attributes.color; if (!g.boundingSphere) g.computeBoundingSphere(); g.computeBoundingBox();
+  if (n && n.array instanceof Float32Array) { const q = new Int8Array(n.count * 4); for (let i = 0; i < n.count; i++) for (let k = 0; k < 3; k++) q[i * 4 + k] = Math.round(n.array[i * 3 + k] * 127); g.setAttribute('normal', new THREE.BufferAttribute(q, 4, true)); }
+  if (c && c.array instanceof Float32Array && c.itemSize === 3) { const q = bright ? new Float32Array(c.count * 4) : new Uint16Array(c.count * 4); for (let i = 0; i < c.count; i++) { for (let k = 0; k < 3; k++) q[i * 4 + k] = bright ? c.array[i * 3 + k] : Math.round(Math.min(1, c.array[i * 3 + k]) * 65535); q[i * 4 + 3] = bright ? 1 : 65535; } g.setAttribute('color', bright ? new THREE.Float16BufferAttribute(q, 4) : new THREE.BufferAttribute(q, 4, true)); }
+  return loose(g);
+}
+/** Suelta la copia de una malla que no va a cambiar. */
+export function loose(g) { for (const a of Object.values(g.attributes)) if (!a.isInstancedBufferAttribute) a.onUpload(drop); if (g.index) g.index.onUpload(drop); return g; }
+/** Libera un grupo entero: mallas propias y lo que solo usaba él. Los materiales compartidos se quedan. */
+export function scrap(g) { g.traverse((o) => { if (o.isSprite) { o.material.dispose(); return; } if (!o.geometry) return; o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); const m = o.material; if (m?.userData?.own) { m.map?.dispose(); m.dispose(); } }); g.removeFromParent(); }
+
 /** Una lámpara a medio metro no debe quemar lo blanco: la luz directa se comprime. */
 function soft(m) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse=reflectedLight.directDiffuse/(1.+reflectedLight.directDiffuse*2.4);reflectedLight.indirectDiffuse*=.92;reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.45));{vec3 tot=reflectedLight.directDiffuse+reflectedLight.indirectDiffuse;float m=max(tot.r,max(tot.g,tot.b));if(m>.5){float q=(.5+(m-.5)/(1.+(m-.5)*5.))/m;reflectedLight.directDiffuse*=q;reflectedLight.indirectDiffuse*=q;}}'); }; m.customProgramCacheKey = () => 'suave'; return m; }
 
 export function createKit(scene, low) {
   const spin = []; // animaciones sueltas: se llaman en cada fotograma
   const lights = []; // todas las luces de la ciudad; solo se encienden las cercanas
-  const light = (x, y, z, color, power) => lights.push({ x, y, z, color: new THREE.Color(color), power });
+  const state = { mute: false }, light = (x, y, z, color, power) => { if (!state.mute) lights.push({ x, y, z, color: new THREE.Color(color), power }); };
   const glowMap = glowTexture();
   const halo = (x, y, z, color, size, parent = scene, o = 0.6) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color, blending: THREE.AdditiveBlending, transparent: true, opacity: o, depthWrite: false })); s.position.set(x, y, z); s.scale.setScalar(size); parent.add(s); return s; };
 
@@ -80,7 +93,7 @@ export function createKit(scene, low) {
       const t = look.startsWith('t|') ? look.split('|') : null, one = (shared[look] ||= t ? soft(new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: +t[2], metalness: +t[3] })) : look === 'luz' ? flat({ vertexColors: true }) : soft(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: [0.28, 0.5, 0.85][look[0]], metalness: [0, 0.35, 0.85][look[1]] })));
       for (const g of list) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = mat.color.r; c[i * 3 + 1] = mat.color.g; c[i * 3 + 2] = mat.color.b; } if (!t) g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); add(one, g); }
     }
-    return [...groups].map(([mat, list]) => new THREE.Mesh(mergeGeometries(list), mat));
+    return [...groups].map(([mat, list]) => new THREE.Mesh(slim(mergeGeometries(list), mat === shared.luz), mat));
   };
   const flush = () => { for (const m of join(buckets)) { m.userData.merged = true; scene.add(m); } };
   /** Construye algo en su propio grupo, para poder ocultarlo o recortarlo por separado. */
@@ -91,5 +104,5 @@ export function createKit(scene, low) {
     buckets = prev; parent.add(g);
     return g;
   };
-  return { zone, scene, low, light, lights, halo, glowMap, lam, stuff, plain, glow, put, mtx, box, cyl, piece, pieceMat, geos, spin, M, flush };
+  return { state, zone, scene, low, light, lights, halo, glowMap, lam, stuff, plain, glow, put, mtx, box, cyl, piece, pieceMat, geos, spin, M, flush };
 }

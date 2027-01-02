@@ -56,6 +56,7 @@ export function buildDevices(k) {
   }
   return {
     lights, locks,
+    forget(id, lv) { for (let i = lifts.length - 1; i >= 0; i--) if (lifts[i].d.b === id && lifts[i].d.lv === lv) lifts.splice(i, 1); },
     add(id, lv, parent) { for (const d of DEVICES) if (d.b === id && d.lv === lv) build(d, parent); },
     /** Las hojas del ascensor corren al acercarse. */
     tick(dt, p) { const w = new THREE.Vector3(); for (const l of lifts) { if (l.d.lv !== (p.lv || 0) || Math.abs(l.x - p.x) > 20 || Math.abs(l.z - p.z) > 20) continue; const want = Math.hypot(l.x - p.x, l.z - p.z) < 1.9 ? 0.66 : 0; if (Math.abs(l.a - want) < 0.003) continue; l.a += (want - l.a) * Math.min(1, dt * 5); for (const { h, s } of l.leaves) { w.setFromMatrixPosition(l.at(s * (0.373 + l.a), 0, 0.29)); h.position.copy(w); } } },
