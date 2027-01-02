@@ -1376,7 +1376,7 @@ function stepLife(dt, now) {
   return true;
 }
 
-function onOriginalLogo() { const c = rugTexture.tex?.image?.getContext('2d'); if (c) { c.globalAlpha = .85; const k = c.canvas.width / 1024; drawMark(c, 402 * k, 210 * k, 220 * k); c.globalAlpha = 1; rugTexture.tex.needsUpdate = true; } screensDirty = true; invalidate(); }
+function onOriginalLogo() { const c = rugTexture.tex?.image?.getContext('2d'); if (c) { const k = c.canvas.width / 1024; c.fillStyle = '#211d2b'; c.beginPath(); c.arc(512 * k, 320 * k, 142 * k, 0, 7); c.fill(); c.globalAlpha = .85; drawMark(c, 402 * k, 210 * k, 220 * k); c.globalAlpha = 1; rugTexture.tex.needsUpdate = true; } screensDirty = true; invalidate(); }
 
 /* ===================== Lectura de modelos .glb / .gltf sin red ===================== */
 const embeddedCache = new Map();
