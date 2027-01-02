@@ -9,7 +9,7 @@ import { G } from './estado.js';
 import { world } from './escena.js';
 import { relist, block } from './mapa.js';
 import { addNpc, alive, say } from './gente.js';
-import { PATROL } from '../datos/coches.js';
+import { ARMOR, PATROL } from '../datos/coches.js';
 
 /** Destellos alternos de la barra de luces, también sobre el asfalto. */
 export function flash(c) {
@@ -24,8 +24,8 @@ export function patrol(crew) {
   while (G.cars.some((c) => c.road === road.c && Math.abs(c.stop - stop) < 7)) stop += side * 7;
   stop = clamp(stop, road.q.a + 6, road.q.b - 6);
   const lane = road.c - side * (road.along === 'x' ? 1 : -1) * 1.7, from = clamp(me + side * 115, road.q.a + 2, road.q.b - 2), dir = -side;
-  const obj = world.carAt(PATROL, undefined, 0, 0, road.along === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : dir > 0 ? 0 : Math.PI, undefined, { plate: 'PON' }), unit = obj.userData.car; unit.lights(2); unit.driver(true, { coat: 0x1a2740 });
-  const halos = CAR[PATROL].sirens.map(([x, y, z], i) => world.halo(x, y + 0.03, z, i ? 0x2f6bff : 0xff2030, 2.8, unit.body));
+  const model = crew.includes('swat') ? ARMOR : PATROL, obj = world.carAt(model, undefined, 0, 0, road.along === 'x' ? (dir > 0 ? Math.PI / 2 : -Math.PI / 2) : dir > 0 ? 0 : Math.PI, undefined, { plate: 'PON' }), unit = obj.userData.car; unit.lights(2); unit.driver(true, { coat: 0x1a2740 });
+  const halos = CAR[model].sirens.map(([x, y, z], i) => world.halo(x, y + 0.03, z, i ? 0x2f6bff : 0xff2030, 2.8, unit.body));
   G.objects.push(obj);
   const car = { obj, unit, halos, along: road.along, road: road.c, lane, pos: from, stop, dir, crew, v: 24, light: { x: 0, y: 2.2, z: 0, color: new THREE.Color(0x4f7bff), power: 40 } };
   G.cars.push(car); G.lights.push(car.light); sfx('sirena');

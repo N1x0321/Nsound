@@ -15,9 +15,9 @@ export const ROADS = { h: [40, 96], v: [56, 128] }; // casco antiguo: borde nort
 export const DISTRICTS = [
   { id: 'centro', name: 'Centro', note: 'Casco antiguo', v: [-18, 56, 128, 202], h: [-16, 40, 96, 154], plan: 'casco casco casco|casco casco casco|casco casco casco' },
   { id: 'centronorte', name: 'Centro Norte', note: 'Comercio y servicios', v: [-50, 40, 128, 216], h: [-246, -150, -70], plan: 'barrio comercial barrio|comercial comercial comercial' },
-  { id: 'comuna', name: 'La Comuna', note: 'Noroeste · ladera, feria y estadio', v: [-420, -330, -240, -140], h: [-344, -246, -150], plan: 'comuna comuna feria|comuna comuna estadio' },
+  { id: 'comuna', name: 'La Comuna', note: 'Noroeste · zona peligrosa', danger: true, v: [-420, -330, -240, -140], h: [-344, -246, -150], plan: 'comuna comuna feria|comuna comuna estadio' },
   { id: 'oeste', name: 'Oeste', note: 'Barrio obrero y fábricas', v: [-400, -310, -222, -140], h: [-60, 40, 126], plan: 'barrio plaza barrio|industria industria barrio' },
-  { id: 'puerto', name: 'El Puerto', note: 'Suroeste · carga y grúas', v: [-400, -300, -196], h: [250, 340], plan: 'puerto puerto' },
+  { id: 'puerto', name: 'El Puerto', note: 'Suroeste · zona peligrosa', danger: true, v: [-400, -300, -196], h: [250, 340], plan: 'puerto puerto' },
   { id: 'centrosur', name: 'Centro Sur', note: 'Parques, lago y museo', v: [-36, 56, 140, 226], h: [206, 292], plan: 'parque lago campus' },
   { id: 'costa', name: 'La Costa', note: 'Sur · hoteles y playa', v: [-36, 56, 140, 226, 318, 410], h: [340, 424], plan: 'hoteles hoteles hoteles hoteles hoteles' },
   { id: 'financiero', name: 'Centro Financiero', note: 'Rascacielos', v: [262, 352, 442], h: [-104, -16, 66, 154], plan: 'centro centro|centro centro|centro centro' },

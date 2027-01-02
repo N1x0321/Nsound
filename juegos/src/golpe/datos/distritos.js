@@ -2,6 +2,7 @@
 import { CELLS, DISTRICTS, onRoad, RIVER, shore, STREETS, X0, X1, Z0, Z1 } from './ciudad.js';
 import { at, BUILDINGS, rectOf, VILLAS } from './edificios.js';
 import { AIRPORT, HILLS, PLACES } from './lugares.js';
+import { ARMOR, PARKED_MIX } from './coches.js';
 
 let seed = 4177;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = (a) => a[Math.floor(rnd() * a.length)];
@@ -108,6 +109,9 @@ for (let x = X0 + 5; x < X1 - 4; x += 8.5) for (let z = Z0 + 5; z < Z1 - 6; z +=
 }
 THINGS.push(...FIELD);
 
+/** Coches aparcados junto al bordillo: uno o dos por manzana, sin tapar entradas. */
+export const PARKED = [{ model: ARMOR, x: 411, z: -14.2, along: 'x' }, { model: 'taxi', x: 84, z: 425.1, along: 'x' }, { model: 'taxi', x: 78, z: -318.9, along: 'x' }, { model: 'taxi', x: 112, z: -318.9, along: 'x' }, { model: 'taxi', x: 292, z: 155.1, along: 'x' }];
+{ let n = 0; for (const q of CELLS) { if (['casco', 'ricos', 'golf', 'puerto', 'lago'].includes(q.kind)) continue; for (const [z, k] of [[q.z1 + 1.1, 0], [q.z0 - 1.1, 1]]) { if ((q.col + q.row + k) % 2) continue; const [model, color] = PARKED_MIX[n++ % PARKED_MIX.length], x = q.x0 + 13 + rnd() * (q.x1 - q.x0 - 26); if (doors.some((d) => Math.abs(d.x - x) < 7 && Math.abs(d.z - z) < 9) || PARKED.some((p) => Math.abs(p.x - x) < 9 && Math.abs(p.z - z) < 4) || !onRoad(x, z)) continue; PARKED.push({ model, color, x, z, along: 'x', flip: k > 0 }); } } }
 /** Paseos de la ciudad nueva: la acera de cada manzana. */
 export const WALKS_NEW = CELLS.filter((q) => q.kind !== 'casco').map((q) => [[q.x0 + 2.2, q.z0 + 2.2], [q.x1 - 2.2, q.z0 + 2.2], [q.x1 - 2.2, q.z1 - 2.2], [q.x0 + 2.2, q.z1 - 2.2]]).concat([[[-30, 440], [200, 440]], [[200, 440], [410, 440]], [[-20, 468], [84, 468]], [[112, 468], [380, 468]], [[450, 370], [620, 370]]]);
 /** Tamaño de lo que estorba: [ancho, fondo, alto]. Lo que no sale aquí se atraviesa. */

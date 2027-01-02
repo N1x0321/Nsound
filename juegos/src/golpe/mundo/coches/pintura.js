@@ -64,3 +64,29 @@ export function glassMaterial() {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', SOFT);
   }, 'cristal');
 }
+
+/**
+ * Vehículo de calle. Sus mapas dicen qué es cada cosa: pintura (metalizada, con barniz espejo), lunas, goma, plástico y cromo.
+ * De cerca usa textura y relieve; de lejos, el color de cada vértice.
+ */
+export function streetMaterial(map, paint, relief) {
+  const near = !!map, m = near ? new THREE.MeshPhysicalMaterial({ map, normalMap: relief, metalness: 1, roughness: 1, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1.5 }) : new THREE.MeshStandardMaterial({ metalness: 1, roughness: 1, envMapIntensity: 1.35 }), ref = new THREE.Vector3(...(paint || [9, 9, 9]).map((v) => v ** 2.2));
+  hook(m, { uWet: { value: 1 }, uFront: { value: 0 }, uRear: { value: 0 }, uSiren: { value: new THREE.Vector2() }, uPaint: { value: new THREE.Color(1, 1, 1) }, uMix: { value: 0 }, uRef: { value: ref } }, (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${HEAD_V0}attribute float aGlow;varying float vGlow;${near ? '' : 'attribute vec4 aTone;varying vec4 vTone;'}`).replace('#include <begin_vertex>', POS + `vGlow=aGlow;${near ? '' : 'vTone=aTone;'}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${DROPS}varying float vGlow;${near ? '' : 'varying vec4 vTone;'}uniform float uFront,uRear,uMix;uniform vec2 uSiren;uniform vec3 uPaint,uRef;`)
+      .replace('#include <map_fragment>', `vec4 tx=${near ? 'texture2D(map,vMapUv)' : 'vec4(pow(vTone.rgb,vec3(2.2)),vTone.a)'};float rug=clamp((tx.a*255.-64.)/191.,0.,1.),lum=dot(tx.rgb,vec3(.3,.5,.2)),met=${near ? 'texture2D(normalMap,vNormalMapUv).b' : '0.'};
+float luna=smoothstep(.24,.15,rug)*smoothstep(.06,.02,lum),chapa=smoothstep(.17,.24,rug)*smoothstep(.56,.44,rug)*(1.-luna),goma=smoothstep(.6,.85,rug);
+if(uMix>.5){float l=max(.001,lum),L=dot(uRef,vec3(.3,.5,.2));float k=smoothstep(.42,.2,length(tx.rgb/l-uRef/L)*.5)*smoothstep(.16,.4,l/L);tx.rgb=mix(tx.rgb,uPaint*min(1.35,l/L),k);}
+// la pintura de verdad es más oscura y honda: el brillo lo ponen el metal y el barniz
+tx.rgb=mix(tx.rgb,pow(tx.rgb,vec3(1.16))*.74,chapa);tx.rgb=mix(tx.rgb,vec3(.006,.007,.01),luna);tx.rgb*=mix(1.,.72,smoothstep(.5,.62,rug)*smoothstep(.2,.08,lum));tx.rgb=mix(tx.rgb,min(tx.rgb,vec3(.028)),goma*smoothstep(.12,.04,lum));
+float barro=smoothstep(.62,.12,vOp.y)*(.25+.75*g2(vOp.zy*7.+vOp.x))*.5;diffuseColor.rgb*=mix(tx.rgb,vec3(.045,.038,.034),barro*(1.-luna));`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=mix(mix(max(rug,.3),.3,chapa),.03,luna)+barro*.3;roughnessFactor=mix(roughnessFactor,.95,goma*smoothstep(.12,.04,lum));')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor=mix(max(met,chapa*mix(.52,.12,smoothstep(.45,.8,lum))),0.,max(luna,goma))*(1.-barro*.8);')
+      .replace('#include <normal_fragment_maps>', `${near ? 'vec3 dt=texture2D(normalMap,vNormalMapUv).xyz,rel;rel.xy=(dt.xy*2.-1.)*mix(1.,.55,chapa);rel.z=sqrt(max(0.,1.-dot(rel.xy,rel.xy)));normal=normalize(tbn*rel);normal=normalize(normal+(vec3(g1(vOp.xy*900.),g1(vOp.yz*900.),g1(vOp.zx*900.))-.5)*.08*chapa);' : ''}${near ? '' : 'normal=normalize(normal+lluvia(vOp,vOn,smoothstep(11.,3.,length(vViewPosition)))*.3);'}`)
+      .replace('#include <clearcoat_normal_fragment_maps>', near ? '#include <clearcoat_normal_fragment_maps>\nclearcoatNormal=normalize(mix(nonPerturbedNormal,normal,.35)+lluvia(vOp,vOn,smoothstep(11.,3.,length(vViewPosition)))*.42);' : '#include <clearcoat_normal_fragment_maps>')
+      .replace('#include <lights_physical_fragment>', near ? '#include <lights_physical_fragment>\nmaterial.clearcoat*=max(chapa,luna)*(1.-barro*.9);' : '#include <lights_physical_fragment>')
+      .replace('#include <emissivemap_fragment>', 'if(vGlow>3.5)totalEmissiveRadiance+=vec3(.05,.22,1.)*uSiren.y;else if(vGlow>2.5)totalEmissiveRadiance+=vec3(1.,.03,.04)*uSiren.x;else if(vGlow>1.5)totalEmissiveRadiance+=vec3(1.,.035,.02)*uRear*smoothstep(1.5,2.,vGlow);else if(vGlow>.5)totalEmissiveRadiance+=vec3(.9,.95,1.)*uFront*.6;')
+      .replace('#include <lights_fragment_end>', `${SOFT}\nreflectedLight.indirectSpecular*=mix(1.,.3,luna);reflectedLight.directSpecular*=mix(1.,.5,luna);${near ? '\n#ifdef USE_CLEARCOAT\nclearcoatSpecularIndirect*=mix(1.,.34,luna);clearcoatSpecularDirect*=mix(1.,.6,luna);\n#endif\n' : ''}`);
+  }, near ? 'calle' : 'calle-lejos');
+  return m;
+}

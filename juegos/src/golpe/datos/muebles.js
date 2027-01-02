@@ -1,6 +1,8 @@
 // Coches aparcados, muebles, plantas y farolas.
 import { at, rectOf, CLASSIC, byId } from './edificios.js';
 import { CAR_SIZE, ESCAPE } from './coches.js';
+import { PARKED } from './distritos.js';
+import { GARDENS } from './villas.js';
 
 const B = (id) => byId[id];
 /** Muebles y coches que estorban: los bajos tapan el paso pero no los disparos. */
@@ -19,6 +21,9 @@ export const PROPS = [
   car(38, 41.05, 'm2', 0x8d95a3, 'x', true), car(44.6, 41.05, 'rolls', 0x07080c, 'x', true), car(30, 48.95, 'puro', 0x1b3f8f, 'x'), car(118, 48.95, 'm2', 0x3a1670, 'x'), car(111, 48.95, 'rolls', 0x3a1218, 'x'), car(150, 41.05, 'ferrari', 0xa8060f, 'x', true), car(181, 48.95, 'm2', 0x0f5a3a, 'x'), car(173.6, 48.95, 'puro', 0x9ea4ae, 'x'),
   car(57.05, 24, 'rolls', 0x101a33), car(64.95, 72, 'm2', 0x1b4fae, 'z', true), car(64.95, 80, 'ferrari', 0xc98a10, 'z', true), car(129.05, 76, 'puro', 0xc98a10), car(136.95, 20, 'm2', 0x8a0c14, 'z', true), car(129.05, 128, 'm2', 0x0b0c0f), car(57.05, 118, 'puro', 0x23262e),
   car(22, 97.05, 'puro', 0x0f5a3a, 'x', true), car(104, 104.95, 'm2', 0x0b0c0f, 'x'), car(176, 97.05, 'ferrari', 0xa8060f, 'x', true), car(150, 104.95, 'm2', 0xb0500f, 'x'), car(157.4, 104.95, 'rolls', 0x07080c, 'x'),
+  // barrios nuevos y entradas de las mansiones
+  ...PARKED.map((c) => car(c.x, c.z, c.model, c.color, c.along, c.flip)),
+  ...GARDENS.filter((_, i) => i % 3 === 0).map((g, i) => { const [model, color] = [['m2', 0x0b0c0f], ['rolls', 0x0a0b10], ['ferrari', 0xc98a10], ['puro', 0xd8dbe2], ['suv-azul'], ['rolls', 0x3a1218], ['m2', 0x0f5a3a], ['puro', 0x1b3f8f]][i % 8]; return car(g.car.x, g.car.z, model, color, 'z', g.b.f === 'n'); }),
   // mansión
   car(91.2, 28.5, 'rolls', 0x07080c), car(104, 27, 'ferrari', 0xa8060f),
   // bodega

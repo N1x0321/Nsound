@@ -16,6 +16,7 @@ import { EXITS } from '../datos/distritos.js';
 
 /** Cada uno se lleva distinto: empuje, punta, agarre y giro. */
 const FEEL = {
+  taxi: { name: 'Taxi', push: 9.5, top: 29, grip: 7, turn: 0.98, idle: 60 }, 'sedan-plata': { name: 'Sedán', push: 10, top: 31, grip: 7.2, turn: 0.98, idle: 62 }, 'sedan-negro': { name: 'Sedán ejecutivo', push: 10.5, top: 32, grip: 7.4, turn: 0.95, idle: 58 }, 'familiar-gris': { name: 'Familiar', push: 9.5, top: 30, grip: 7, turn: 0.92, idle: 58 }, 'compacto-azul': { name: 'Compacto', push: 9, top: 28, grip: 7.4, turn: 1.06, idle: 70 }, 'compacto-rojo': { name: 'Compacto deportivo', push: 12, top: 34, grip: 8, turn: 1.08, idle: 74 }, 'suv-azul': { name: 'Todocamino', push: 9.5, top: 29, grip: 6.8, turn: 0.9, idle: 56 }, 'urbano-naranja': { name: 'Urbano', push: 8.5, top: 25, grip: 7.2, turn: 1.25, idle: 76 }, 'pickup-verde': { name: 'Camioneta', push: 9, top: 27, grip: 6.2, turn: 0.88, idle: 50 }, 'furgoneta-blanca': { name: 'Furgoneta', push: 7.5, top: 25, grip: 6, turn: 0.78, idle: 46 }, 'moto-reparto': { name: 'Moto de reparto', push: 14, top: 33, grip: 9, turn: 1.3, idle: 90 }, scooter: { name: 'Scooter', push: 9, top: 23, grip: 8.5, turn: 1.4, idle: 96 }, swat: { name: 'Blindado SWAT', push: 8, top: 26, grip: 6.6, turn: 0.72, idle: 36 },
   m2: { name: 'BMW M2 widebody', push: 13, top: 36, grip: 7.2, turn: 1, idle: 62 }, puro: { name: 'Ferrari Purosangue', push: 12.5, top: 38, grip: 8, turn: 0.9, idle: 78 },
   ferrari: { name: 'Ferrari 458 Spider', push: 15, top: 42, grip: 8.6, turn: 1.08, idle: 92 }, huida: { name: 'Purosangue edición juego', push: 14.5, top: 41, grip: 8.8, turn: 0.96, idle: 80 }, patrulla: { name: 'GT-R de policía', push: 14.5, top: 41, grip: 9, turn: 1, idle: 70 }, rolls: { name: 'Rolls-Royce Phantom', push: 9, top: 32, grip: 7.6, turn: 0.78, idle: 40 },
 };
@@ -122,7 +123,7 @@ export function drive(dt) {
         nx /= d; nz /= d; crash(r, bump(r, nx, nz, c.q - d, c), px, pz);
       }
       for (const s of posts) { const nx = c.x - s.x, nz = c.z - s.z, d = Math.hypot(nx, nz), q = c.q + s.r; if (d < q && d > 0) crash(r, bump(r, nx / d, nz / d, q - d, c), s.x, s.z); }
-      for (const t of [...G.traffic, ...G.cars]) { const o = (t.o || t.obj).position; if (Math.abs(o.x - c.x) > 5 || Math.abs(o.z - c.z) > 5) continue; const a = (t.o || t.obj).rotation.y, sx = Math.sin(a), sz = Math.cos(a); for (const k of [-1.35, 0, 1.35]) { const nx = c.x - o.x - sx * k, nz = c.z - o.z - sz * k, d = Math.hypot(nx, nz); if (d < c.q + 0.95 && d > 0) { const hit = bump(r, nx / d, nz / d, c.q + 0.95 - d, c); crash(r, hit, c.x, c.z); if (hit > 2 && t.o) { t.stun = 5; t.car.lights(2, true); } } } }
+      for (const t of [...G.traffic, ...G.cars]) { if (t.lost) continue; const o = (t.o || t.obj).position; if (Math.abs(o.x - c.x) > 5 || Math.abs(o.z - c.z) > 5) continue; const a = (t.o || t.obj).rotation.y, sx = Math.sin(a), sz = Math.cos(a); for (const k of [-1.35, 0, 1.35]) { const nx = c.x - o.x - sx * k, nz = c.z - o.z - sz * k, d = Math.hypot(nx, nz); if (d < c.q + 0.95 && d > 0) { const hit = bump(r, nx / d, nz / d, c.q + 0.95 - d, c); crash(r, hit, c.x, c.z); if (hit > 2 && t.o) { t.stun = 5; t.car.lights(2, true); } } } }
       const cx = clamp(c.x, X0 + c.q, X1 - c.q), cz = clamp(c.z, Z0 + c.q, Z1 - c.q); if (cx !== c.x || cz !== c.z) { if (!leaving(r)) bump(r, Math.sign(cx - c.x), Math.sign(cz - c.z), Math.hypot(cx - c.x, cz - c.z), c, true); else return; }
     }
   }
@@ -165,7 +166,7 @@ export function takePatrol(c) {
   G.cars.splice(G.cars.indexOf(c), 1); G.solids = G.solids.filter((s) => s.unit !== c); G.rides.push(r); enter(r);
 }
 export const patrolNear = () => G.cars.find((c) => c.parked && dist(c.obj.position, G.p) < 2.7);
-export const trafficNear = () => G.traffic.find((t) => Math.abs(t.v) < 1.2 && dist(t.o.position, G.p) < 2.7);
+export const trafficNear = () => G.traffic.find((t) => !t.lost && Math.abs(t.v) < 1.2 && dist(t.o.position, G.p) < 2.7);
 /** Coches con la alarma sonando: parpadean. */
 export function updateRides(dt) {
   for (const r of G.rides) if (r.patrol) flash(r.patrol); for (const r of G.rides) if (r.blink > 0) { r.blink -= dt; const on = r.blink > 0 && Math.floor(r.blink * 4) % 2; r.car.lights(on ? 2 : 0, !!on); if (on && !r.beep) sfx('claxon'); r.beep = on; } }
