@@ -1,4 +1,4 @@
-<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob: data:; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}#perfslot #perf { background: none; border: 0; padding: 0; flex-wrap: wrap; backdrop-filter: none; } #perfslot #grade { flex: 1; }
+<!doctype html><html lang="es"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' data: blob:; worker-src 'self' blob:; media-src 'self' blob: data:; frame-src https://nsound-demo.vercel.app; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>body{margin:0}[hidden]{display:none!important}#perfslot #perf { background: none; border: 0; padding: 0; flex-wrap: wrap; backdrop-filter: none; } #perfslot #grade { flex: 1; }
 </style></head><body>
 <title>Nsound Private HQ 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -110,6 +110,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
 #appview { position: absolute; z-index: 5; display: flex; flex-direction: column; background: #0d0e12; border: 1px solid var(--blue); box-shadow: 0 0 0 1px rgba(29,99,255,.3), 0 0 40px rgba(29,99,255,.35); overflow: hidden; }
 #appview.wall { z-index: 1; transform-origin: 0 0; border: 0; box-shadow: none; pointer-events: none; background: #121214; }
 #appview.wall #appbar { display: none; }
+@media (max-width: 767px) { #appnote { display: none; } #appview #appbar { flex-wrap: nowrap; padding: 6px 10px; } #appclose { margin-left: auto; } }
 #appview.full { border: 0; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 #appbar { flex: none; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 6px max(10px, env(safe-area-inset-right, 0px)) 6px max(10px, env(safe-area-inset-left, 0px)); background: var(--solid); border-bottom: 1px solid var(--line); font-size: 12px; }
 #appbar strong { font: 600 13px var(--display); letter-spacing: .06em; }
@@ -345,7 +346,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
       <span id="appnote">Demo de la interfaz: sin el servidor de Nsound no hay búsqueda ni YouTube.</span>
       <span id="appstate" role="status"></span>
       <button type="button" id="syncbar" aria-pressed="false">Luces con la música</button>
-      <button type="button" id="appclose">Ver el garaje (sigue sonando)</button>
+      <button type="button" id="appclose">Volver al búnker (sigue sonando)</button>
     </div>
     <div id="appbody"></div>
   </section>
@@ -3123,6 +3124,8 @@ function offApp() {
   toast('App apagada');
 }
 $('#appclose').onclick = closeApp;
+/* los móviles no pueden compartir el audio de la pestaña: ahí el botón solo estorba */
+if (!navigator.mediaDevices?.getDisplayMedia) $('#syncbar').hidden = true;
 $('#appoff').onclick = offApp;
 $('#openapp').onclick = openApp;
 addEventListener('resize', () => requestAnimationFrame(placeAppView));
