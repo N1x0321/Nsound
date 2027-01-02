@@ -14,7 +14,7 @@
 .phase.asalto { color: #ff4b62; }
 .place { font-size: 12px; opacity: 0.75; }
 .detect { width: 150px; margin: 4px auto 0; }
-.map { right: 10px; top: 10px; width: 210px; border-radius: 8px; border: 1px solid #ffffff33; }
+.map { pointer-events: auto; cursor: pointer; right: 10px; top: 10px; width: 210px; border-radius: 8px; border: 1px solid #ffffff33; }
 .inv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 11px; }
 .inv span { background: #ffffff1c; border-radius: 6px; padding: 2px 6px; }
 .steps { left: 10px; top: 176px; width: 232px; font-size: 12px; line-height: 1.45; background: #0b0c16a6; }

@@ -63,7 +63,7 @@ export function paintCity(px) {
 export function paintPlan(base) {
   const px = 2, c = canvasOf(WW * px, HH * px), g = c.getContext('2d'); g.drawImage(base, 0, 0, c.width, c.height); g.fillStyle = 'rgba(10,8,22,.35)'; g.fillRect(0, 0, c.width, c.height); const r = (q) => [(q.x - X0) * px, (q.z - Z0) * px, q.w * px, q.d * px];
   g.fillStyle = '#6a6880'; for (const s of STREETS.h) g.fillRect(...r({ x: s.a, z: s.p, w: s.b - s.a, d: 10 })); for (const s of STREETS.v) g.fillRect(...r({ x: s.p, z: s.a, w: 10, d: s.b - s.a }));
-  for (const l of LOTS) { g.fillStyle = l.model.startsWith('torre') ? '#2c3358' : l.model.startsWith('casa') ? '#5a3c34' : l.model.startsWith('hotel') ? '#4a3a5a' : '#2b2940'; g.fillRect(...r(l.r)); }
+  for (const l of LOTS) { g.fillStyle = l.model.startsWith('torre') ? '#46508c' : l.model.startsWith('casa') ? '#8a5a4a' : l.model.startsWith('hotel') ? '#7a5f92' : l.model.startsWith('nave') ? '#5a606c' : '#4a4670'; g.fillRect(...r(l.r)); }
   for (const b of BUILDINGS) { g.fillStyle = '#17152a'; g.fillRect(...r(rectOf(b, -b.hw, b.hw, 0, b.d))); g.strokeStyle = hex(b.neon); g.lineWidth = b.villa && b.far ? 1.5 : 3; g.strokeRect(...r(rectOf(b, -b.hw, b.hw, 0, b.d))); }
   return c;
 }

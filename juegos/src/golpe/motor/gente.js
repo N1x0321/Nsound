@@ -91,7 +91,8 @@ function updateCiv(n, d, dt) {
   } else if (n.state === 'panic') {
     n.t -= dt;
     walkTo(n, { x: n.x + (n.x - p.x), z: n.z + (n.z - p.z) }, 2.8, dt);
-    if (n.t < 0) { alarm('Un civil llamó a la policía'); n.state = 'down'; n.t = 999; }
+    // en la calle solo uno de cada tres se atreve a llamar, y quien ya está lejos prefiere olvidarlo
+    if (n.t < 0) { n.nerve ??= Math.random(); if (n.b || (n.nerve < 0.34 && d < 55)) alarm('Un civil llamó a la policía'); n.state = 'down'; n.t = n.b ? 999 : 20; n.nerve = undefined; }
   } else if (n.state === 'down' && (n.t -= dt) < 0) n.state = 'idle';
 }
 export function updateNpc(n, dt) {
