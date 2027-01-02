@@ -1,0 +1,25 @@
+/* --task lo pone el motor mientras el ordenador trabaja */
+.panel-back { position: fixed; inset: 0; z-index: 4; display: grid; place-items: center; background: #05060c66; }
+.window { position: relative; width: min(360px, 92vw); max-height: 94vh; overflow-y: auto; padding: 20px; border-radius: 16px; background: #10121ef2; border: 1px solid #ffffff2e; box-shadow: 0 10px 60px #000a; text-align: center; }
+.window h3 { margin-bottom: 12px; padding: 0 30px; }
+.window .close { position: absolute; right: 10px; top: 10px; padding: 4px 10px; }
+.window canvas { width: 256px; height: 256px; border-radius: 8px; box-shadow: 0 4px 20px #0008; }
+.hint { font-size: 13px; line-height: 1.5; opacity: 0.8; margin: 10px 0; }
+.floors { display: grid; gap: 8px; }
+.floors button { display: flex; gap: 14px; align-items: center; font-size: 17px; }
+.floors b { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 2px solid #ffc46b; color: #ffc46b; }
+.floors .here { border-color: #3ddc84; opacity: 1; }
+.digits { display: flex; gap: 8px; justify-content: center; }
+.digits span { width: 52px; height: 62px; display: grid; place-items: center; font-size: 36px; font-weight: 700; color: #7dffb4; background: #05140c; border: 1px solid #1f6a44; border-radius: 8px; }
+.digits.bad { animation: shake 0.35s; }
+.digits.bad span { color: #ff6a7c; }
+@keyframes shake { 25% { transform: translateX(-9px); } 75% { transform: translateX(9px); } }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.keys button { font-size: 21px; padding: 10px 0; }
+.options { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; margin-top: 14px; }
+.options .main { font-size: 17px; padding: 10px 20px; width: 100%; }
+.commands { display: grid; gap: 7px; text-align: left; font-family: ui-monospace, monospace; }
+.commands button { position: relative; display: flex; justify-content: space-between; gap: 10px; font-size: 13px; text-align: left; overflow: hidden; }
+.commands .running { opacity: 1; border-color: #3ddc84; }
+.commands .running::after { content: ''; position: absolute; left: 0; bottom: 0; height: 3px; width: calc(var(--task, 0) * 100%); background: #3ddc84; }
+@media (prefers-reduced-motion: reduce) { .digits.bad { animation: none; } }

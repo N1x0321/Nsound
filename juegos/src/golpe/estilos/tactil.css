@@ -1,0 +1,13 @@
+.touch { right: 10px; bottom: 88px; display: grid; grid-template-columns: repeat(3, 62px); gap: 8px; pointer-events: auto; }
+.touch button { height: 62px; border-radius: 50%; padding: 0; font-size: 24px; touch-action: none; }
+.touch .fire { background: #ff3b5ccc; }
+.hud.is-touch .pause { right: auto; left: 10px; top: 140px; }
+.is-touch .steps { left: 10px; top: auto; bottom: 10px; width: 210px; font-size: 11px; line-height: 1.35; }
+.is-touch .second { bottom: 34px; }
+@media (max-height: 460px) { .touch { bottom: 74px; grid-template-columns: repeat(3, 50px); gap: 6px; } .touch button { height: 50px; font-size: 20px; } }
+@media (max-width: 700px) {
+  .is-touch .act { bottom: 300px; }
+  .is-touch .second { bottom: 244px; }
+  .is-touch .steps { width: 168px; }
+  .hud.is-touch .top { top: 128px; }
+}

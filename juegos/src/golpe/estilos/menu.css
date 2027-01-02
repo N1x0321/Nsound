@@ -1,0 +1,9 @@
+.menu { background: linear-gradient(#08090ec9, #08090e8c 40%, #08090ef2), var(--bg) center / cover #08090e; }
+.preview { width: min(460px, 92vw, 62vh); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; max-width: 760px; }
+.shop button { display: flex; flex-direction: column; min-width: 170px; }
+.shop small { opacity: 0.75; }
+.help { max-width: 700px; font-size: 13px; line-height: 1.7; }
+.help p { opacity: 0.85; }
+.keys { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin-bottom: 8px; }
+kbd { font: inherit; font-weight: 700; background: #1b1d2c; border: 1px solid #ffffff33; border-radius: 5px; padding: 1px 6px; }

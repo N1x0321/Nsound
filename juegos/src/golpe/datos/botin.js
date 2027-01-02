@@ -1,0 +1,20 @@
+// Qué se puede robar, en qué planta, cuánto vale y cómo se abre.
+import { at, byId } from './edificios.js';
+
+/** need: coger, vitrina, caja (clave o fuerza) o taladro. big: va en el bolso, de uno en uno. shape: cómo se ve. */
+const loot = (id, b, lv, x, d, need, name, value, shape, o = {}) => ({ id, b, lv, at: [x, d], ...at(byId[b], x, d), need, loot: name, value, shape, ...o });
+const big = { big: true };
+export const OBJECTIVES = [
+  loot('med-keys', 'medallo', 0, 7.6, 7.2, 'coger', 'Llaves de colección', 12000, 'llaves'), loot('med-wheel', 'medallo', 1, 7.4, 15.4, 'coger', 'Volante de campeón', 26000, 'volante'), loot('med-gem', 'medallo', 2, 7.4, 3, 'vitrina', 'Esmeralda del rooftop', 30000, 'gema'), loot('med-safe', 'medallo', 2, -7.4, 15.4, 'caja', 'Caja del rooftop', 44000, 'caja'),
+  loot('vault', 'banco', 0, 0, 9, 'taladro', 'Cámara acorazada', 0, ''), loot('gold1', 'banco', 0, -6, 14.6, 'coger', 'Lingotes', 60000, 'oro', { ...big, locked: 'vault' }), loot('gold2', 'banco', 0, 0, 15.6, 'coger', 'Lingotes', 60000, 'oro', { ...big, locked: 'vault' }), loot('gold3', 'banco', 0, 6, 14.6, 'coger', 'Efectivo', 45000, 'dinero', { ...big, locked: 'vault' }),
+  loot('ban-bonds', 'banco', 1, 7.4, 15.4, 'coger', 'Bonos al portador', 28000, 'papeles'), loot('ban-safe', 'banco', 2, -7.4, 15.4, 'caja', 'Caja del director', 42000, 'caja'),
+  loot('snk-1', 'sneaker', 0, -6, 5.3, 'vitrina', 'Jordan J Balvin', 18000, 'jordan'), loot('snk-2', 'sneaker', 0, 4.4, 5.3, 'vitrina', 'Dunk Syracuse', 14000, 'dunk'), loot('snk-3', 'sneaker', 1, 7.4, 15.4, 'vitrina', 'Jordan 4 Lightning', 24000, 'aj4'), loot('snk-grail', 'sneaker', 1, -7.4, 15.4, 'caja', 'El par perdido', 48000, 'caja'),
+  loot('est-mic', 'estudio', 0, -3.4, 14.8, 'coger', 'Micrófonos de estudio', 15000, 'micro'), loot('est-synth', 'estudio', 1, 7.4, 15.4, 'coger', 'Sintetizador modular', 30000, 'sinte', big), loot('est-master', 'estudio', 2, -7.4, 15.4, 'caja', 'La cinta maestra', 52000, 'caja'),
+  loot('fus-safe', 'fusion', 0, -7.8, 16, 'caja', 'Caja del taller', 26000, 'caja'), loot('fus-motor', 'fusion', 1, 7.4, 15.4, 'coger', 'Motor de colección', 38000, 'motor', big), loot('fus-wheel', 'fusion', 2, -7.4, 15.4, 'vitrina', 'Volante JDM firmado', 34000, 'volante'),
+  loot('aft-gear', 'after', 0, -2, 14.6, 'coger', 'Equipo del DJ', 19000, 'sinte', big), loot('aft-watch', 'after', 1, 7.4, 3, 'vitrina', 'Relojes del reservado', 26000, 'reloj'), loot('aft-safe', 'after', 1, -7.4, 15.4, 'caja', 'Recaudación', 42000, 'caja'),
+  loot('cas-chips', 'casino', 0, 0, 13, 'coger', 'Fichas', 22000, 'fichas'), loot('cas-watch', 'casino', 1, 7.4, 15.4, 'vitrina', 'Reloj del apostador', 30000, 'reloj'), loot('cas-safe', 'casino', 2, -7.4, 15.4, 'caja', 'Caja del casino', 78000, 'caja'), loot('cas-cash', 'casino', 2, 7.4, 15.4, 'coger', 'Sacas de la noche', 40000, 'dinero', big),
+  loot('joy-1', 'joyeria', 0, -6, 5.3, 'vitrina', 'Collar de esmeraldas', 20000, 'gema'), loot('joy-2', 'joyeria', 0, 6, 5.3, 'vitrina', 'Anillos', 14000, 'gema'), loot('joy-raw', 'joyeria', 1, 7.4, 15.4, 'coger', 'Esmeraldas en bruto', 26000, 'gema'), loot('joy-safe', 'joyeria', 1, -7.4, 15.4, 'caja', 'La gran esmeralda', 46000, 'caja'),
+  loot('bod-1', 'bodega', 0, -15, 24.4, 'coger', 'Relojes de contrabando', 27000, 'reloj', big), loot('bod-2', 'bodega', 0, 15, 24.4, 'coger', 'Repuestos exóticos', 25000, 'motor', big), loot('bod-3', 'bodega', 0, 15, 14.4, 'caja', 'Caja del capataz', 40000, 'caja'),
+  loot('tor-disc', 'torre', 1, 7.4, 15.4, 'coger', 'Disco de oro', 24000, 'disco'), loot('tor-art', 'torre', 2, 7.4, 3, 'coger', 'Cuadro original', 58000, 'cuadro', big), loot('tor-safe', 'torre', 2, -7.4, 15.4, 'caja', 'Caja del penthouse', 50000, 'caja'),
+  loot('man-disc', 'mansion', 0, 9, 10.4, 'coger', 'Disco de platino', 30000, 'disco'), loot('man-jewel', 'mansion', 1, 8.6, 10.8, 'vitrina', 'Joyero de la familia', 36000, 'gema'), loot('man-art', 'mansion', 2, 8.6, 2.4, 'vitrina', 'Zapatillas del patrón', 32000, 'luivi'), loot('man-safe', 'mansion', 2, -8.6, 10.8, 'caja', 'Caja fuerte del patrón', 82000, 'caja'),
+];

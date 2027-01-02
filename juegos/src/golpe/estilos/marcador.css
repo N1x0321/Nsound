@@ -1,0 +1,43 @@
+/* --mx, --my, --flash y --act los pone el motor en cada fotograma */
+.hud { position: fixed; inset: 0; pointer-events: none; }
+.hud > * { position: absolute; }
+.panel { background: #0b0c16cc; border: 1px solid #ffffff22; border-radius: 10px; padding: 8px 12px; }
+.vitals { left: 10px; top: 10px; width: 210px; }
+.bar.hp i { background: #3ddc84; }
+.bar.armor i { background: #3f9bff; }
+.secured { color: #ffd23e; font-size: 20px; font-weight: 700; }
+.bag { display: flex; align-items: center; gap: 8px; font-size: 13px; margin-top: 6px; }
+.bag img { height: 46px; max-width: 70px; object-fit: contain; }
+.top { left: 50%; top: 10px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+.phase { font-weight: 700; letter-spacing: 1px; }
+.phase.alarma { color: #ffd23e; }
+.phase.asalto { color: #ff4b62; }
+.place { font-size: 12px; opacity: 0.75; }
+.detect { width: 150px; margin: 4px auto 0; }
+.map { right: 10px; top: 10px; width: 210px; border-radius: 8px; border: 1px solid #ffffff33; }
+.inv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 11px; }
+.inv span { background: #ffffff1c; border-radius: 6px; padding: 2px 6px; }
+.steps { left: 10px; top: 176px; width: 232px; font-size: 12px; line-height: 1.45; background: #0b0c16a6; }
+.steps b { color: #ffd23e; }
+.steps .ok { color: #3ddc84; opacity: 0.8; }
+.steps em { opacity: 0.6; font-style: normal; }
+.fade { inset: 0; background: #05060c; opacity: var(--fade, 0); }
+.second { left: 50%; bottom: 40px; transform: translateX(-50%); min-width: 220px; text-align: center; font-size: 14px; }
+.second .bar i { background: #6fd0ff; width: calc(var(--alt, 0) * 100%); }
+.msgs { left: 50%; top: 96px; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; }
+.msgs p { background: #0b0c16cc; border-radius: 8px; padding: 5px 12px; margin-bottom: 5px; font-size: 14px; }
+.act { left: 50%; bottom: 90px; transform: translateX(-50%); text-align: center; min-width: 260px; }
+.act .bar i { background: #ffd23e; width: calc(var(--act, 0) * 100%); }
+.weapon { right: 10px; bottom: 10px; text-align: right; }
+.ammo { font-size: 26px; font-weight: 700; }
+.cross { left: var(--mx, 50%); top: var(--my, 50%); width: 18px; height: 18px; margin: -9px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 4px #000; }
+.flash { inset: 0; box-shadow: inset 0 0 120px 40px #ff1e3c; opacity: var(--flash, 0); }
+.hud .pause { right: 10px; top: 178px; pointer-events: auto; padding: 5px 10px; }
+@media (max-width: 700px) {
+  .steps { top: 262px; width: 190px; font-size: 11px; }
+  .vitals { width: 150px; font-size: 12px; }
+  .map { width: 120px; }
+  .hud .pause { top: 108px; }
+  .top { top: 118px; }
+  .msgs { top: 186px; width: 92vw; }
+}

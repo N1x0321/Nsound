@@ -17,3 +17,29 @@ Está publicado en https://n1x0321.github.io/Nsound/juegos/ (se actualiza solo a
 1. En vercel.com: **Add New → Project** y elige el repositorio `Nsound`.
 2. En **Root Directory**, elige `juegos`. Vercel detecta Vite solo.
 3. **Deploy**. Cada `git push` a una rama crea una versión de prueba.
+
+# El Golpe
+
+Juego de atracos en tercera persona (2.5D) en la ciudad de los fondos de Nsound. Con `npm run dev`, en `/golpe/`.
+
+Código en `src/golpe/`, cada cosa en su apartado:
+
+| Carpeta | Qué hay |
+|---|---|
+| `pantallas/` | Todo lo que se ve encima del juego, en React: menú, armario, tienda, marcador, mapa, controles, pausa y final |
+| `estilos/` | Un CSS por pantalla |
+| `motor/` | Las reglas: partida, tiros, guardias, policía, perros, acciones, cámara, teclado y sonido |
+| `mundo/` | La ciudad en 3D: locales, mansión, calle, suelo, cielo, muebles, coches y luces |
+| `personajes/` | Animación, uniformes, armas, máscara y bolsos sobre los dibujos originales |
+| `datos/` | Lo que más se retoca: locales, botín, precios, armas, ropa, rutas y muebles |
+| `arte/` | Imágenes y modelos por tipo; créditos en `arte/LEEME.md` |
+
+Cómo se alarga y se piensa el juego:
+
+- **Contratos** (`datos/contratos.js`): once golpes encadenados con pasos, estrellas y objetos que hacen falta para el final.
+- **Entorno** (`datos/seguridad.js` y `motor/entorno.js`): pistas con la clave de cada local, tarjetas, ordenadores, luz, música, uniformes y cerraduras. La clave cambia en cada partida.
+- **Coches** (`motor/conducir.js`, `mundo/coches/` y `datos/coches.js`): todos los de la calle se conducen. Salir de la ciudad con el botín en el maletero es escapar.
+- **Calle** (`datos/calle.js` y `mundo/calle/`): mobiliario, semáforos que regulan el tráfico y objetos sueltos que los coches mandan volando.
+- **Plantas** (`datos/interiores.js`): cada sala es una receta de muebles; las pruebas comprueban que se llega a todo.
+
+`motor/avisos.js` es el puente: el motor publica lo que pasa y React lo pinta. Para cambiar un precio, un botín o un conjunto basta con tocar `datos/`.
