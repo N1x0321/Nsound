@@ -7,3 +7,5 @@
 .help p { opacity: 0.85; }
 .keys { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; justify-content: center; margin-bottom: 8px; }
 kbd { font: inherit; font-weight: 700; background: #1b1d2c; border: 1px solid #ffffff33; border-radius: 5px; padding: 1px 6px; }
+.notice { max-width: 560px; margin: 0 auto; padding: 10px 16px; border-radius: 10px; background: #ffb0402a; border: 1px solid #ffb04077; font-size: 14px; line-height: 1.5; }
+#continue small { display: block; margin-top: 4px; font-size: 13px; font-weight: 500; opacity: 0.9; }

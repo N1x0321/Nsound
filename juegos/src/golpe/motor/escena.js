@@ -6,7 +6,9 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { buildWorld } from '../mundo/index.js';
 import { save } from './guardado.js';
+import { fit } from './equipo.js';
 
+let keepNow = () => {}; export const onLost = (f) => { keepNow = f; };
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 700);
 camera.layers.enable(1); // la lluvia solo la ve esta cámara, no los reflejos
@@ -14,14 +16,16 @@ export let renderer, world;
 let composer = null, ratio = 1, low = false;
 
 export async function createScene(canvas, onProgress) {
-  low = save.quality === 'baja'; ratio = Math.min(devicePixelRatio, low ? 1.25 : 1.5);
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: low, powerPreference: 'high-performance' });
+  low = save.quality !== 'alta'; ratio = Math.min(devicePixelRatio, fit.ratio);
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: save.quality === 'baja', powerPreference: 'high-performance' });
   if (!low) {
     composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
     composer.addPass(new RenderPass(scene, camera));
     composer.addPass(new UnrealBloomPass(new THREE.Vector2(640, 360), 0.42, 0.55, 0.8));
     composer.addPass(new OutputPass());
   }
+  // si la tarjeta se queda sin memoria, se guarda y se vuelve a empezar en vez de quedarse en negro
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); keepNow(); location.reload(); });
   world = await buildWorld(scene, renderer, { low, onProgress });
   addEventListener('resize', resize); resize();
 }

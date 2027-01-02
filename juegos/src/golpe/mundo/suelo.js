@@ -1,6 +1,7 @@
 // Suelo de la ciudad: calles, jardines, interiores, charcos y reflejos.
 import * as THREE from 'three';
 import { Reflector } from 'three/addons/objects/Reflector.js';
+import { fit } from '../motor/equipo.js';
 import { W, H, ROADS, X0, X1, Z0, Z1 } from '../datos/ciudad.js';
 import { CITY_GLSL, paintCity, paintPlan } from './ciudad/suelo.js';
 import { canvasOf, noiseSeed, hex, tex } from './texturas.js';
@@ -83,8 +84,8 @@ float f=smoothstep(55.,190.,length(cameraPosition-vP));c=mix(c,uFog,f);gl_FragCo
 }
 
 export function buildGround(scene, low, pool) {
-  const maps = floorMaps(low ? 10 : 20);
-  const city = paintCity(low ? 1 : 2);
+  const maps = floorMaps(fit.floor);
+  const city = paintCity(fit.city);
   const uniforms = { tCity: { value: city.map }, tKind: { value: city.kind }, tMap: { value: maps.map }, tWet: { value: maps.wet }, uFog: { value: scene.fog.color }, uT: { value: 0 }, uRef: { value: low ? 0 : 1 }, uBeam: { value: 0 }, uCar: { value: new THREE.Vector3() }, uDir: { value: new THREE.Vector2(0, 1) }, uLp: { value: pool.map(() => new THREE.Vector3()) }, uLc: { value: pool.map(() => new THREE.Color(0)) } };
   const gg = new THREE.PlaneGeometry(2000, 1700), sh = groundShader(uniforms);
   const ground = low ? new THREE.Mesh(gg, new THREE.ShaderMaterial(sh)) : new Reflector(gg, { shader: sh, textureWidth: 960, textureHeight: 540, clipBias: 0.002, multisample: 0 });
@@ -92,6 +93,8 @@ export function buildGround(scene, low, pool) {
   const gu = ground.material.uniforms;
   if (!low) for (const k of ['tMap', 'tWet', 'tCity', 'tKind']) gu[k].value = uniforms[k].value;
   // el plano general lleva encima el casco antiguo en alta resolución
-  const plan = paintPlan(city.canvas), pg = plan.getContext('2d'); pg.globalAlpha = 0.85; pg.drawImage(maps.mini, -X0 * 2, -Z0 * 2, W * 2, H * 2); pg.globalAlpha = 1;
+  const plan = paintPlan(city.canvas), pg = plan.getContext('2d'); pg.globalAlpha = 0.85; pg.drawImage(maps.mini, -X0 * fit.plan, -Z0 * fit.plan, W * fit.plan, H * fit.plan); pg.globalAlpha = 1;
+  // en la tarjeta ya están: fuera los lienzos grandes
+  for (const t of [maps.map, maps.wet, city.map, city.kind]) t.onUpdate = () => { const c = t.image; t.onUpdate = null; if (c?.getContext) setTimeout(() => { c.width = c.height = 1; }, 0); };
   return { ground, maps: { ...maps, plan }, gu };
 }

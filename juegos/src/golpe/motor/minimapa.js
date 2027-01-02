@@ -7,6 +7,7 @@ import { at, byId } from '../datos/edificios.js';
 import { clamp, dist } from './util.js';
 import { G, yaw } from './estado.js';
 import { world } from './escena.js';
+import { fit } from './equipo.js';
 import { alive, enemy } from './gente.js';
 import { DEVICES } from '../datos/seguridad.js';
 import { sameLv } from './mapa.js';
@@ -19,7 +20,7 @@ export const planView = (c) => ({ x: G.p.x, z: G.p.z, s: Math.max(0.5, Math.min(
 export const markAt = (x, z, name) => setWay(x, z, name || PLACES_ON_MAP.find((q) => Math.hypot(q[2] - x, q[3] - z) < 16)?.[1] || 'Destino');
 /** El plano de toda la ciudad. v: centro y píxeles por metro. */
 export function drawPlan(c, v) {
-  if (!v || !G) return; const g = c.getContext('2d'), X = (x) => (x - v.x) * v.s + c.width / 2, Y = (z) => (z - v.z) * v.s + c.height / 2, plan = world.maps.plan, p = G.p; g.fillStyle = '#0a1a14'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0a1f30'; g.fillRect(0, Y(Z0 + plan.height / 2) - 2, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(plan, X(X0), Y(Z0), (plan.width / 2) * v.s, (plan.height / 2) * v.s); trail(g, X, Y, Math.max(4, 5 * v.s));
+  if (!v || !G) return; const g = c.getContext('2d'), X = (x) => (x - v.x) * v.s + c.width / 2, Y = (z) => (z - v.z) * v.s + c.height / 2, plan = world.maps.plan, p = G.p; g.fillStyle = '#0a1a14'; g.fillRect(0, 0, c.width, c.height); g.fillStyle = '#0a1f30'; g.fillRect(0, Y(Z0 + plan.height / fit.plan) - 2, c.width, c.height); g.imageSmoothingEnabled = true; g.drawImage(plan, X(X0), Y(Z0), (plan.width / fit.plan) * v.s, (plan.height / fit.plan) * v.s); trail(g, X, Y, Math.max(4, 5 * v.s));
   g.textAlign = 'center'; g.textBaseline = 'middle'; const k = c.width / c.clientWidth || 1; for (const d of DISTRICTS) { if (d.id === 'palmas2') continue; const x = X((d.v[0] + d.v.at(-1)) / 2 + 5), y = Y(d.h[0]) - 12 * k; g.font = `800 ${Math.round(Math.max(13, Math.min(24, 13 * v.s)) * k)}px "Chakra Petch", sans-serif`; g.lineWidth = 5 * k; g.strokeStyle = 'rgba(8,8,20,.85)'; g.strokeText(d.name.toUpperCase(), x, y); g.fillStyle = '#fff'; g.fillText(d.name.toUpperCase(), x, y); }
   g.font = `${Math.round(Math.max(12, Math.min(22, 12 * v.s)) * k)}px sans-serif`; for (const [icon, , x, z] of PLACES_ON_MAP) g.fillText(icon, X(x), Y(z));
   const dot = (o, color, r) => { g.fillStyle = color; g.strokeStyle = '#000'; g.lineWidth = 2 * k; g.beginPath(); g.arc(X(o.x), Y(o.z), r * k, 0, 7); g.fill(); g.stroke(); }; for (const r of G.rides) if (r.mine && r !== p.car) dot(r, '#2f9dff', 5); const way = goalNow(); if (way) { dot(way, '#ff5fd0', 7); g.font = `700 ${13 * k}px "Chakra Petch", sans-serif`; g.lineWidth = 4 * k; g.strokeStyle = 'rgba(8,8,20,.9)'; g.strokeText(way.name, X(way.x), Y(way.z) - 16 * k); g.fillStyle = '#ffc8ec'; g.fillText(way.name, X(way.x), Y(way.z) - 16 * k); }
@@ -29,7 +30,7 @@ export function drawMap(canvas) {
   const p = G?.p;
   if (!p || !world) return;
   const map = canvas.getContext('2d');
-  const S = 2.5, mw = canvas.width, mh = canvas.height, px = 2, X = (v) => (v - p.x) * S + mw / 2, Y = (v) => (v - p.z) * S + mh / 2;
+  const S = 2.5, mw = canvas.width, mh = canvas.height, px = fit.plan, X = (v) => (v - p.x) * S + mw / 2, Y = (v) => (v - p.z) * S + mh / 2;
   map.fillStyle = '#0b0c16'; map.fillRect(0, 0, mw, mh);
   if (p.lv) { map.fillStyle = '#1c1a2a'; map.fillRect(0, 0, mw, mh); for (const r of G.by[p.lv]) if (Math.abs(r.x - p.x) < 50) { map.fillStyle = r.item ? '#3d3858' : '#8a84b4'; map.fillRect(X(r.x), Y(r.z), r.w * S, r.d * S); } } else {
     map.drawImage(world.maps.plan, (p.x - mw / 2 / S - X0) * px, (p.z - mh / 2 / S - Z0) * px, (mw / S) * px, (mh / S) * px, 0, 0, mw, mh);

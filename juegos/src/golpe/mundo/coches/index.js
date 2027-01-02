@@ -10,6 +10,7 @@ import { canvasOf, tex } from '../texturas.js';
 import { CAR, loadNear } from './modelos.js';
 import { paintMaterial, bodyMaterial, glassMaterial, clock, streetMaterial } from './pintura.js';
 import { rider } from './calle.js';
+import { fit } from '../../motor/equipo.js';
 
 const URL = { m2: M2, puro: PURO, patrulla: PATRULLA, huida: HUIDA, ferrari: FERRARI, rolls: ROLLS };
 /** Pintura con la que sale cada uno de fábrica. */
@@ -34,8 +35,10 @@ function plateTexture(text) {
 const letters = () => Array.from({ length: 3 }, () => 'ABCDEFGHJKLMNRSTUVXZ'[(Math.random() * 20) | 0]).join('');
 export function createGarage(k, { low }) {
   const { scene } = k, loader = new THREE.TextureLoader(), shared = {}, fleet = new Set(), ray = new THREE.Raycaster();
-  const atlas = (m) => (shared[m] ||= (() => { const t = loader.load(URL[m] || CAR[m].map); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })());
-  const atlasRelief = (m) => (shared[`${m}R`] ||= (() => { const t = loader.load(CAR[m].relief); t.flipY = false; t.anisotropy = 4; return t; })());
+  /** En móviles, los atlas a la mitad. */
+  const shrink = (t) => { if (fit.atlas >= 1) return; const i = t.image, c = canvasOf(Math.round(i.width * fit.atlas), Math.round(i.height * fit.atlas)); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); t.image = c; t.needsUpdate = true; };
+  const atlas = (m) => (shared[m] ||= (() => { const t = loader.load(URL[m] || CAR[m].map, shrink); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })());
+  const atlasRelief = (m) => (shared[`${m}R`] ||= (() => { const t = loader.load(CAR[m].relief, shrink); t.flipY = false; t.anisotropy = 4; return t; })());
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.96, polygonOffset: true, polygonOffsetFactor: -2 });
   const flare = k.halo, beamTex = (() => { const c = canvasOf(256, 256), g = c.getContext('2d'), l = g.createRadialGradient(128, 205, 4, 128, 120, 122); l.addColorStop(0, 'rgba(225,235,255,.9)'); l.addColorStop(0.5, 'rgba(200,215,255,.26)'); l.addColorStop(1, 'rgba(180,200,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-in'; const m = g.createLinearGradient(0, 256, 0, 200); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); g.fillStyle = m; g.fillRect(0, 0, 256, 256); return tex(c); })();
   const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
@@ -112,7 +115,10 @@ export function createGarage(k, { low }) {
     return g;
   }
 
-  const MAX = low ? 2 : 5;
+  const MAX = fit.cars, recent = [];
+  /** Suelta el modelo completo que lleva más tiempo sin usarse. */
+  const unload = (name) => { const c = CAR[name]; if (!c?.near) return; for (const q of fleet) if (q.model === name && q.near) { q.detail(false); q.near.removeFromParent(); for (const w of q.wheels) w.hub.removeFromParent(); q.near = q.wheels = null; } for (const g of Object.values(c.near)) g.dispose(); c.near = null; c.asking = false; if (c.street) for (const key of [name, `${name}R`]) { shared[key]?.dispose(); } };
+  const use = (name) => { const i = recent.indexOf(name); if (i >= 0) recent.splice(i, 1); recent.unshift(name); while (recent.length > Math.max(1, fit.models)) unload(recent.pop()); };
   let scan = 0;
   return {
     carAt, fleet,
@@ -128,11 +134,11 @@ export function createGarage(k, { low }) {
         g.getWorldPosition(ray.ray.origin); const q = ray.ray.origin; c.dist = Math.hypot(q.x - p.x, q.z - p.z); g.visible = c.dist < 100 && !p.lv && !c.hidden;
         if (g.visible) list.push(c);
       }
-      list.sort((a, b) => a.dist - b.dist).forEach((c, i) => { const want = i < MAX && c.dist < 24; if (want && !c.spec.near) loadNear(c.model); c.detail(want); if (probes && c.dist < 60) c.env(probes.at(c.group.position, c.place)); });
+      list.sort((a, b) => a.dist - b.dist).forEach((c, i) => { const want = i < MAX && c.dist < 24; if (want) { if (recent[0] !== c.model) use(c.model); if (!c.spec.near) loadNear(c.model); } c.detail(want); if (probes && c.dist < 60) c.env(probes.at(c.group.position, c.place)); });
     },
     /** En los reflejos del suelo basta la versión ligera. */
     mirror(on) { for (const c of fleet) { if (!c.group.visible && !c.skip) continue; if (c.dist > 32) { c.skip = on; c.group.visible = !on; continue; } if (c.isNear) { c.near.visible = !on; for (const w of c.wheels) w.hub.visible = !on; c.far.visible = on; } } },
-    warm: (models) => Promise.all(models.map(loadNear)),
+    warm: (models) => (MAX ? Promise.all(models.map(loadNear)) : Promise.resolve()),
   };
 }
 export { CAR, rand };

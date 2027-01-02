@@ -10,10 +10,11 @@ import { PLANS } from '../datos/planos.js';
 import { cellX, cellZ } from './reglas.js';
 import { SECURITY, WHERE } from '../datos/seguridad.js';
 import { CIVS } from '../personajes/uniformes.js';
-import { dist, rnd, touch } from './util.js';
+import { dist, rnd } from './util.js';
 import { G } from './estado.js';
 import { scene, world } from './escena.js';
 import { addNpc, dark } from './gente.js';
+import { fit } from './equipo.js';
 import { sameLv } from './mapa.js';
 
 const DANCE = { after: 0, medallo: 2, fusion: 2 };
@@ -21,9 +22,9 @@ export function populate() {
   crowd.clear();
   CIVILIANS.forEach(([x, z], i) => { const b = buildingAt(x, z)?.id; addNpc(CIVS[i % CIVS.length], x, z, { home: { x, z }, civ: true, b, dance: b === 'after' }); });
   UPSTAIRS_CIVS.forEach((c, i) => { const b = buildingAt(c.x, c.z).id; addNpc(CIVS[(i * 2) % CIVS.length], c.x, c.z, { home: { x: c.x, z: c.z }, civ: true, lv: c.lv, b, dance: DANCE[b] === c.lv || b === 'after' }); });
-  for (let i = 0; i < 26; i++) { const track = i % WALKS.length, t = WALKS[track], leg = i % t.length, a = t[leg], z = t[(leg + 1) % t.length], k = Math.random(); addNpc(CIVS[(i * 3) % CIVS.length], a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, { civ: true, track, leg: leg + 1, pace: rnd(1.1, 1.7), home: { x: a[0], z: a[1] } }); }
+  for (let i = 0; i < fit.walkers; i++) { const track = i % WALKS.length, t = WALKS[track], leg = i % t.length, a = t[leg], z = t[(leg + 1) % t.length], k = Math.random(); addNpc(CIVS[(i * 3) % CIVS.length], a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, { civ: true, track, leg: leg + 1, pace: rnd(1.1, 1.7), home: { x: a[0], z: a[1] } }); }
   // coches: dos carriles por calle
-  const fleet = [...TRAFFIC.slice(0, touch ? 9 : 14), [ARMOR]];
+  const fleet = [...TRAFFIC.slice(0, fit.traffic), [ARMOR]];
   G.traffic = fleet.map(([model, color]) => { const o = world.carAt(model, color, 0, 0, 0); o.userData.car.lights(2); o.userData.car.driver(true); G.objects.push(o); const c = { o, car: o.userData.car, v: 0, armor: model === ARMOR }; if (!settle(c, 8)) { c.lost = 1; o.position.set(9999, -50, 9999); } return c; });
   // paraguas: uno de cada dos paseantes
   const cloth = new THREE.ConeGeometry(0.62, 0.24, 8, 1, true).translate(0, 0.12, 0), stick = new THREE.CylinderGeometry(0.011, 0.011, 0.85, 6).translate(0, -0.25, 0);
@@ -66,10 +67,10 @@ function drive(dt) {
 const LIVELY = { fiesta: 7, club: 6, lobby: 4, comedorgrande: 6, super: 5, urgencias: 5, esperaclinica: 3, gimnasiogrande: 6, barberia: 5, recreativos: 6, atencion: 4, boutique: 4, museo: 5, galeria: 2, exposicion: 3, tallergrande: 3, salon: 3, loft: 3, cocina: 1, cocinagrande: 2, musica: 3, comedor: 3, cine: 2, gimnasio: 1, spa: 1, bar: 2, arcade: 2, gaming: 2, biblioteca: 1, infantil: 2, rellano: 2, oficina: 3, reuniones: 2, habitacion: 1, suite: 1, vinos: 1, estudiocasa: 1, cafeteria: 2, tallerg: 2 }, crowd = new Map();
 /** Cada local nuevo y cada mansión se llena de gente al acercarte y se vacía al irte: familia, fiestas, clientes y empleados. */
 function inhabit() {
-  const p = G.p; for (const b of BUILDINGS) { if (!b.far) continue; const d = Math.hypot(b.cx - p.x, b.cz - p.z); for (let lv = 0; lv < b.levels.length; lv++) { const key = b.id + lv, here = crowd.get(key), want = lv ? p.lv === lv && p.b === b.id : d < 60 && world.floors.ready.has(key); if (here && (lv ? !want : d > 95)) { for (const n of here) { scene.remove(n.sprite, n.shadow); const i = G.npcs.indexOf(n); if (i >= 0) G.npcs.splice(i, 1); } crowd.delete(key); } else if (!here && want) { crowd.set(key, settleIn(b, lv)); return; } } }
+  const p = G.p; for (const b of BUILDINGS) { if (!b.far) continue; const d = Math.hypot(b.cx - p.x, b.cz - p.z); for (let lv = 0; lv < b.levels.length; lv++) { const key = b.id + lv, here = crowd.get(key), want = lv ? p.lv === lv && p.b === b.id : d < 60 && world.floors.ready.has(key); if (here && (lv ? !want : d > 95)) { for (const n of here) { scene.remove(n.sprite, n.shadow); for (const q of [n.sprite, n.shadow]) { const j = G.objects.indexOf(q); if (j >= 0) G.objects.splice(j, 1); } const i = G.npcs.indexOf(n); if (i >= 0) G.npcs.splice(i, 1); } crowd.delete(key); } else if (!here && want) { crowd.set(key, settleIn(b, lv)); return; } } }
 }
 function settleIn(b, lv) {
-  const out = [], grid = G.grids[lv]; for (const r of PLANS[b.id][lv].rooms) { let n = Math.round((LIVELY[r.type] || 0) * (b.villa ? 0.8 : 1)); for (let i = 0; i < 40 && n > 0; i++) { const q = at(b, r.x0 + 0.6 + Math.random() * (r.x1 - r.x0 - 1.2), r.d0 + 0.6 + Math.random() * (r.d1 - r.d0 - 1.2)); if (grid[cellZ(q.z) * GW + cellX(q.x)] || out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 1)) continue; out.push(addNpc(CIVS[(Math.random() * CIVS.length) | 0], q.x, q.z, { home: { ...q }, civ: true, lv, b: b.id, dance: ['fiesta', 'club'].includes(r.type) })); n--; } } return out;
+  const out = [], grid = G.grids[lv]; for (const r of PLANS[b.id][lv].rooms) { let n = Math.round((LIVELY[r.type] || 0) * (b.villa ? 0.8 : 1) * fit.crowd); for (let i = 0; i < 40 && n > 0; i++) { const q = at(b, r.x0 + 0.6 + Math.random() * (r.x1 - r.x0 - 1.2), r.d0 + 0.6 + Math.random() * (r.d1 - r.d0 - 1.2)); if (grid[cellZ(q.z) * GW + cellX(q.x)] || out.some((o) => Math.hypot(o.x - q.x, o.z - q.z) < 1)) continue; out.push(addNpc(CIVS[(Math.random() * CIVS.length) | 0], q.x, q.z, { home: { ...q }, civ: true, lv, b: b.id, dance: ['fiesta', 'club'].includes(r.type) })); n--; } } return out;
 }
 const TRACKS = [...WALKS, ...WALKS_NEW]; let roam = 0;
 /** La gente que pasea aparece por las aceras de alrededor: la ciudad entera sin llenar la memoria. */

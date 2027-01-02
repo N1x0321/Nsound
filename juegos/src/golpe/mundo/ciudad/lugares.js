@@ -5,6 +5,8 @@ import { noiseSeed, sign } from '../texturas.js';
 import { local } from '../objetos/index.js';
 import { windows } from '../ventanas.js';
 import { CITY_OBJ } from './cosas.js';
+import { fit } from '../../motor/equipo.js';
+import { scrap } from '../kit.js';
 
 const PAL = [0xff3b6a, 0xffc83d, 0x3f9bff, 0x3ddc84, 0xb86bff, 0xff8a2a], TAU = Math.PI * 2;
 const poster = (o, text, neon, w, h, x, y, z, ry = 0) => o.add(new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: sign(text, neon) })), x, y, z, ry);
@@ -101,11 +103,11 @@ const BUILD = {
 /** Se construyen al acercarse y se ocultan al alejarse. */
 export function buildPlaces(k, scene) {
   const list = PLACES.filter((p) => p.id !== 'mar').map((p) => ({ p, far: p.far, g: null, anim: null })), edge = (p, q) => (p.area ? Math.hypot(Math.max(p.area.x - q.x, 0, q.x - p.area.x - p.area.w), Math.max(p.area.z - q.z, 0, q.z - p.area.z - p.area.d)) : Math.hypot(p.x - q.x, Math.max(0, Math.abs(p.z - q.z) - 170)));
-  const make = (o) => { const fn = BUILD[o.p.id.replace(/\d+$/, '')]; o.g = k.zone((g) => { o.anim = fn(k, g, (x, z, ry = 0, neon = 0xffffff) => local(k, g, x, 0, z, ry, neon), o.p) || null; }, scene); o.g.userData.merged = true; };
+  const make = (o) => { const fn = BUILD[o.p.id.replace(/\d+$/, '')]; k.state.mute = !!o.lit; o.lit = true; o.g = k.zone((g) => { o.anim = fn(k, g, (x, z, ry = 0, neon = 0xffffff) => local(k, g, x, 0, z, ry, neon), o.p) || null; }, scene); k.state.mute = false; o.g.userData.merged = true; };
   // un avión despega cada minuto y medio
   const jet = new THREE.Group(); scene.add(jet); jet.userData.merged = true; let ready = false;
   return { pending: 0, tick(t, p) {
-    let one = true; this.pending = 0; for (const o of list) { const d = edge(o.p, p), on = d < o.far && !p.lv; if (on && !o.g && one) { make(o); one = false; } if (on && !o.g) this.pending++; if (o.g) { o.g.visible = on; if (on) o.anim?.(t); } }
+    let one = true; this.pending = 0; for (const o of list) { const d = edge(o.p, p), on = d < o.far * Math.max(0.55, fit.range) && !p.lv; if (o.g && d > o.far * fit.range + 60 && o.far < 999) { scrap(o.g); o.g = o.anim = null; } if (on && !o.g && one) { make(o); one = false; } if (on && !o.g) this.pending++; if (o.g) { o.g.visible = on; if (on) o.anim?.(t); } }
     const near = !p.lv && p.z < -60 && p.x > -260; if (near && !ready) { ready = true; k.zone((g) => plane(local(k, g, 0, 0, 0, 0, 0), 0xb86bff), jet); } const u = (t % 90) / 24; jet.visible = near && u < 1; if (jet.visible) { const s = u * u; jet.position.set(-20 + s * 1000, Math.max(0, (u - 0.62) * 190), -395); jet.rotation.set(0, Math.PI / 2, 0); jet.rotateX(u > 0.6 ? -0.2 : 0); } } };
 }
 
