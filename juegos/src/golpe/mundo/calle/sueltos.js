@@ -1,6 +1,6 @@
 // Conos, cajas, bolsas, sillas y cubos: si un coche los golpea, vuelan, ruedan y se quedan donde caen.
 import { LOOSE_THINGS } from '../../datos/calle.js';
-import { local } from '../objetos.js';
+import { local } from '../objetos/index.js';
 import { LOOSE_OBJ } from './mobiliario.js';
 
 const HEAVY = { cubo: 0.6, silla: 0.9, cono: 1.1, caja: 1, bolsa: 0.8, cartel: 0.9 };

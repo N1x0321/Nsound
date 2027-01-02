@@ -1,7 +1,7 @@
 // Estorbos, vista y caminos por planta. Cada cosa vive en una planta (lv); la 0 es la calle.
-import { W, H } from '../datos/ciudad.js';
+import { CELL, GH, GW, X0, Z0 } from '../datos/ciudad.js';
 import { BUILDINGS, byId, rectOf } from '../datos/edificios.js';
-import { hits, inside, grid, flow, sees } from './reglas.js';
+import { cellX, cellZ, flow, grid, hits, sees, stamp } from './reglas.js';
 import { G } from './estado.js';
 
 export const LV = [0, 1, 2];
@@ -20,15 +20,16 @@ export function relist() {
 export function regrid(only) {
   G.grids ||= [];
   for (const l of only ?? LV) {
-    const g = grid(G.by[l]);
-    if (l) { const rooms = BUILDINGS.filter((b) => b.levels.length > l).map((b) => rectOf(b, -b.in, b.in, 0.5, b.d - 0.4)); for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) if (!rooms.some((r) => inside(r, x + 0.5, z + 0.5))) g[z * W + x] = 1; }
+    const g = new Uint8Array(GW * GH);
+    if (l) { g.fill(1); for (const b of BUILDINGS) if (b.levels.length > l) { const r = rectOf(b, -b.in, b.in, 0.5, b.d - 0.4); for (let z = cellZ(r.z + 0.3); z <= cellZ(r.z + r.d - 0.3); z++) for (let x = cellX(r.x + 0.3); x <= cellX(r.x + r.w - 0.3); x++) g[z * GW + x] = 0; } }
+    grid(G.by[l], g);
     G.grids[l] = g;
   }
   G.paths.clear(); G.fieldT = 0;
 }
-export function block(r) { const g = G.grids[lvOf(r)]; for (let z = Math.max(0, Math.floor(r.z - 1)); z < Math.min(H, r.z + r.d + 1); z++) for (let x = Math.max(0, Math.floor(r.x - 1)); x < Math.min(W, r.x + r.w + 1); x++) if (hits(r, x + 0.5, z + 0.5, 0.4)) g[z * W + x] = 1; }
+export const block = (r) => stamp(G.grids[lvOf(r)], r);
 /** Rehace solo un trozo de la rejilla de la calle (al quitar un coche). */
-export function refresh(x, z, r = 4) { const g = G.grids[0]; for (let j = Math.max(0, Math.floor(z - r)); j < Math.min(H, z + r); j++) for (let i = Math.max(0, Math.floor(x - r)); i < Math.min(W, x + r); i++) g[j * W + i] = G.by[0].some((s) => hits(s, i + 0.5, j + 0.5, 0.4)) ? 1 : 0; G.paths.clear(); }
+export function refresh(x, z, r = 4) { const g = G.grids[0], list = G.by[0].filter((s) => s.x < x + r + 1 && s.x + s.w > x - r - 1 && s.z < z + r + 1 && s.z + s.d > z - r - 1); for (let j = Math.max(0, cellZ(z - r)); j < Math.min(GH, cellZ(z + r)); j++) for (let i = Math.max(0, cellX(x - r)); i < Math.min(GW, cellX(x + r)); i++) g[j * GW + i] = list.some((s) => hits(s, X0 + (i + 0.5) * CELL, Z0 + (j + 0.5) * CELL, 0.34)) ? 1 : 0; G.paths.clear(); }
 export const near = (o) => G.by[lvOf(o)].filter((s) => s.x < o.x + 3 && s.x + s.w > o.x - 3 && s.z < o.z + 3 && s.z + s.d > o.z - 3);
 export const see = (a, b) => sameLv(a, b) && sees(G.tall[lvOf(a)], a, b);
 /** Campo de distancias hasta un punto fijo de una planta, guardado para reutilizarlo. */

@@ -41,6 +41,9 @@ function pieceGeo(name) {
 }
 const piece = (name, hue) => new THREE.Mesh(pieceGeo(name), pieceMat(name, hue));
 
+/** Una lámpara a medio metro no debe quemar lo blanco: la luz directa se comprime. */
+function soft(m) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse=reflectedLight.directDiffuse/(1.+reflectedLight.directDiffuse*2.4);reflectedLight.indirectDiffuse*=.92;reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.6));'); }; m.customProgramCacheKey = () => 'suave'; return m; }
+
 export function createKit(scene, low) {
   const spin = []; // animaciones sueltas: se llaman en cada fotograma
   const lights = []; // todas las luces de la ciudad; solo se encienden las cercanas
@@ -52,6 +55,9 @@ export function createKit(scene, low) {
   let buckets = new Map();
   const SURF = {}, M = {};
   const lam = (k, o = {}) => (M[k] ||= new THREE.MeshLambertMaterial({ map: (SURF[o.map || k] ||= TILE[o.map || k] ? surface(o.map || k) : null), ...(o.color !== undefined && { color: o.color }) }));
+  /** Material con textura y brillo propios: madera, tela, cuero, azulejo… */
+  const stuff = (kind, color = 0xffffff, rough = 0.6, metal = 0) => (M[`s${kind}${color}${rough}${metal}`] ||= textured(new THREE.MeshStandardMaterial({ map: (SURF[kind] ||= surface(kind)), color, roughness: rough, metalness: metal }), `t|${kind}|${rough}|${metal}`));
+  const textured = (m, look) => { m.userData.look = look; return m; };
   const named = (m, look) => { m.userData.look = look; return m; };
   const plain = (color, rough = 0.6, metal = 0) => (M[`p${color}${rough}${metal}`] ||= named(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }), `${rough < 0.38 ? 0 : rough < 0.66 ? 1 : 2}${metal < 0.18 ? 0 : metal < 0.6 ? 1 : 2}`));
   const glow = (color, k = 1.5) => (M[`g${color}${k}`] ||= named(flat({ color: new THREE.Color(color).multiplyScalar(k) }), 'luz'));
@@ -71,8 +77,8 @@ export function createKit(scene, low) {
     for (const [mat, list] of map) {
       const look = mat.userData.look;
       if (!look) { for (const g of list) add(mat, g); continue; }
-      const one = (shared[look] ||= look === 'luz' ? flat({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: [0.28, 0.5, 0.85][look[0]], metalness: [0, 0.35, 0.85][look[1]] }));
-      for (const g of list) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = mat.color.r; c[i * 3 + 1] = mat.color.g; c[i * 3 + 2] = mat.color.b; } g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); add(one, g); }
+      const t = look.startsWith('t|') ? look.split('|') : null, one = (shared[look] ||= t ? soft(new THREE.MeshStandardMaterial({ map: mat.map, vertexColors: true, roughness: +t[2], metalness: +t[3] })) : look === 'luz' ? flat({ vertexColors: true }) : soft(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: [0.28, 0.5, 0.85][look[0]], metalness: [0, 0.35, 0.85][look[1]] })));
+      for (const g of list) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = mat.color.r; c[i * 3 + 1] = mat.color.g; c[i * 3 + 2] = mat.color.b; } if (!t) g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); add(one, g); }
     }
     return [...groups].map(([mat, list]) => new THREE.Mesh(mergeGeometries(list), mat));
   };
@@ -85,5 +91,5 @@ export function createKit(scene, low) {
     buckets = prev; parent.add(g);
     return g;
   };
-  return { zone, scene, low, light, lights, halo, glowMap, lam, plain, glow, put, mtx, box, cyl, piece, pieceMat, geos, spin, M, flush };
+  return { zone, scene, low, light, lights, halo, glowMap, lam, stuff, plain, glow, put, mtx, box, cyl, piece, pieceMat, geos, spin, M, flush };
 }

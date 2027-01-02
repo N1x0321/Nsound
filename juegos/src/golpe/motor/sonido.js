@@ -41,7 +41,19 @@ export const STATIONS = [
 let station = 0;
 export const radio = (i) => { station = ((i % STATIONS.length) + STATIONS.length) % STATIONS.length; return STATIONS[station]?.name || ''; };
 export const radioNow = () => station;
-/** Motor del coche: dos osciladores que suben con las vueltas, más el ruido de la goma. */
+/**
+ * Grabaciones de motor, una por coche: arte/coches/sonido/<modelo>.json con { bucles: [{ rev, audio }], arranque? }.
+ * `rev` va de 0 (ralentí) a 1 (corte) y `audio` es el fichero en base64. El coche que no tenga suena sintetizado.
+ */
+const TAPES = import.meta.glob('../arte/coches/sonido/*.json'), voices = {};
+const decode = (b64) => ac.decodeAudioData(Uint8Array.from(atob(b64), (c) => c.charCodeAt(0)).buffer);
+async function voice(model) {
+  const load = TAPES[`../arte/coches/sonido/${model}.json`]; if (!load) return null;
+  return (voices[model] ||= load().then(async ({ default: v }) => ({ start: v.arranque ? await decode(v.arranque) : null, loops: await Promise.all([...v.bucles].sort((a, b) => a.rev - b.rev).map(async (l) => ({ rev: l.rev, buffer: await decode(l.audio) }))) })).catch(() => null));
+}
+/** Cuánto suena cada bucle a unas vueltas dadas: se funden los dos más cercanos. */
+export function blend(revs, rev) { let i = 0; while (i < revs.length - 1 && revs[i + 1] <= rev) i++; const out = revs.map(() => 0); if (i === revs.length - 1 || rev <= revs[0]) { out[rev <= revs[0] ? 0 : i] = 1; return out; } const q = (rev - revs[i]) / (revs[i + 1] - revs[i]); out[i] = Math.cos((q * Math.PI) / 2); out[i + 1] = Math.sin((q * Math.PI) / 2); return out; }
+/** Motor del coche: su grabación si la tiene; si no, dos osciladores que suben con las vueltas. Más el ruido de la goma. */
 export const engine = {
   on: null,
   start(idle, model) {
@@ -49,9 +61,10 @@ export const engine = {
     const o = ac.createOscillator(), b = ac.createOscillator(), f = ac.createBiquadFilter(), g = ac.createGain(), s = ac.createBufferSource(), sf = ac.createBiquadFilter(), sg = ac.createGain();
     o.type = 'sawtooth'; b.type = model === 'rolls' ? 'sine' : 'square'; f.type = 'lowpass'; f.Q.value = 2; g.gain.value = 0; s.buffer = noise; s.loop = true; sf.type = 'bandpass'; sf.frequency.value = 1900; sf.Q.value = 3; sg.gain.value = 0;
     o.connect(f); b.connect(f); f.connect(g).connect(out); s.connect(sf).connect(sg).connect(out); o.start(); b.start(); s.start(); this.on = { o, b, f, g, s, sg, idle, quiet: model === 'rolls' ? 0.45 : 1 }; burst(0.5, 0.25, 700);
+    const e = this.on; voice(model).then((v) => { if (!v || this.on !== e) return; e.tape = v.loops.map(({ rev, buffer }) => { const n = ac.createBufferSource(), q = ac.createGain(); n.buffer = buffer; n.loop = true; q.gain.value = 0; n.connect(q).connect(out); n.start(); return { rev, n, q }; }); if (v.start && !audio.muted) { const n = ac.createBufferSource(); n.buffer = v.start; n.connect(out); n.start(); } });
   },
-  set(rev, load, skid) { const e = this.on; if (!e) return; const t = ac.currentTime, hz = e.idle * (0.55 + rev * 2.6), mute = audio.muted ? 0 : 1; e.o.frequency.setTargetAtTime(hz, t, 0.06); e.b.frequency.setTargetAtTime(hz / 2, t, 0.06); e.f.frequency.setTargetAtTime(240 + rev * 900 + load * 900, t, 0.08); e.g.gain.setTargetAtTime((0.05 + rev * 0.05 + load * 0.06) * e.quiet * mute * (rev ? 1 : 0), t, 0.08); e.sg.gain.setTargetAtTime(skid * 0.22 * mute, t, 0.05); },
-  stop() { const e = this.on; if (!e) return; this.on = null; e.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); e.sg.gain.setTargetAtTime(0, ac.currentTime, 0.05); for (const n of [e.o, e.b, e.s]) n.stop(ac.currentTime + 0.5); },
+  set(rev, load, skid) { const e = this.on; if (!e) return; const t = ac.currentTime, hz = e.idle * (0.55 + rev * 2.6), mute = audio.muted ? 0 : 1; e.o.frequency.setTargetAtTime(hz, t, 0.06); e.b.frequency.setTargetAtTime(hz / 2, t, 0.06); e.f.frequency.setTargetAtTime(240 + rev * 900 + load * 900, t, 0.08); e.g.gain.setTargetAtTime((0.05 + rev * 0.05 + load * 0.06) * e.quiet * mute * (rev && !e.tape ? 1 : 0), t, 0.08); if (e.tape) { const mix = blend(e.tape.map((l) => l.rev), rev); e.tape.forEach((l, i) => { l.n.playbackRate.setTargetAtTime(Math.min(2, Math.max(0.5, (0.35 + rev) / (0.35 + l.rev))), t, 0.06); l.q.gain.setTargetAtTime(mix[i] * (0.55 + load * 0.45) * mute * (rev ? 1 : 0), t, 0.08); }); } e.sg.gain.setTargetAtTime(skid * 0.22 * mute, t, 0.05); },
+  stop() { const e = this.on; if (!e) return; this.on = null; e.g.gain.setTargetAtTime(0, ac.currentTime, 0.1); e.sg.gain.setTargetAtTime(0, ac.currentTime, 0.05); for (const l of e.tape || []) l.q.gain.setTargetAtTime(0, ac.currentTime, 0.1); for (const n of [e.o, e.b, e.s, ...(e.tape || []).map((l) => l.n)]) n.stop(ac.currentTime + 0.5); },
 };
 function beat() {
   if (!ac || audio.muted) { if (ac) next = ac.currentTime; return; }

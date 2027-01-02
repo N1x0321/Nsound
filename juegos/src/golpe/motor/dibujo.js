@@ -61,6 +61,6 @@ export function draw(dt) {
   G.flash.material.opacity = Math.max(0, G.flash.material.opacity - dt * 14);
   for (const t of tracers) { t.t -= dt; t.line.material.opacity = Math.max(0, t.t / 0.07); }
   while (tracers.length && tracers[0].t <= 0) { const t = tracers.shift(); scene.remove(t.line); t.line.geometry.dispose(); t.line.material.dispose(); }
-  world.tick(G.time, dt, p, yaw, camera.position, G.indoor, G.lights, lightsOut, isLocked);
+  world.tick(G.time, dt, p, yaw, camera.position, G.indoor, G.lights, lightsOut, isLocked, G.npcs);
   renderScene(dt);
 }

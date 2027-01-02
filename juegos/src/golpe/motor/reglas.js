@@ -1,5 +1,5 @@
 // Reglas sin dibujo: choques, línea de visión y caminos.
-import { W, H } from '../datos/ciudad.js';
+import { CELL, GH, GW, X0, X1, Z0, Z1 } from '../datos/ciudad.js';
 
 export const hits = (r, x, z, rad) => {
   const dx = x - Math.max(r.x, Math.min(x, r.x + r.w));
@@ -12,9 +12,9 @@ export const inside = (r, x, z) => x > r.x && x < r.x + r.w && z > r.z && z < r.
 export function move(solids, body, dx, dz, rad = 0.45) {
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.3));
   for (let i = 0; i < steps; i++) {
-    const nx = Math.max(rad, Math.min(W - rad, body.x + dx / steps));
+    const nx = Math.max(X0 + rad, Math.min(X1 - rad, body.x + dx / steps));
     if (!solids.some((s) => hits(s, nx, body.z, rad))) body.x = nx;
-    const nz = Math.max(rad, Math.min(H - rad, body.z + dz / steps));
+    const nz = Math.max(Z0 + rad, Math.min(Z1 - rad, body.z + dz / steps));
     if (!solids.some((s) => hits(s, body.x, nz, rad))) body.z = nz;
   }
 }
@@ -37,42 +37,43 @@ export function sees(solids, a, b) {
   return d < 0.01 || rayDist(solids, a.x, a.z, (b.x - a.x) / d, (b.z - a.z) / d, d) >= d - 0.05;
 }
 
-/** Rejilla de 1 m con lo que se puede pisar. */
-export function grid(solids, rad = 0.4) {
-  const g = new Uint8Array(W * H);
-  for (let z = 0; z < H; z++) for (let x = 0; x < W; x++) g[z * W + x] = solids.some((s) => hits(s, x + 0.5, z + 0.5, rad)) ? 1 : 0;
-  return g;
+const BODY = 0.34; // holgura de quien camina
+export const cellX = (x) => Math.floor((x - X0) / CELL), cellZ = (z) => Math.floor((z - Z0) / CELL);
+/** Marca en la rejilla lo que ocupa un estorbo. */
+export function stamp(g, s, value = 1) {
+  for (let j = Math.max(0, cellZ(s.z - BODY)); j <= Math.min(GH - 1, cellZ(s.z + s.d + BODY)); j++) for (let i = Math.max(0, cellX(s.x - BODY)); i <= Math.min(GW - 1, cellX(s.x + s.w + BODY)); i++) if (hits(s, X0 + (i + 0.5) * CELL, Z0 + (j + 0.5) * CELL, BODY)) g[j * GW + i] = value;
 }
-/** Campo de distancias hasta un punto: quien persigue baja por él. */
-export function flow(g, tx, tz) {
-  const dist = new Int32Array(W * H).fill(-1);
-  const start = Math.floor(tz) * W + Math.floor(tx);
-  if (!(start >= 0 && start < W * H)) return dist;
-  const q = [start];
-  dist[start] = 0;
-  for (let i = 0; i < q.length; i++) {
-    const c = q[i], x = c % W, z = (c / W) | 0;
-    for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]]) {
-      const n = nz * W + nx;
-      if (nx < 0 || nz < 0 || nx >= W || nz >= H || g[n] || dist[n] >= 0) continue;
-      dist[n] = dist[c] + 1;
-      q.push(n);
-    }
+/** Rejilla de medio metro con lo que se puede pisar. */
+export function grid(solids, g = new Uint8Array(GW * GH)) { for (const s of solids) stamp(g, s); return g; }
+/** Campo de distancias hasta un punto: quien persigue baja por él. Solo cubre una ventana alrededor. */
+export function flow(g, tx, tz, reach = 56) {
+  const cx = cellX(tx), cz = cellZ(tz), r = Math.ceil(reach / CELL), x0 = Math.max(0, cx - r), z0 = Math.max(0, cz - r), w = Math.min(GW, cx + r) - x0, h = Math.min(GH, cz + r) - z0;
+  const f = { x0, z0, w, h, d: new Int32Array(Math.max(0, w * h)).fill(-1) };
+  if (cx < 0 || cz < 0 || cx >= GW || cz >= GH) return f;
+  const q = new Int32Array(w * h), dist = f.d; let n = 1; q[0] = (cz - z0) * w + cx - x0; dist[q[0]] = 0;
+  for (let i = 0; i < n; i++) {
+    const c = q[i], x = c % w, z = (c / w) | 0, v = dist[c] + 1;
+    if (x + 1 < w && dist[c + 1] < 0 && !g[(z + z0) * GW + x + 1 + x0]) { dist[c + 1] = v; q[n++] = c + 1; }
+    if (x > 0 && dist[c - 1] < 0 && !g[(z + z0) * GW + x - 1 + x0]) { dist[c - 1] = v; q[n++] = c - 1; }
+    if (z + 1 < h && dist[c + w] < 0 && !g[(z + 1 + z0) * GW + x + x0]) { dist[c + w] = v; q[n++] = c + w; }
+    if (z > 0 && dist[c - w] < 0 && !g[(z - 1 + z0) * GW + x + x0]) { dist[c - w] = v; q[n++] = c - w; }
   }
-  return dist;
+  return f;
 }
+/** Pasos hasta el destino desde un punto, o -1 si no se llega. */
+export const steps = (f, x, z) => { const i = cellX(x) - f.x0, j = cellZ(z) - f.z0; return i < 0 || j < 0 || i >= f.w || j >= f.h ? -1 : f.d[j * f.w + i]; };
 /** Siguiente punto al que ir desde (x, z) según el campo. */
-export function next(dist, x, z) {
-  const cx = Math.floor(x), cz = Math.floor(z);
-  let best = null, value = dist[cz * W + cx];
+export function next(f, x, z) {
+  const cx = cellX(x) - f.x0, cz = cellZ(z) - f.z0, at = (i, j) => (i < 0 || j < 0 || i >= f.w || j >= f.h ? -1 : f.d[j * f.w + i]);
+  let best = null, value = at(cx, cz);
   if (value < 0) value = Infinity;
-  for (let dz = -1; dz <= 1; dz++) for (let dx = -1; dx <= 1; dx++) {
-    const nx = cx + dx, nz = cz + dz;
-    if (nx < 0 || nz < 0 || nx >= W || nz >= H) continue;
-    const v = dist[nz * W + nx];
+  for (let dz = -2; dz <= 2; dz++) for (let dx = -2; dx <= 2; dx++) {
+    const v = at(cx + dx, cz + dz);
     if (v < 0 || v >= value) continue;
-    if (dx && dz && (dist[cz * W + nx] < 0 || dist[nz * W + cx] < 0)) continue; // sin cortar esquinas
-    best = { x: nx + 0.5, z: nz + 0.5 }; value = v;
+    // sin cortar esquinas: lo que hay en medio también tiene que estar libre
+    if ((Math.abs(dx) > 1 || Math.abs(dz) > 1) && at(cx + Math.round(dx / 2), cz + Math.round(dz / 2)) < 0) continue;
+    if (dx && dz && (at(cx + dx, cz) < 0 || at(cx, cz + dz) < 0)) continue;
+    best = { x: X0 + (cx + dx + f.x0 + 0.5) * CELL, z: Z0 + (cz + dz + f.z0 + 0.5) * CELL }; value = v;
   }
   return best;
 }

@@ -50,12 +50,14 @@ export function walkTo(n, goal, speed, dt, free) {
   n.walk += dt * speed * 2.7; n.moving = true;
   return false;
 }
+/** Anda y, si lleva un momento rozando un mueble sin avanzar, lo esquiva. */
+function squeeze(n, step, speed, dt) { const x = n.x, z = n.z; walkTo(n, step, speed, dt, n.jam > 0.7); n.jam = Math.hypot(n.x - x, n.z - z) < speed * dt * 0.3 ? (n.jam || 0) + dt : n.jam > 0.7 && n.jam < 1.2 ? n.jam + dt : 0; }
 /** Camino rodeando paredes hasta un punto fijo de su planta. */
 function pathTo(n, goal, speed, dt) {
-  if (dist(n, goal) < 2.5 && see(n, { ...goal, lv: n.lv })) return walkTo(n, goal, speed, dt);
+  if (dist(n, goal) < 2.5 && see(n, { ...goal, lv: n.lv })) { squeeze(n, goal, speed, dt); return dist(n, goal) < 0.3; }
   const step = next(pathField(n.lv, goal), n.x, n.z);
   if (!step) return true;
-  walkTo(n, step, speed, dt);
+  squeeze(n, step, speed, dt);
   return false;
 }
 const acting = () => G.time - G.acted < 0.8; // robando o forzando ahora mismo
@@ -113,7 +115,7 @@ export function updateNpc(n, dt) {
   if (G.phase === 'sigilo') { n.t -= dt; if (n.t <= 0) alarm('Un guardia dio el aviso'); }
   // busca un tiro limpio: si algo tapa, sigue avanzando
   const cover = G.cover[n.lv], covered = d > 0.1 && rayDist(cover, n.x, n.z, (p.x - n.x) / d, (p.z - n.z) / d, d) < d - 0.1, range = n.kind === 'swat' ? 6 : 10;
-  if (seesP && !covered && d < range) { n.dx = (p.x - n.x) / d; n.dz = (p.z - n.z) / d; } else { const step = next(G.field, n.x, n.z); if (step) walkTo(n, step, n.kind === 'swat' ? 2.7 : 3.5, dt); }
+  if (seesP && !covered && d < range) { n.dx = (p.x - n.x) / d; n.dz = (p.z - n.z) / d; } else { const step = next(G.field, n.x, n.z); if (step) squeeze(n, step, n.kind === 'swat' ? 2.7 : 3.5, dt); }
   n.cool -= dt;
   if (seesP && d < 18 && n.cool <= 0) {
     n.cool = n.kind === 'swat' ? rnd(0.7, 1.1) : rnd(1.1, 1.9);

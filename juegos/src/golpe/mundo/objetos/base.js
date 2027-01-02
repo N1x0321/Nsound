@@ -1,32 +1,37 @@
 // Catálogo de muebles y objetos. Cada uno se dibuja en su sitio: x ancho, y alto, z fondo (mira hacia +z).
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { noiseSeed } from './texturas.js';
-import { model, SHOES } from './modelos.js';
-import { ledPanel } from './ventanas.js';
+import { noiseSeed, TILE } from '../texturas.js';
+import { model, SHOES } from '../modelos.js';
+import { ledPanel } from '../ventanas.js';
 
-const pick = (...a) => a[Math.floor(noiseSeed() * a.length)];
-const NEON = [0xff3b5c, 0x3f8bff, 0x3ddc84, 0xffc83d, 0xff4fd8];
+export const pick = (...a) => a[Math.floor(noiseSeed() * a.length)];
+export const NEON = [0xff3b5c, 0x3f8bff, 0x3ddc84, 0xffc83d, 0xff4fd8];
 /** Herramientas colocadas en un punto: o.b caja, o.r caja redondeada, o.c cilindro, o.s esfera, o.add malla suelta. */
+/** Cuantas menos caras, mejor: lo pequeño no necesita ser redondo del todo. */
+const fine = (r, n) => Math.min(n, r < 0.016 ? 5 : r < 0.04 ? 7 : r < 0.09 ? 10 : r < 0.2 ? 16 : n);
 export function local(k, parent, x, y, z, ry, neon = 0x4a8cff) {
   const m0 = k.mtx(x, y, z, ry), at = (a, b, c, r = 0, rx = 0, rz = 0) => m0.clone().multiply(k.mtx(a, b, c, r, rx, rz)), p = (...v) => k.plain(...v), put = (g, mat, m) => k.put(g, mat, m);
   return {
     p, g: k.glow, lam: k.lam, neon, at, put, spin: k.spin,
+    /** Caja con textura a escala real: madera, tela, azulejo… */
+    w: (w, h, d, kind, a, b, c, r = 0, color = 0xffffff, rough = 0.6, metal = 0) => k.box(w, h, d, k.stuff(kind, color, rough, metal), at(a, b, c, r), TILE[kind]),
+    m: (...v) => k.stuff(...v), k,
     b: (w, h, d, mat, a, b, c, r = 0, rx = 0, rz = 0) => k.box(w, h, d, mat, at(a, b, c, r, rx, rz)),
-    r: (w, h, d, mat, a, b, c, r = 0, rx = 0, q = 0.06) => put(new RoundedBoxGeometry(w, h, d, 2, Math.min(q, h / 2.1, d / 2.1, w / 2.1)), mat, at(a, b, c, r, rx)),
-    c: (r1, r2, h, mat, a, b, c, seg = 18, rx = 0, rz = 0) => put(new THREE.CylinderGeometry(r1, r2, h, seg), mat, at(a, b, c, 0, rx, rz)),
-    s: (r, mat, a, b, c, d = 1) => put(new THREE.SphereGeometry(r, 14, 10), mat, at(a, b, c)),
-    t: (r, q, mat, a, b, c, rx = 0) => put(new THREE.TorusGeometry(r, q, 10, 28), mat, at(a, b, c, 0, rx)),
+    r: (w, h, d, mat, a, b, c, r = 0, rx = 0, q = 0.06) => put(Math.max(w, h, d) < 0.14 ? new THREE.BoxGeometry(w, h, d) : new RoundedBoxGeometry(w, h, d, Math.max(w, h, d) < 0.5 ? 1 : 2, Math.min(q, h / 2.1, d / 2.1, w / 2.1)), mat, at(a, b, c, r, rx)),
+    c: (r1, r2, h, mat, a, b, c, seg = 18, rx = 0, rz = 0) => put(new THREE.CylinderGeometry(r1, r2, h, fine(Math.max(r1, r2), seg)), mat, at(a, b, c, 0, rx, rz)),
+    s: (r, mat, a, b, c, d = 1) => put(r < 0.05 ? new THREE.IcosahedronGeometry(r, r < 0.022 ? 0 : 1) : new THREE.SphereGeometry(r, r < 0.12 ? 10 : 14, r < 0.12 ? 7 : 10), mat, at(a, b, c)),
+    t: (r, q, mat, a, b, c, rx = 0) => put(new THREE.TorusGeometry(r, q, q < 0.012 ? 4 : q < 0.05 ? 6 : 9, r < 0.05 ? 10 : r < 0.2 ? 18 : 28), mat, at(a, b, c, 0, rx)),
     add: (mesh, a, b, c, r = 0) => { at(a, b, c, r).decompose(mesh.position, mesh.quaternion, new THREE.Vector3()); parent.add(mesh); return mesh; },
   };
 }
 const wood = 0x6b4226, dark = 0x1b1b25, steel = 0x9aa3b5;
-const books = (o, w, y, z) => { let x = -w / 2; while (x < w / 2 - 0.05) { const a = 0.04 + noiseSeed() * 0.05, h = 0.2 + noiseSeed() * 0.1; if (noiseSeed() > 0.12) o.b(a, h, 0.2, o.p(pick(0xa8343a, 0x2f5f9a, 0x3a7a4f, 0xd6b25a, 0x6a4a8a, 0xe6e0d4, 0x28303f), 0.85), x + a / 2, y + h / 2, z); x += a + 0.006; } };
-const box = (o, x, y, z, s, r = 0) => { o.b(s, s * 0.8, s, o.p(pick(0xb98a58, 0xc79a66, 0xa87a4a), 0.9), x, y + s * 0.4, z, r); o.b(s * 0.16, s * 0.81, s * 1.01, o.p(0xe0c79a, 0.7), x, y + s * 0.4, z, r); };
-const screen = (o, w, h, x, y, z, mode = 0, r = 0) => { o.b(w + 0.08, h + 0.08, 0.05, o.p(0x0a0b10, 0.3, 0.4), x, y, z - 0.03, r); o.add(ledPanel(w, h, Math.round(w * 14), Math.round(h * 14), mode, pick(0x6fd0ff, 0x8affb0, 0xffc870)), x, y, z + 0.005, r); };
-const chair = (o, x, z, r, color = 0x23242f) => { const c = o.p(color, 0.8); o.r(0.52, 0.1, 0.5, c, x, 0.5, z); o.r(0.5, 0.62, 0.09, c, x - Math.sin(r) * 0.24, 0.88, z - Math.cos(r) * 0.24, r); o.c(0.04, 0.04, 0.4, o.p(steel, 0.3, 0.8), x, 0.27, z, 8); o.c(0.26, 0.26, 0.05, o.p(dark), x, 0.05, z, 10); };
-const bottle = (o, x, y, z) => { const c = pick(0x2f8a4a, 0x8a4a1a, 0x3a6ab8, 0xc8a04a, 0xb03040); o.c(0.035, 0.04, 0.2, o.g(c, 0.55), x, y + 0.1, z, 8); o.c(0.014, 0.02, 0.09, o.g(c, 0.5), x, y + 0.24, z, 6); };
-const cash = (o, x, y, z, r = 0) => { o.b(0.17, 0.07, 0.08, o.p(0x6fae7a, 0.9), x, y + 0.035, z, r); o.b(0.05, 0.072, 0.082, o.p(0xf2ead2, 0.9), x, y + 0.035, z, r); };
+export const books = (o, w, y, z) => { let x = -w / 2; while (x < w / 2 - 0.05) { const a = 0.04 + noiseSeed() * 0.05, h = 0.2 + noiseSeed() * 0.1; if (noiseSeed() > 0.12) o.b(a, h, 0.2, o.p(pick(0xa8343a, 0x2f5f9a, 0x3a7a4f, 0xd6b25a, 0x6a4a8a, 0xe6e0d4, 0x28303f), 0.85), x + a / 2, y + h / 2, z); x += a + 0.006; } };
+export const box = (o, x, y, z, s, r = 0) => { o.b(s, s * 0.8, s, o.p(pick(0xb98a58, 0xc79a66, 0xa87a4a), 0.9), x, y + s * 0.4, z, r); o.b(s * 0.16, s * 0.81, s * 1.01, o.p(0xe0c79a, 0.7), x, y + s * 0.4, z, r); };
+export const screen = (o, w, h, x, y, z, mode = 0, r = 0) => { o.b(w + 0.08, h + 0.08, 0.05, o.p(0x0a0b10, 0.3, 0.4), x, y, z - 0.03, r); o.add(ledPanel(w, h, Math.round(w * 14), Math.round(h * 14), mode, pick(0x6fd0ff, 0x8affb0, 0xffc870)), x, y, z + 0.005, r); };
+export const chair = (o, x, z, r, color = 0x23242f) => { const c = o.p(color, 0.8); o.r(0.52, 0.1, 0.5, c, x, 0.5, z); o.r(0.5, 0.62, 0.09, c, x - Math.sin(r) * 0.24, 0.88, z - Math.cos(r) * 0.24, r); o.c(0.04, 0.04, 0.4, o.p(steel, 0.3, 0.8), x, 0.27, z, 8); o.c(0.26, 0.26, 0.05, o.p(dark), x, 0.05, z, 10); };
+export const bottle = (o, x, y, z) => { const c = pick(0x2f8a4a, 0x8a4a1a, 0x3a6ab8, 0xc8a04a, 0xb03040); o.c(0.035, 0.04, 0.2, o.g(c, 0.55), x, y + 0.1, z, 8); o.c(0.014, 0.02, 0.09, o.g(c, 0.5), x, y + 0.24, z, 6); };
+export const cash = (o, x, y, z, r = 0) => { o.b(0.17, 0.07, 0.08, o.p(0x6fae7a, 0.9), x, y + 0.035, z, r); o.b(0.05, 0.072, 0.082, o.p(0xf2ead2, 0.9), x, y + 0.035, z, r); };
 
 export const OBJ = {
   sofa(o) { const c = o.p(pick(0x565a86, 0x7a3348, 0x2f5a5a, 0x6a4a34, 0x3a3c4c), 0.9), w = 2.5; o.r(w, 0.34, 1, c, 0, 0.27, 0); o.r(w, 0.66, 0.26, c, 0, 0.62, -0.38, 0, -0.1); for (const s of [-1, 1]) { o.r(0.24, 0.6, 1, c, s * (w / 2 - 0.1), 0.36, 0); o.r(w / 2 - 0.26, 0.18, 0.76, c, s * (w / 4 - 0.08), 0.5, 0.08); o.r(0.44, 0.38, 0.15, o.p(pick(...NEON), 0.95), s * 0.72, 0.74, -0.16, 0.2 * s, -0.3); o.c(0.03, 0.03, 0.12, o.p(steel, 0.3, 0.8), s * 1.05, 0.06, 0.4, 8); } o.b(w - 0.3, 0.02, 0.03, o.g(o.neon, 1.4), 0, 0.1, 0.5); },

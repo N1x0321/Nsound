@@ -5,7 +5,7 @@ import { rectOf, RELIEF } from '../../datos/edificios.js';
 import { PLANTS, LAMPS } from '../../datos/muebles.js';
 import { STREET, SIGNALS } from '../../datos/calle.js';
 import { canvasOf, flat, tex, TILE } from '../texturas.js';
-import { local } from '../objetos.js';
+import { local } from '../objetos/index.js';
 import { STREET_OBJ } from './mobiliario.js';
 import { greens } from './verde.js';
 import { buildSignals } from './semaforos.js';

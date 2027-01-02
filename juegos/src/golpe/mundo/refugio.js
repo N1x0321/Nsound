@@ -15,7 +15,7 @@ export function buildPets(k) {
 export function buildScreens(k) {
   const { scene, spin } = k;
   const tv = canvasOf(768, 222), tg = tv.getContext('2d'), tvTex = tex(tv), tvMat = flat({ map: tvTex });
-  for (const [id, x, y, d, w, h] of [['hq', 0, 1.86, 14.96, 6.98, 1.92], ['estudio', -4.53, 2.08, 7.66, 3, 0.9]]) { const b = byId[id], s = b.f === 's' ? 1 : -1, p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tvMat); p.position.set(b.cx + x * s, y, b.cz - d * s); p.rotation.y = s > 0 ? 0 : Math.PI; scene.add(p); }
+  for (const [id, x, y, d, w, h] of [['hq', 0, 4.2, 15.02, 8.4, 2.43]]) { const b = byId[id], s = b.f === 's' ? 1 : -1, p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), tvMat); p.position.set(b.cx + x * s, y, b.cz - d * s); p.rotation.y = s > 0 ? 0 : Math.PI; scene.add(p); }
   let tvAt = -1;
   const drawTv = (t) => {
     if (t - tvAt < 0.1 && t >= tvAt) return;
@@ -24,4 +24,10 @@ export function buildScreens(k) {
     tg.drawImage(images.get('logo-n'), 18, 14, 92, 92); tg.fillStyle = '#fff'; tg.font = '700 40px "Chakra Petch", sans-serif'; tg.fillText('Medianoche en el HQ', 130, 56); tg.font = '600 24px "Chakra Petch", sans-serif'; tg.fillStyle = '#c9cbe6'; tg.fillText('Nsound · sonando ahora', 130, 92); tvTex.needsUpdate = true;
   };
   spin.push(drawTv);
+}
+/** Plataforma giratoria de exhibición en el centro del HQ. */
+export function buildStage(k) {
+  const { plain, glow, put, mtx, cyl, light } = k, b = byId.hq, x = b.cx, z = b.cz + 9.4;
+  cyl(3.15, 3.25, 0.05, plain(0x15161c, 0.3, 0.6), mtx(x, 0.026, z), 64); put(new THREE.TorusGeometry(3.2, 0.03, 8, 90).rotateX(Math.PI / 2), glow(0x4a7bff, 2), mtx(x, 0.05, z)); put(new THREE.TorusGeometry(2.9, 0.012, 6, 90).rotateX(Math.PI / 2), glow(0xff2f4f, 2), mtx(x, 0.054, z));
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * 6.283; put(new THREE.BoxGeometry(0.3, 0.006, 0.02), plain(0x5a606c, 0.3, 0.8), mtx(x + Math.cos(a) * 3.04, 0.053, z + Math.sin(a) * 3.04, -a)); } light(x, 3.1, z, 0xdfe6ff, 15);
 }

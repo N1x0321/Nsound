@@ -3,20 +3,26 @@ import * as THREE from 'three';
 import { S, TALL } from '../datos/ciudad.js';
 import { BUILDINGS, byId } from '../datos/edificios.js';
 import { buildWalls } from '../datos/muros.js';
-import { tex, flat, TILE } from './texturas.js';
-import { images } from './imagenes.js';
+import { TILE, pane } from './texturas.js';
 
 export function buildShops(k) {
   const { scene, light, halo, lam, plain, glow, put, mtx, box, cyl, piece, M } = k;
-  const doors = [], inner = Object.fromEntries(BUILDINGS.map((b) => [b.id, []])); // inner: lo que se oculta al estar dentro, arriba
+  const inner = Object.fromEntries(BUILDINGS.map((b) => [b.id, []])); // inner: lo que se oculta al estar dentro, arriba
   const walls = buildWalls();
+  /** Escaparate: zócalo, montantes, travesaño y cristal. En la bodega, chapa fija a los lados del portón. */
+  const shopfront = (w, cx, cz, b) => {
+    if (w.gate) { box(w.w, 4.4, 0.16, lam('chapa'), mtx(cx, 2.2, cz), 2); return; }
+    const fr = plain(0x1a1a22, 0.35, 0.7), n = Math.max(1, Math.round(w.w / 1.7)); box(w.w, 0.32, 0.2, fr, mtx(cx, 0.16, cz)); box(w.w, 0.1, 0.16, fr, mtx(cx, 2.78, cz)); box(w.w, 0.14, 0.2, fr, mtx(cx, TALL - 0.07, cz)); box(w.w, 0.03, 0.05, glow(b.neon, 1.5), mtx(cx, 0.34, cz + (b.f === 's' ? 0.1 : -0.1)));
+    for (let i = 0; i <= n; i++) box(0.07, TALL, 0.16, fr, mtx(w.x + (i * w.w) / n, TALL / 2, cz));
+    const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL - 0.4, 0.02), (M.shopglass ||= pane({ color: 0xa8c0d8, roughness: 0.03, metalness: 0.6, opacity: 0.13 }))); p.position.set(cx, TALL / 2 + 0.15, cz); scene.add(p);
+  };
   for (const w of walls) {
     const cx = w.x + w.w / 2, cz = w.z + w.d / 2, b = byId[w.b];
-    if (w.fill || w.garage || w.bar || w.lv) continue;
+    if (w.fill || w.garage || w.bar || w.lv || w.thin) continue;
+    if (w.shop || w.gate) { shopfront(w, cx, cz, b); continue; }
     if (w.fence) { box(w.w, 1, w.d, lam('piedra'), mtx(cx, 0.5, cz), TILE.piedra); const long = Math.max(w.w, w.d), alongX = w.w > w.d; for (let t = 0.3; t < long; t += 0.34) cyl(0.035, 0.035, 1.3, plain(0x14141c, 0.4, 0.7), mtx(alongX ? w.x + t : cx, 1.6, alongX ? cz : w.z + t), 5); box(alongX ? w.w : 0.08, 0.07, alongX ? 0.08 : w.d, plain(0x14141c, 0.4, 0.7), mtx(cx, 2.2, cz)); for (let t = 0; t <= long; t += 6) { const px = alongX ? w.x + Math.min(t, long - 0.3) : cx, pz = alongX ? cz : w.z + Math.min(t, long - 0.3); box(0.8, 2.4, 0.8, lam('piedra'), mtx(px, 1.2, pz), TILE.piedra); box(0.44, 0.34, 0.44, glow(0xffcf80, 0.95), mtx(px, 2.57, pz)); if (t % 12 === 0) light(px, 2.9, pz, 0xffc98a, 6); } continue; }
     if (w.glass) { const m = (M.glass ||= new THREE.MeshStandardMaterial({ color: 0x9fb8e0, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.16, depthWrite: false })); const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL, w.d), m); p.position.set(cx, TALL / 2, cz); scene.add(p); for (let t = 0; t <= w.w + 0.01; t += w.w / 3) box(0.12, TALL, 0.2, plain(0x1a1a22, 0.4, 0.6), mtx(w.x + t, TALL / 2, cz)); continue; }
     if (b.open && b.id !== 'bodega' && w.l[2] === 0 && w.l[3] === 0.5) { box(w.w, w.h, Math.max(0.1, w.d - 0.2), plain(0x0d0d16, 0.9), mtx(...[cx, w.h / 2, cz + (b.f === 's' ? -0.15 : 0.15)])); continue; }
-    if (w.part && ['medallo-local', 'tokyo-local'].includes(b.feature)) { box(w.w, w.h, w.d, lam(b.wall), mtx(cx, w.h / 2, cz + (b.f === 's' ? -0.32 : 0.32)), TILE[b.wall]); continue; }
     const cut = w.l[2] === 0.1 && b.open && b.id !== 'bodega' ? 0.5 : 0; box(w.w, w.h, w.d - cut, lam(b.wall), mtx(cx, w.h / 2, cz + (b.f === 's' ? -cut : cut) / 2), TILE[b.wall]);
   }
   for (const b of BUILDINGS) {
@@ -28,25 +34,7 @@ export function buildShops(k) {
     const high = b.id === 'hq' ? 8.7 : 0;
     roof(0, high || b.d, tall);
     if (high) { roof(high, b.d, 6.3); const hh = 6.3 - tall, y = tall + hh / 2; for (const x of [-b.in - 0.2, b.in + 0.2]) box(0.4, hh, b.d - high, lam(b.wall), at3(x, y, (b.d + high) / 2), TILE[b.wall]); box(b.in * 2, hh, 0.3, lam(b.wall), at3(0, y, high), TILE[b.wall]); for (const x of [-4.4, 0, 4.4]) for (const r of [-0.45, 0.45]) box(3.2, 0.07, 0.14, glow(0xffffff, 1.2), at3(x, 6.15, 11.8, r)); for (const d of [10, 12, 14]) box(b.in * 2, 0.16, 0.16, plain(0x22222c, 0.5, 0.6), at3(0, 5.9, d)); }
-    for (const [d0, d1] of [[0.9, high || b.part || b.d], ...(b.door ? [[b.part + 0.6, b.d]] : [])]) for (const x of [-b.in * 0.55, 0, b.in * 0.55]) { const d = (d0 + d1) / 2; box(2.6, 0.06, 0.12, glow(0xffffff, 1.15), at3(x, tall - 0.06, d, x ? 0.5 * Math.sign(x) : 0)); if (x === 0 || b.hw > 12) { const [X, Z] = L(x, d); light(X, tall - 0.6, Z, new THREE.Color(0xffe6d0).lerp(new THREE.Color(b.neon), 0.3), b.hw > 12 ? 60 : 26); } }
-    // tiras de neón en el encuentro con el techo y el suelo
-    for (const x of [-b.in + 0.03, b.in - 0.03]) { box(0.05, 0.07, b.d - 1, neon, at3(x, tall - 0.2, b.d / 2)); box(0.05, 0.05, b.d - 1, neon, at3(x, 0.08, b.d / 2)); }
-    if (b.part && !high) box(b.in * 2, 0.06, 0.05, neon, at3(0, tall - 0.2, b.part - 0.03));
-    box(b.in * 2, 0.06, 0.05, neon, at3(0, tall - 0.2, b.d - 0.44));
-    // pared protagonista
-    const feat = (name, x, y, d, hue) => { const m = piece(name, hue); m.position.set(x, y, -d); g.add(m); return m; };
-    const mural = (name, x, d, w, u0, u1, v0, v1) => { const t = tex(images.get(name)); t.repeat.set(u1 - u0, v1 - v0); t.offset.set(u0, v0); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, TALL - 0.25), flat({ map: t })); p.position.set(x, (TALL - 0.25) / 2, -d); g.add(p); };
-    if (/-local$/.test(b.feature || '')) { feat(b.feature, 0, 0, b.part); box(18.4, tall - 3.36, 0.3, lam('concreto'), at3(0, (tall + 3.36) / 2, b.part - 0.1), 4); box(18.4, 0.08, 0.1, glow(0xffffff, 1.3), at3(0, 3.4, b.part - 0.3)); }
-    if (b.feature === 'hq-pared') { const m = feat(b.feature, 0, 0.02, b.part - 0.2); m.scale.x = 1.06; }
-    if (b.feature === 'cuarto-pared') { const m = feat(b.feature, -1.4, 0, b.part - 0.42); m.scale.y = 1.04; }
-    if (/club-fondo$/.test(b.feature || '')) { mural(b.feature, -1.2, b.part - 0.06, 16, 0.07, 0.9, 0.02, 0.82); }
-    if (b.feature === 'ventanal') { mural('cielo', 1.2, b.part - 0.06, 16, 0.02, 0.98, 0, 0.56); for (let i = 0; i <= 6; i++) box(0.12, TALL - 0.2, 0.14, plain(0x15151d, 0.4, 0.6), at3(-6.8 + i * 2.667, (TALL - 0.2) / 2, b.part - 0.1)); for (const y of [0.12, 2.9]) box(16, 0.14, 0.14, plain(0x15151d, 0.4, 0.6), at3(1.2, y, b.part - 0.1)); }
-    const picture = (name, x, y, d, w, h, r = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat({ map: tex(images.get(name)) })); p.position.set(x, y, -d); p.rotation.y = r; g.add(p); };
-    if (b.feature === 'tenis') for (const x of [-7.4, -4.5, -1.6, 1.3]) picture('tenis', x, 1.95, b.part - 0.04, 2.8, 3.3);
-    if (b.feature === 'logo-esmeralda') for (const x of [-3, ]) picture('logo-esmeralda', x, 1.95, b.part - 0.04, 3.6, 3.6);
-    for (const x of [-1, 1]) if (b.open && b.part > 6) picture(b.id === 'joyeria' ? 'logo-esmeralda' : 'logo-n', x * (b.in - 0.04), 2.1, 4.4, 2, 2, (-x * Math.PI) / 2);
-    // puerta del ascensor de los fondos: se abre al acercarse
-    if (b.door && b.door[1] < 1) { const t = tex(images.get('puerta')); for (const s of [-1, 1]) { const q = t.clone(); q.repeat.x = 0.5; q.offset.x = s < 0 ? 0 : 0.5; q.needsUpdate = true; const p = new THREE.Mesh(new THREE.PlaneGeometry(0.97, 2.7), flat({ map: q, side: THREE.DoubleSide })); p.position.set(b.door[0] + s * 0.48, 1.35, -b.part - 0.14); g.add(p); const [X, Z] = L(b.door[0], b.part); doors.push({ b: b.id, p, s, x0: p.position.x, x: X, z: Z }); } if (!/-local$/.test(b.feature || '')) { for (const s of [-1, 1]) box(0.16, 2.8, 0.5, plain(0xb98a45, 0.35, 0.8), at3(b.door[0] + s * 1.02, 1.4, b.part + 0.15)); } box(2.2, tall - 2.72, 0.42, lam(b.wall), at3(b.door[0], (tall + 2.72) / 2, b.part + 0.2), TILE[b.wall]); }
+    if (b.id === 'bodega') for (const x of [-b.in * 0.55, 0, b.in * 0.55]) for (const d of [6, 14, 22]) { box(2.6, 0.06, 0.12, glow(0xffffff, 1.15), at3(x, tall - 0.06, d)); const [X, Z] = L(x, d); light(X, tall - 1, Z, 0xffe6d0, 44); }
     // fachada de los fondos: planta baja, media y club en relieve (las demás están en fachadas.js)
     if (b.style === 'relieve') {
       let y = 0; const bands = { base: 0, medio: 5.28, club: 8.42, rotulo: 12.62 }, tops = { base: 5.28, medio: 3.14, club: 4.2, rotulo: 1.5 };
@@ -58,11 +46,12 @@ export function buildShops(k) {
       for (const x of [-5, 5]) { const [X, Z] = L(x, -2.4); light(X, 3.4, Z, new THREE.Color(0xffffff).lerp(new THREE.Color(b.neon), 0.6), 19); }
       halo(0, 5.2, 1.2, b.neon, 15, g, 0.16);
     }
+    if (b.open && b.id !== 'bodega') { const fr = plain(0x1a1a22, 0.35, 0.7); box(2.5, TALL - 2.75, 0.05, M.shoplintel ||= plain(0x23303c, 0.08, 0.5), at3(0, (TALL + 2.8) / 2, 0.21)); box(2.5, 0.1, 0.2, fr, at3(0, TALL - 0.05, 0.21)); box(2.1, 0.05, 0.08, neon, at3(0, 2.86, 0.1)); }
     if (b.open && b.id !== 'bodega') {
       // alfombra con postes dorados
       const gold = plain(0xd9a84a, 0.25, 0.9), rope = plain(0x9c1a26, 0.7);
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const d = -1 - i * 1.5; cyl(0.05, 0.05, 1, gold, at3(s * 1.75, 0.5, d), 10); cyl(0.2, 0.22, 0.06, gold, at3(s * 1.75, 0.03, d), 16); put(new THREE.SphereGeometry(0.09, 12, 8), gold, at3(s * 1.75, 1.05, d)); if (i < 2) put(new THREE.TorusGeometry(0.9, 0.03, 6, 12, 1.97).rotateZ(Math.PI + 0.585).rotateY(Math.PI / 2), rope, at3(s * 1.75, 1.62, d - 0.75)); }
     }
   }
-  return { walls, doors, inner };
+  return { walls, inner };
 }

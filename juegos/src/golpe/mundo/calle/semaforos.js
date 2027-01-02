@@ -1,7 +1,7 @@
 // Semáforos que mandan de verdad sobre el tráfico: 9 s verde, 2 s ámbar y el otro eje.
 import * as THREE from 'three';
 import { flat } from '../texturas.js';
-import { local } from '../objetos.js';
+import { local } from '../objetos/index.js';
 
 const COLORS = [0xff2030, 0xffb020, 0x28ff7a];
 /** Luz de un eje en un cruce: 0 rojo, 1 ámbar, 2 verde. */

@@ -1,6 +1,5 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { W } from '../src/golpe/datos/ciudad.js';
 import { BUILDINGS } from '../src/golpe/datos/edificios.js';
 import { buildWalls } from '../src/golpe/datos/muros.js';
 import { STREET_SOLIDS } from '../src/golpe/datos/calle.js';
@@ -11,15 +10,15 @@ import { DEVICES } from '../src/golpe/datos/seguridad.js';
 import { CONTRACTS } from '../src/golpe/datos/contratos.js';
 import { GUARDS, CIVILIANS, COP_SPAWNS, UPSTAIRS_CIVS, WALKS } from '../src/golpe/datos/gente.js';
 import { SPAWN } from '../src/golpe/datos/refugio.js';
-import { grid, flow, move, sees } from '../src/golpe/motor/reglas.js';
+import { grid, flow, move, sees, steps } from '../src/golpe/motor/reglas.js';
 
 const all = [...buildWalls(), ...STREET_SOLIDS, ...PROPS, ...FURNITURE.filter((p) => p.h)];
 const onLevel = (lv) => all.filter((s) => (s.lv || 0) === lv);
-const open = (dist, x, z) => dist[Math.floor(z) * W + Math.floor(x)] >= 0;
-const near = (dist, x, z) => [-1, 0, 1].some((i) => [-1, 0, 1].some((j) => open(dist, x + i, z + j)));
+const open = (dist, x, z) => steps(dist, x, z) >= 0;
+const near = (dist, x, z) => [-1.3, -0.8, -0.4, 0, 0.4, 0.8, 1.3].some((i) => [-1.3, -0.8, -0.4, 0, 0.4, 0.8, 1.3].some((j) => Math.hypot(i, j) < 1.5 && open(dist, x + i, z + j)));
 
 test('golpe: en la calle se llega a todo', () => {
-  const dist = flow(grid(onLevel(0)), SPAWN.x, SPAWN.z);
+  const dist = flow(grid(onLevel(0)), SPAWN.x, SPAWN.z, 999);
   const things = [...OBJECTIVES, ...DEVICES].filter((o) => !o.lv && !near(dist, o.x, o.z)).map((o) => o.id);
   const pts = [...GUARDS.filter((g) => !g.lv).flatMap((g) => g.pts), ...CIVILIANS, ...COP_SPAWNS, ...WALKS.flat(), ...VANS.map((v) => [v.x, v.z])].filter(([x, z]) => !open(dist, x, z));
   assert.deepEqual([things, pts.map((p) => p.map((v) => +v.toFixed(1)).join())], [[], []]);

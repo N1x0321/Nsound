@@ -11,6 +11,8 @@
   - `huida` (Purosangue negro «edición juego» del HQ): parte del Purosangue de Ddiaz Design, con kit ancho de carbono; conserva CC BY-NC-SA 4.0.
   - `patrulla` (GT-R de policía «edición juego» del HQ) y `ferrari` (Ferrari 458): parten de modelos de terceros, autor y licencia por confirmar (ver `NOTICE`).
   - Para estrenar un coche: añadirlo aquí y en `mundo/coches/modelos.js`, y asignarle papel en `datos/coches.js` (`PATROL` y `ESCAPE`).
+  - Sonido de motor (opcional): `coches/sonido/<modelo>.json` con `{ "bucles": [{ "rev": 0…1, "audio": base64 }], "arranque": base64 }`.
+    Se funden según las vueltas; el coche que no lo tenga suena sintetizado.
 - **`objetos/`** (del HQ 3D de Nsound, simplificados; CC BY 4.0 según los metadatos de cada archivo, http://creativecommons.org/licenses/by/4.0/):
   Air Jordan 1 J Balvin, de Vincent Page; Dunk High Syracuse, Jordan 4 Lightning y Air Force 1 Off-White, de SRUSH651; Snkrs Luivi, de Roberto Domínguez;
   Nitro V 15, de fabfancy6; Galaxy S23 Ultra, de Imagigoo. Modelos no oficiales; las marcas son de sus dueños.

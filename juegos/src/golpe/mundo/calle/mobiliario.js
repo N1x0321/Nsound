@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { canvasOf, flat, noiseSeed, tex } from '../texturas.js';
 import { images } from '../imagenes.js';
-import { OBJ } from '../objetos.js';
+import { OBJ } from '../objetos/base.js';
 
 const pick = (...a) => a[Math.floor(noiseSeed() * a.length)];
 const STEEL = 0x8f97a6, BLACK = 0x15151b;

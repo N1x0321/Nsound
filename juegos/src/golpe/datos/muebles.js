@@ -11,11 +11,10 @@ const carIn = (id, x, d, model, color) => { const p = at(B(id), x, d); return { 
 export const VANS = [{ x: 90, z: 48.95 }, { x: 189, z: 41.05 }, { x: 43, z: 97.05 }, { x: 116, z: 104.95 }];
 export const PROPS = [
   ...VANS.map((v) => ({ ...car(v.x + 3.5, v.z, ESCAPE, 0x0c0d11, 'x', v.z % 56 > 45), escape: true })),
-  inB('hq', 'speaker', -4.9, 14.3, 3, 0.8, { h: 1.35 }), inB('hq', 'speaker', 4.9, 14.3, 3, 0.8, { h: 1.35 }),
   // salas de exposición
   carIn('medallo', -5.3, 4.1, 'ferrari', 0xa8060f), carIn('medallo', 5.3, 4.1, 'puro', 0xa30a12),
   carIn('fusion', -5.3, 4.1, 'puro', 0x1b3f8f), carIn('fusion', 5.3, 4.1, 'm2', 0x0b0c0f),
-  carIn('hq', -6, 8.5, 'ferrari', 0xa8060f), carIn('hq', 6, 8.5, 'm2', 0x0b0c0f),
+  carIn('hq', -6, 8.5, 'ferrari', 0xa8060f), carIn('hq', 6, 8.5, 'm2', 0x0b0c0f), carIn('hq', 0, 9.4, 'rolls', 0x07080c),
   // calle: aparcados junto al bordillo
   car(38, 41.05, 'm2', 0x8d95a3, 'x', true), car(44.6, 41.05, 'rolls', 0x07080c, 'x', true), car(30, 48.95, 'puro', 0x1b3f8f, 'x'), car(118, 48.95, 'm2', 0x3a1670, 'x'), car(111, 48.95, 'rolls', 0x3a1218, 'x'), car(150, 41.05, 'ferrari', 0xa8060f, 'x', true), car(181, 48.95, 'm2', 0x0f5a3a, 'x'), car(173.6, 48.95, 'puro', 0x9ea4ae, 'x'),
   car(57.05, 24, 'rolls', 0x101a33), car(64.95, 72, 'm2', 0x1b4fae, 'z', true), car(64.95, 80, 'ferrari', 0xc98a10, 'z', true), car(129.05, 76, 'puro', 0xc98a10), car(136.95, 20, 'm2', 0x8a0c14, 'z', true), car(129.05, 128, 'm2', 0x0b0c0f), car(57.05, 118, 'puro', 0x23262e),
@@ -25,17 +24,6 @@ export const PROPS = [
   // bodega
   ...[[-12, 7, 10, 2.6], [-12, 13.5, 10, 2.6], [12, 8, 9, 2.6], [12, 21, 9, 2.6]].map(([x, d, w, l], i) => inB('bodega', 'container', x, d, w, l, { h: 2.7, tone: i })),
   ...[[-3, 20, 1.6, 1.6], [3.4, 13, 1.6, 1.6], [-7, 24, 2.2, 1.6], [1.2, 24.4, 1.6, 1.6]].map(([x, d, w, l]) => inB('bodega', 'crate', x, d, w, l, { h: 1.5 })),
-  // vitrinas y mostradores
-  ...[[-6, 4], [-2, 4.6], [6, 4]].map(([x, d]) => inB('joyeria', 'case', x, d, 2.2, 1, { h: 1.15 })),
-  ...[[-6, 4], [-1.5, 4.8], [4.4, 4]].map(([x, d]) => inB('sneaker', 'case', x, d, 2.4, 1, { h: 1.15, shoes: true })),
-  inB('banco', 'desk', -5.6, 4.6, 5.4, 1, { h: 1.15 }), inB('banco', 'desk', 5.6, 4.6, 5.4, 1, { h: 1.15 }),
-  inB('after', 'desk', -7.4, 5.4, 1.2, 5.4, { h: 1.15 }), inB('casino', 'table', -4.6, 4.6, 3, 1.8, { h: 0.95 }), inB('casino', 'table', 3.6, 4.2, 3, 1.8, { h: 0.95 }), inB('casino', 'table', -0.6, 7.6, 3, 1.8, { h: 0.95 }),
-  inB('casino', 'slots', -8.5, 6, 1, 6, { h: 1.9 }), inB('casino', 'desk', 0, 14.5, 5, 1.2, { h: 1.1 }),
-  inB('estudio', 'block', -1.4, 7.2, 11.4, 1.9, { h: 1, hidden: true }), inB('estudio', 'console', -3.4, 13.2, 5, 1.4, { h: 1 }), inB('estudio', 'sofa', 2.6, 3.4, 3.4, 1.2, { h: 0.9 }),
-  inB('torre', 'sofa', 2, 3.6, 4, 1.3, { h: 0.9 }), inB('torre', 'table', 2, 6, 2, 1, { h: 0.6 }), inB('torre', 'sofa', 3, 15.6, 4, 1.3, { h: 0.9 }),
-  inB('medallo', 'desk', 5, 13, 4, 1.1, { h: 1.1 }), inB('fusion', 'desk', -5, 13, 4, 1.1, { h: 1.1 }), inB('fusion', 'crate', 7.6, 15.6, 1.8, 1.8, { h: 1.4 }),
-  inB('sneaker', 'shelf', -4, 16.2, 8, 0.8, { h: 2 }), inB('joyeria', 'desk', -2, 12.6, 5, 1.1, { h: 1.1 }), inB('after', 'crate', -6, 15.6, 2, 1.6, { h: 1.4 }),
-  inB('mansion', 'sofa', -7, 3.4, 4.4, 1.3, { h: 0.9 }), inB('mansion', 'table', -7, 5.2, 2, 0.9, { h: 0.5 }), inB('mansion', 'desk', -2, 9.6, 3.4, 1.2, { h: 1 }),
   // parque y plaza
   { kind: 'fountain', x: 24, z: 125, w: 6, d: 6, h: 1 }, { kind: 'logo', x: 78.4, z: 30, w: 3, d: 0.9, h: 3.4 }, { kind: 'logo', x: 25.5, z: 111.5, w: 3, d: 0.9, h: 3.4 },
   { kind: 'fire', x: 72.2, z: 24, w: 1.8, d: 1.8, h: 0.7 },

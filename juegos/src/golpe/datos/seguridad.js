@@ -34,6 +34,8 @@ export const DEVICES = Object.entries(SECURITY).flatMap(([id, s]) => {
   if (b.lift) b.levels.forEach((_, lv) => out.push(place(id, 'ascensor', lv, b.lift[0] + Math.sign(b.lift[0]) * 0.75, b.lift[1], b.lift[0] < 0 ? 1 : 3, { n: lv })));
   return out;
 });
+// el HQ solo tiene ascensor: aquí no hay nada que forzar
+byId.hq.levels.forEach((_, lv) => DEVICES.push(place('hq', 'ascensor', lv, byId.hq.lift[0] + 0.75 * Math.sign(byId.hq.lift[0]), byId.hq.lift[1], 1, { n: lv })));
 /** Puertas cerradas de las trastiendas. */
 export const LOCKS = Object.entries(SECURITY).filter(([, s]) => s.lock).map(([id, s]) => { const b = byId[id]; return { b: id, lock: s.lock, lv: 0, at: [b.door[0], b.part], hw: b.door[1], ...at(b, b.door[0], b.part) }; });
 

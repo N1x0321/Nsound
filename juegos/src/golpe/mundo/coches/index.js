@@ -57,11 +57,11 @@ export function createGarage(k, { low }) {
     for (const m of [paint, solid, glass]) m.userData.u.uWet = wet;
     const light = solid.userData.u, far = new THREE.Group();
     far.add(new THREE.Mesh(c.far.paint, paint), new THREE.Mesh(c.far.solid, solid), new THREE.Mesh(c.far.glass, glass)); far.children[2].renderOrder = 2; body.add(far); g.add(body);
-    const sh = new THREE.Mesh(new THREE.PlaneGeometry(c.width * 1.62, c.length * 1.2).rotateX(-Math.PI / 2), shadowMat); sh.position.y = 0.022; g.add(sh);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(c.width * 1.62, c.length * 1.2).rotateX(-Math.PI / 2), shadowMat); sh.position.y = 0.022; if (!o.lift) g.add(sh);
     const [fa, fb] = c.lamps, lampsAt = (l, color, size) => [-1, 1].map((s) => flare(s * l.x, l.y, l.z, color, size, g, 0)), fl = lampsAt(fa, 0xe6eeff, 0.75), rl = lampsAt(fb, 0xff1a22, 0.6);
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(6, 10).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.03, c.length / 2 + 4.3), beamMat); beam.visible = false; g.add(beam);
     if (o.glow) { const u = new THREE.Mesh(new THREE.PlaneGeometry(c.width * 2.1, c.length * 1.45).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: k.glowMap, color: o.glow, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.75 })); u.position.y = 0.026; u.renderOrder = -1; g.add(u); }
-    g.position.set(x, 0, z); g.rotation.y = yaw; parent.add(g);
+    g.position.set(x, o.lift || 0, z); g.rotation.y = yaw; parent.add(g);
     const seat = { m2: [1.06, -0.12], puro: [1.27, 0.12], patrulla: [1.05, -0.18], huida: [1.24, 0.12], ferrari: [0.99, -0.12], rolls: [1.25, 0.3] }[model];
     const text = `${o.plate || letters()} ${String((Math.random() * 1000) | 0).padStart(3, '0')}`;
     const car = {

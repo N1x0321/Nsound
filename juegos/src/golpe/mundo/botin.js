@@ -4,7 +4,7 @@ import { byId } from '../datos/edificios.js';
 import { OBJECTIVES } from '../datos/botin.js';
 import { images } from './imagenes.js';
 import { flat, tex } from './texturas.js';
-import { OBJ, local } from './objetos.js';
+import { OBJ, local } from './objetos/index.js';
 import { model, SHOES } from './modelos.js';
 
 const SHAPE = {
