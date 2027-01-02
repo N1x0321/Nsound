@@ -3,21 +3,21 @@ import * as THREE from 'three';
 import { S, TALL } from '../datos/ciudad.js';
 import { BUILDINGS, byId } from '../datos/edificios.js';
 import { buildWalls } from '../datos/muros.js';
-import { tex, flat, TILE, sign } from './texturas.js';
+import { tex, flat, TILE } from './texturas.js';
 import { images } from './imagenes.js';
 
 export function buildShops(k) {
   const { scene, light, halo, lam, plain, glow, put, mtx, box, cyl, piece, M } = k;
-  const doors = [];
+  const doors = [], inner = Object.fromEntries(BUILDINGS.map((b) => [b.id, []])); // inner: lo que se oculta al estar dentro, arriba
   const walls = buildWalls();
   for (const w of walls) {
     const cx = w.x + w.w / 2, cz = w.z + w.d / 2, b = byId[w.b];
-    if (w.fill || w.garage || w.bar) continue;
+    if (w.fill || w.garage || w.bar || w.lv) continue;
     if (w.fence) { box(w.w, 1, w.d, lam('piedra'), mtx(cx, 0.5, cz), TILE.piedra); const long = Math.max(w.w, w.d), alongX = w.w > w.d; for (let t = 0.3; t < long; t += 0.34) cyl(0.035, 0.035, 1.3, plain(0x14141c, 0.4, 0.7), mtx(alongX ? w.x + t : cx, 1.6, alongX ? cz : w.z + t), 5); box(alongX ? w.w : 0.08, 0.07, alongX ? 0.08 : w.d, plain(0x14141c, 0.4, 0.7), mtx(cx, 2.2, cz)); for (let t = 0; t <= long; t += 6) { const px = alongX ? w.x + Math.min(t, long - 0.3) : cx, pz = alongX ? cz : w.z + Math.min(t, long - 0.3); box(0.8, 2.4, 0.8, lam('piedra'), mtx(px, 1.2, pz), TILE.piedra); box(0.44, 0.34, 0.44, glow(0xffcf80, 0.95), mtx(px, 2.57, pz)); if (t % 12 === 0) light(px, 2.9, pz, 0xffc98a, 6); } continue; }
     if (w.glass) { const m = (M.glass ||= new THREE.MeshStandardMaterial({ color: 0x9fb8e0, roughness: 0.08, metalness: 0.5, transparent: true, opacity: 0.16, depthWrite: false })); const p = new THREE.Mesh(new THREE.BoxGeometry(w.w, TALL, w.d), m); p.position.set(cx, TALL / 2, cz); scene.add(p); for (let t = 0; t <= w.w + 0.01; t += w.w / 3) box(0.12, TALL, 0.2, plain(0x1a1a22, 0.4, 0.6), mtx(w.x + t, TALL / 2, cz)); continue; }
-    if (b.skin && w.l[2] === 0 && w.l[3] === 0.5) { box(w.w, w.h, Math.max(0.1, w.d - 0.2), plain(0x0d0d16, 0.9), mtx(...[cx, w.h / 2, cz + (b.f === 's' ? -0.15 : 0.15)])); continue; }
+    if (b.open && b.id !== 'bodega' && w.l[2] === 0 && w.l[3] === 0.5) { box(w.w, w.h, Math.max(0.1, w.d - 0.2), plain(0x0d0d16, 0.9), mtx(...[cx, w.h / 2, cz + (b.f === 's' ? -0.15 : 0.15)])); continue; }
     if (w.part && ['medallo-local', 'tokyo-local'].includes(b.feature)) { box(w.w, w.h, w.d, lam(b.wall), mtx(cx, w.h / 2, cz + (b.f === 's' ? -0.32 : 0.32)), TILE[b.wall]); continue; }
-    const cut = w.l[2] === 0.1 && b.skin ? 0.5 : 0; box(w.w, w.h, w.d - cut, lam(b.wall), mtx(cx, w.h / 2, cz + (b.f === 's' ? -cut : cut) / 2), TILE[b.wall]);
+    const cut = w.l[2] === 0.1 && b.open && b.id !== 'bodega' ? 0.5 : 0; box(w.w, w.h, w.d - cut, lam(b.wall), mtx(cx, w.h / 2, cz + (b.f === 's' ? -cut : cut) / 2), TILE[b.wall]);
   }
   for (const b of BUILDINGS) {
     const g = new THREE.Group(); g.position.set(b.cx, 0, b.cz); g.rotation.y = b.f === 's' ? 0 : Math.PI; scene.add(g);
@@ -44,23 +44,25 @@ export function buildShops(k) {
     const picture = (name, x, y, d, w, h, r = 0) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), flat({ map: tex(images.get(name)) })); p.position.set(x, y, -d); p.rotation.y = r; g.add(p); };
     if (b.feature === 'tenis') for (const x of [-7.4, -4.5, -1.6, 1.3]) picture('tenis', x, 1.95, b.part - 0.04, 2.8, 3.3);
     if (b.feature === 'logo-esmeralda') for (const x of [-3, ]) picture('logo-esmeralda', x, 1.95, b.part - 0.04, 3.6, 3.6);
-    for (const x of [-1, 1]) if (b.skin && b.part > 6) picture(b.id === 'joyeria' ? 'logo-esmeralda' : 'logo-n', x * (b.in - 0.04), 2.1, 4.4, 2, 2, (-x * Math.PI) / 2);
+    for (const x of [-1, 1]) if (b.open && b.part > 6) picture(b.id === 'joyeria' ? 'logo-esmeralda' : 'logo-n', x * (b.in - 0.04), 2.1, 4.4, 2, 2, (-x * Math.PI) / 2);
     // puerta del ascensor de los fondos: se abre al acercarse
-    if (b.door && b.door[1] < 1) { const t = tex(images.get('puerta')); for (const s of [-1, 1]) { const q = t.clone(); q.repeat.x = 0.5; q.offset.x = s < 0 ? 0 : 0.5; q.needsUpdate = true; const p = new THREE.Mesh(new THREE.PlaneGeometry(0.97, 2.7), flat({ map: q, side: THREE.DoubleSide })); p.position.set(b.door[0] + s * 0.48, 1.35, -b.part - 0.14); g.add(p); const [X, Z] = L(b.door[0], b.part); doors.push({ p, s, x0: p.position.x, x: X, z: Z }); } if (!/-local$/.test(b.feature || '')) { for (const s of [-1, 1]) box(0.16, 2.8, 0.5, plain(0xb98a45, 0.35, 0.8), at3(b.door[0] + s * 1.02, 1.4, b.part + 0.15)); } box(2.2, tall - 2.72, 0.42, lam(b.wall), at3(b.door[0], (tall + 2.72) / 2, b.part + 0.2), TILE[b.wall]); }
-    // volumen de arriba y fachada
-    if (b.skin) {
-      let y = 0; const hue = b.hue || 0; const bands = { base: 0, medio: 5.28, club: 8.42, rotulo: 12.62 }, tops = { base: 5.28, medio: 3.14, club: 4.2, rotulo: 1.5 };
+    if (b.door && b.door[1] < 1) { const t = tex(images.get('puerta')); for (const s of [-1, 1]) { const q = t.clone(); q.repeat.x = 0.5; q.offset.x = s < 0 ? 0 : 0.5; q.needsUpdate = true; const p = new THREE.Mesh(new THREE.PlaneGeometry(0.97, 2.7), flat({ map: q, side: THREE.DoubleSide })); p.position.set(b.door[0] + s * 0.48, 1.35, -b.part - 0.14); g.add(p); const [X, Z] = L(b.door[0], b.part); doors.push({ b: b.id, p, s, x0: p.position.x, x: X, z: Z }); } if (!/-local$/.test(b.feature || '')) { for (const s of [-1, 1]) box(0.16, 2.8, 0.5, plain(0xb98a45, 0.35, 0.8), at3(b.door[0] + s * 1.02, 1.4, b.part + 0.15)); } box(2.2, tall - 2.72, 0.42, lam(b.wall), at3(b.door[0], (tall + 2.72) / 2, b.part + 0.2), TILE[b.wall]); }
+    // fachada de los fondos: planta baja, media y club en relieve (las demás están en fachadas.js)
+    if (b.style === 'relieve') {
+      let y = 0; const bands = { base: 0, medio: 5.28, club: 8.42, rotulo: 12.62 }, tops = { base: 5.28, medio: 3.14, club: 4.2, rotulo: 1.5 };
       const total = b.stack.filter((s) => s !== 'rotulo').reduce((a, s) => a + tops[s], 0) * S;
-      for (const s of b.stack) { const names2 = s === 'base' || s === 'rotulo' ? [`${b.skin}-${s}`] : [`${b.skin}-${s}`, `${b.skin}-${s}-fondo`]; for (const n of names2) { const m = piece(n, hue); m.position.set(0, y - bands[s] * S, 0.0); g.add(m); } y += tops[s] * S; }
-      if (b.sign) { const m = new THREE.Mesh(new THREE.PlaneGeometry(13.2, 2.24), flat({ map: sign(b.sign, b.neon) })); m.position.set(0, 5.2, 0.34); g.add(m); }
-      box(0.3, total - tall, b.d, lam('ventanas'), at3(-b.hw + 0.15, (total + tall) / 2, b.d / 2), TILE.ventanas); box(0.3, total - tall, b.d, lam('ventanas'), at3(b.hw - 0.15, (total + tall) / 2, b.d / 2), TILE.ventanas); box(b.hw * 2, total, 0.3, lam('ventanas'), at3(0, total / 2, b.d + 0.1), TILE.ventanas); box(b.hw * 2, 0.3, b.d, plain(0x1a1924, 0.9), at3(0, total, b.d / 2)); if (!high) box(b.hw * 2 - 0.6, 0.2, b.d - 0.6, plain(0x15141d, 0.95), at3(0, tall + 0.14, b.d / 2)); else box(b.hw * 2 - 0.6, 0.2, high - 0.5, plain(0x15141d, 0.95), at3(0, tall + 0.14, high / 2));
-      box(b.hw * 2 - 0.8, total - tall, 0.2, plain(0x100f18, 0.95), at3(0, (total + tall) / 2, 8.5));
+      for (const s of b.stack) { for (const n of s === 'base' || s === 'rotulo' ? [`${b.skin}-${s}`] : [`${b.skin}-${s}`, `${b.skin}-${s}-fondo`]) { const m = piece(n); m.position.set(0, y - bands[s] * S, 0); g.add(m); if (s !== 'base') inner[b.id].push(m); } y += tops[s] * S; }
+      for (const x of [-b.hw + 0.15, b.hw - 0.15]) box(0.3, total - tall, b.d, lam('ventanas'), at3(x, (total + tall) / 2, b.d / 2), TILE.ventanas);
+      box(b.hw * 2, total, 0.3, lam('ventanas'), at3(0, total / 2, b.d + 0.1), TILE.ventanas); box(b.hw * 2, 0.3, b.d, plain(0x1a1924, 0.9), at3(0, total, b.d / 2));
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(b.hw * 2 - 0.8, total - tall), plain(0x100f18, 0.95)); back.position.set(0, (total + tall) / 2, -8.5); g.add(back); inner[b.id].push(back);
       for (const x of [-5, 5]) { const [X, Z] = L(x, -2.4); light(X, 3.4, Z, new THREE.Color(0xffffff).lerp(new THREE.Color(b.neon), 0.6), 19); }
       halo(0, 5.2, 1.2, b.neon, 15, g, 0.16);
+    }
+    if (b.open && b.id !== 'bodega') {
       // alfombra con postes dorados
       const gold = plain(0xd9a84a, 0.25, 0.9), rope = plain(0x9c1a26, 0.7);
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const d = -1 - i * 1.5; cyl(0.05, 0.05, 1, gold, at3(s * 1.75, 0.5, d), 10); cyl(0.2, 0.22, 0.06, gold, at3(s * 1.75, 0.03, d), 16); put(new THREE.SphereGeometry(0.09, 12, 8), gold, at3(s * 1.75, 1.05, d)); if (i < 2) put(new THREE.TorusGeometry(0.9, 0.03, 6, 12, 1.97).rotateZ(Math.PI + 0.585).rotateY(Math.PI / 2), rope, at3(s * 1.75, 1.62, d - 0.75)); }
     }
   }
-  return { walls, doors };
+  return { walls, doors, inner };
 }

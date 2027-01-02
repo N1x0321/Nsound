@@ -34,4 +34,10 @@ Código en `src/golpe/`, cada cosa en su apartado:
 | `datos/` | Lo que más se retoca: locales, botín, precios, armas, ropa, rutas y muebles |
 | `arte/` | Imágenes y modelos por tipo; créditos en `arte/LEEME.md` |
 
+Cómo se alarga y se piensa el juego:
+
+- **Contratos** (`datos/contratos.js`): once golpes encadenados con pasos, estrellas y objetos que hacen falta para el final.
+- **Entorno** (`datos/seguridad.js` y `motor/entorno.js`): pistas con la clave de cada local, tarjetas, ordenadores, luz, música, uniformes y cerraduras. La clave cambia en cada partida.
+- **Plantas** (`datos/interiores.js`): cada sala es una receta de muebles; las pruebas comprueban que se llega a todo.
+
 `motor/avisos.js` es el puente: el motor publica lo que pasa y React lo pinta. Para cambiar un precio, un botín o un conjunto basta con tocar `datos/`.

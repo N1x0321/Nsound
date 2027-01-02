@@ -9,7 +9,7 @@ import { walkTo } from './gente.js';
 const HOME = rectOf(byId.hq, -byId.hq.in, byId.hq.in, 0.8, byId.hq.part);
 /** Se quedan en el HQ: duermen, comen, juegan y reciben al chico cuando vuelve. Nada les hace daño. */
 export function updateDog(d, dt) {
-  const p = G.p, visit = inside(HOME, p.x, p.z) && dist(d, p) < 11;
+  const p = G.p, visit = inside(HOME, p.x, p.z) && dist(d, p) < 11 && !p.lv;
   d.moving = false; d.t -= dt;
   if (visit && !d.seen && d.plan !== 'saluda') { d.plan = 'saluda'; d.t = 7; sfx('ladrido'); }
   d.seen = visit;

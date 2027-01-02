@@ -28,7 +28,7 @@ const cache = new Map();
 /** Lienzo listo; se reutiliza. down: tumbado. */
 export function person(o) {
   const hero = o.kind === 'hero', sheet = sheets.get(hero ? o.outfit : o.kind) || sheets.values().next().value;
-  const key = [o.kind, hero ? o.outfit : '', o.view, o.phase, +!!o.armed, +!!o.mask, o.bag || '', o.armed ? o.gun : '', +!!o.down, +!!o.crouch].join();
+  const key = [o.kind, hero ? o.outfit : '', o.view, o.phase, +!!o.armed, +!!o.mask, o.bag || '', o.armed ? o.gun : '', +!!o.down, +!!o.crouch, +!!o.low].join();
   let cv = cache.get(key);
   if (!cv) {
     const full = compose(sheet, o.down ? { ...o, view: 'front', phase: 0, armed: false } : { gun: 'pistola', ...o });

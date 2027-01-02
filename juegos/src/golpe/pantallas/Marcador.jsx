@@ -17,6 +17,7 @@ export default function Marcador({ hud, onPause }) {
         <Bar name="hp" value={hud.hp} />
         <Bar name="armor" value={hud.armor} />
         <div className="secured">{money(hud.secured)}</div>
+        {hud.inv.length > 0 && <div className="inv">{hud.inv.map((t) => <span key={t}>{t}</span>)}</div>}
         {hud.bag && <div className="bag"><img src={BAG[hud.bag.type]} alt="" /><span>{hud.bag.text}</span></div>}
       </div>
       <div className="top panel">
@@ -25,8 +26,17 @@ export default function Marcador({ hud, onPause }) {
         {hud.detect > 0.03 && <Bar name="detect" value={hud.detect * 100} />}
       </div>
       <Mapa />
+      {hud.job && (
+        <div className="steps panel">
+          <b>{hud.job.name}</b>
+          <span className="ok"> {hud.job.steps.filter((s) => s.ok).length}/{hud.job.steps.length}</span>
+          {hud.job.steps.filter((s) => !s.ok).slice(0, 3).map((s) => <div key={s.text}>○ {s.text}{s.opt && <em> (opcional)</em>}</div>)}
+        </div>
+      )}
+      <div className="fade" />
       <div className="msgs" aria-live="polite">{hud.msgs.map((m, i) => <p key={m + i}>{m}</p>)}</div>
       {hud.act && <div className="act panel"><div>{hud.act}</div><div className="bar"><i /></div></div>}
+      {hud.alt && <div className="second panel"><div>{hud.alt}</div><div className="bar"><i /></div></div>}
       <div className="weapon panel"><div>{hud.gun}</div><div className="ammo">{hud.ammo}</div></div>
       {hud.mask && <div className="cross" />}
       <button className="pause" onClick={onPause} aria-label="Pausa">II</button>

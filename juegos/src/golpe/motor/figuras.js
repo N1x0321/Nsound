@@ -36,5 +36,5 @@ export function pose(o, opts, flatOut) {
   setMap(o.sprite, person(flatOut ? { ...opts, down: true, view: 'front', phase: 0 } : { ...opts, view, phase: frameOf(o) }));
   o.sprite.geometry = flatOut ? lying : upright;
   o.sprite.rotation.y = flatOut ? (o.x * 7) % 6 : yaw; o.sprite.scale.x = flatOut ? 1 : flip;
-  o.sprite.position.set(o.x, 0, o.z); o.shadow.position.set(o.x, 0.035, o.z); o.shadow.visible = !flatOut;
+  const y = o.y || 0; o.sprite.position.set(o.x, y + (o.dance && !flatOut ? Math.abs(Math.sin(o.walk)) * 0.07 : 0), o.z); o.shadow.position.set(o.x, y + 0.035, o.z); o.shadow.visible = !flatOut;
 }

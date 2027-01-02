@@ -1,14 +1,14 @@
 // Calle: farolas, plantas, señales, edificios vecinos y coches de escape.
 import * as THREE from 'three';
 import { S, ROADS } from '../datos/ciudad.js';
-import { rectOf, FILL } from '../datos/edificios.js';
+import { rectOf, RELIEF } from '../datos/edificios.js';
 import { VANS, PLANTS, LAMPS } from '../datos/muebles.js';
 import { flat, TILE } from './texturas.js';
 import { PIEZAS } from './imagenes.js';
 
 export function buildStreet(k) {
   const { scene, light, halo, lam, plain, glow, mtx, box, cyl, piece, pieceMat, geos, spin } = k;
-  for (const f of FILL) { const m = piece(f.piece); m.position.set(f.cx, 0, f.cz); m.rotation.y = f.f === 's' ? 0 : Math.PI; scene.add(m); const r = rectOf(f, f.side < 0 ? -f.w : 0, f.side < 0 ? 0 : f.w, 1.6, f.d); box(r.w - 0.3, 12.4, r.d, lam('ventanas'), mtx(r.x + r.w / 2, 6.2, r.z + r.d / 2), TILE.ventanas); }
+  for (const f of RELIEF) { const m = piece(f.piece); m.position.set(f.cx, 0, f.cz); m.rotation.y = f.f === 's' ? 0 : Math.PI; scene.add(m); const r = rectOf(f, f.side < 0 ? -f.w : 0, f.side < 0 ? 0 : f.w, 1.6, f.d); box(r.w - 0.3, 12.4, r.d, lam('ventanas'), mtx(r.x + r.w / 2, 6.2, r.z + r.d / 2), TILE.ventanas); }
   const pole = plain(0x1b1b24, 0.5, 0.6);
   for (const [x, z] of LAMPS) { const toX = ROADS.v.some((v) => Math.abs(x - v - 5) < 7) && !ROADS.h.some((v) => Math.abs(z - v - 5) < 7), s = toX ? (ROADS.v.some((v) => x < v + 5 && x > v - 3) ? 1 : -1) : ROADS.h.some((v) => z < v + 5 && z > v - 3) ? 1 : -1; cyl(0.07, 0.1, 5.2, pole, mtx(x, 2.6, z), 8); box(toX ? 1.5 : 0.1, 0.1, toX ? 0.1 : 1.5, pole, mtx(x + (toX ? s * 0.7 : 0), 5.2, z + (toX ? 0 : s * 0.7))); box(toX ? 0.9 : 0.24, 0.06, toX ? 0.24 : 0.9, glow(0xe8ecff, 1.8), mtx(x + (toX ? s * 1.1 : 0), 5.12, z + (toX ? 0 : s * 1.1))); halo(x + (toX ? s * 1.1 : 0), 5, z + (toX ? 0 : s * 1.1), 0xbfcaff, 2.6, scene, 0.5); light(x + (toX ? s * 1.1 : 0), 4.9, z + (toX ? 0 : s * 1.1), 0xcfd6ff, 30); }
   // plantas: dos planos cruzados

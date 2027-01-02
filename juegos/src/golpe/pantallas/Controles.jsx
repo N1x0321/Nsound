@@ -2,6 +2,7 @@ import { press } from '../motor/entrada.js';
 import '../estilos/tactil.css';
 
 const BUTTONS = [
+  ['low', '🐾', 'Agacharse'], ['notes', '📓', 'Cuaderno'], ['alt', '🤏', 'Robar tarjeta'],
   ['mask', '🎭', 'Máscara'], ['shout', '📢', 'Gritar'], ['swap', '🔁', 'Cambiar de arma'],
   ['reload', '🔄', 'Recargar'], ['use', '✋', 'Usar'], ['fire', '🎯', 'Disparar'],
 ];

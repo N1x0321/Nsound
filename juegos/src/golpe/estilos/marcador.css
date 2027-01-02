@@ -15,6 +15,15 @@
 .place { font-size: 12px; opacity: 0.75; }
 .detect { width: 150px; margin: 4px auto 0; }
 .map { right: 10px; top: 10px; width: 210px; border-radius: 8px; border: 1px solid #ffffff33; }
+.inv { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; font-size: 11px; }
+.inv span { background: #ffffff1c; border-radius: 6px; padding: 2px 6px; }
+.steps { left: 10px; top: 176px; width: 232px; font-size: 12px; line-height: 1.45; background: #0b0c16a6; }
+.steps b { color: #ffd23e; }
+.steps .ok { color: #3ddc84; opacity: 0.8; }
+.steps em { opacity: 0.6; font-style: normal; }
+.fade { inset: 0; background: #05060c; opacity: var(--fade, 0); }
+.second { left: 50%; bottom: 40px; transform: translateX(-50%); min-width: 220px; text-align: center; font-size: 14px; }
+.second .bar i { background: #6fd0ff; width: calc(var(--alt, 0) * 100%); }
 .msgs { left: 50%; top: 96px; transform: translateX(-50%); width: min(560px, 60vw); text-align: center; }
 .msgs p { background: #0b0c16cc; border-radius: 8px; padding: 5px 12px; margin-bottom: 5px; font-size: 14px; }
 .act { left: 50%; bottom: 90px; transform: translateX(-50%); text-align: center; min-width: 260px; }
@@ -25,6 +34,7 @@
 .flash { inset: 0; box-shadow: inset 0 0 120px 40px #ff1e3c; opacity: var(--flash, 0); }
 .hud .pause { right: 10px; top: 178px; pointer-events: auto; padding: 5px 10px; }
 @media (max-width: 700px) {
+  .steps { top: 262px; width: 190px; font-size: 11px; }
   .vitals { width: 150px; font-size: 12px; }
   .map { width: 120px; }
   .hud .pause { top: 108px; }

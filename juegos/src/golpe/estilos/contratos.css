@@ -1,0 +1,11 @@
+.jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; width: min(980px, 92vw); text-align: left; }
+.job { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; text-align: left; }
+.job small { opacity: 0.7; }
+.job p { font-size: 13px; line-height: 1.45; opacity: 0.85; flex: 1; }
+.job.done { border-color: #3ddc84aa; }
+.pay { display: flex; justify-content: space-between; color: #ffd23e; font-weight: 700; }
+.stars { letter-spacing: 2px; color: #ffd23e; }
+.stars i { color: #ffffff33; font-style: normal; }
+.items { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-top: 10px; font-size: 13px; opacity: 0.6; }
+.items .got { color: #3ddc84; }
+.over .stars { font-size: 44px; }

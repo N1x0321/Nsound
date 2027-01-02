@@ -16,3 +16,4 @@ h2 { font-size: 15px; opacity: 0.75; text-transform: uppercase; letter-spacing: 
 .big { font-size: 40px; color: #ffd23e; }
 .bar { height: 9px; background: #ffffff22; border-radius: 5px; overflow: hidden; margin: 4px 0; }
 .bar i { display: block; height: 100%; background: #ff3b5c; }
+.gift { color: #3ddc84; font-weight: 700; }

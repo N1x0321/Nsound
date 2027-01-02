@@ -9,6 +9,9 @@ import { newGame, update, end } from './partida.js';
 import { draw } from './dibujo.js';
 import { updateHud } from './marcador.js';
 import { listen } from './entrada.js';
+import { floorY } from './mapa.js';
+import { DEVICES, LOCKS } from '../datos/seguridad.js';
+import { byId } from '../datos/edificios.js';
 
 let last = 0;
 function frame(now) {
@@ -24,14 +27,16 @@ export async function boot(canvas) {
     await createScene(canvas, (k) => publish({ progress: 0.25 + k * 0.6 }));
     listen(canvas, pause);
     toMenu(); requestAnimationFrame(frame);
-    window.__golpe = { get G() { return G; }, get mode() { return mode; }, set yaw(v) { setView(v); }, set pitch(v) { setView(yaw, v); }, keys, mouse, get save() { return save; }, renderer, end, step(secs) { for (let t = 0; t < secs && mode === 'play'; t += 1 / 30) update(1 / 30); } };
+    window.__golpe = { get G() { return G; }, get mode() { return mode; }, set yaw(v) { setView(v); }, set pitch(v) { setView(yaw, v); }, keys, mouse, floorY, DEVICES, LOCKS, byId, get save() { return save; }, renderer, end, step(secs) { for (let t = 0; t < secs && mode === 'play'; t += 1 / 30) update(1 / 30); } };
   } catch (e) {
     console.error(e);
     publish({ error: /webgl/i.test(e?.message || '') ? 'Este navegador no puede mostrar gráficos 3D (WebGL).' : `No se pudo cargar: ${e?.message || 'falta un archivo'}` });
   }
 }
-export function play() { startSound(); newGame(); resetWatch(); setMode('play'); publish({ screen: 'play', hud: null, result: null }); }
-export function toMenu() { setMode('menu'); stopSound(); publish({ screen: 'menu' }); }
+/** job: contrato, null para el modo libre o nada para repetir el último. */
+let lastJob = null;
+export function play(job) { if (job !== undefined) lastJob = job; startSound(); newGame(lastJob); resetWatch(); setMode('play'); publish({ screen: 'play', hud: null, panel: null, result: null }); }
+export function toMenu() { setMode('menu'); stopSound(); publish({ screen: 'menu', panel: null }); }
 export function pause(on) {
   if (mode !== (on ? 'play' : 'pause')) return;
   setMode(on ? 'pause' : 'play'); publish({ screen: on ? 'pause' : 'play' });

@@ -49,7 +49,7 @@ export function updateCars(dt) {
       if (left < 0.4) {
         c.parked = true;
         const r = c.along === 'x' ? { x: c.pos - 2.3, z: c.lane - 1, w: 4.6, d: 2 } : { x: c.lane - 1, z: c.pos - 2.3, w: 2, d: 4.6 };
-        G.solids.push({ ...r, h: 1.4 }); relist(); block(r); G.paths.clear();
+        G.solids.push({ ...r, h: 1.4, lv: 0 }); relist(); block(r); G.paths.clear();
         c.crew.forEach((kind, i) => { const s = i % 2 ? 1 : -1, b = (i >> 1) * 1.2 - 0.6; addNpc(kind, c.along === 'x' ? c.pos + b : c.lane + s * 1.8, c.along === 'x' ? c.lane + s * 1.8 : c.pos + b, { state: 'combat' }); });
       }
     }

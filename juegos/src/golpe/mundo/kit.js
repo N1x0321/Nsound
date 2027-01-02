@@ -49,10 +49,12 @@ export function createKit(scene, low) {
   const halo = (x, y, z, color, size, parent = scene, o = 0.6) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowMap, color, blending: THREE.AdditiveBlending, transparent: true, opacity: o, depthWrite: false })); s.position.set(x, y, z); s.scale.setScalar(size); parent.add(s); return s; };
 
   // mallas fijas agrupadas por material
-  const buckets = new Map(), SURF = {}, M = {};
+  let buckets = new Map();
+  const SURF = {}, M = {};
   const lam = (k, o = {}) => (M[k] ||= new THREE.MeshLambertMaterial({ map: (SURF[o.map || k] ||= TILE[o.map || k] ? surface(o.map || k) : null), ...(o.color !== undefined && { color: o.color }) }));
-  const plain = (color, rough = 0.6, metal = 0) => (M[`p${color}${rough}${metal}`] ||= new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }));
-  const glow = (color, k = 1.5) => (M[`g${color}${k}`] ||= flat({ color: new THREE.Color(color).multiplyScalar(k) }));
+  const named = (m, look) => { m.userData.look = look; return m; };
+  const plain = (color, rough = 0.6, metal = 0) => (M[`p${color}${rough}${metal}`] ||= named(new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: metal }), `${rough < 0.38 ? 0 : rough < 0.66 ? 1 : 2}${metal < 0.18 ? 0 : metal < 0.6 ? 1 : 2}`));
+  const glow = (color, k = 1.5) => (M[`g${color}${k}`] ||= named(flat({ color: new THREE.Color(color).multiplyScalar(k) }), 'luz'));
   const put = (geo, mat, matrix) => { const g = geo.index ? geo.toNonIndexed() : geo; g.applyMatrix4(matrix); for (const a of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(a)) g.deleteAttribute(a); (buckets.get(mat) || buckets.set(mat, []).get(mat)).push(g); };
   const mtx = (x, y, z, ry = 0, rx = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(1, 1, 1));
   /** Caja con la textura a escala real. */
@@ -62,7 +64,26 @@ export function createKit(scene, low) {
     put(g, mat, m);
   };
   const cyl = (r1, r2, h, mat, m, seg = 16) => put(new THREE.CylinderGeometry(r1, r2, h, seg), mat, m);
-  /** Une todo lo fijo en una malla por material. */
-  const flush = () => { for (const [mat, list] of buckets) { const m = new THREE.Mesh(mergeGeometries(list), mat); m.userData.merged = true; scene.add(m); } };
-  return { scene, low, light, lights, halo, glowMap, lam, plain, glow, put, mtx, box, cyl, piece, pieceMat, geos, spin, M, flush };
+  /** Une las piezas: los colores lisos se pintan por vértice y comparten material, así se dibuja mucho de una vez. */
+  const shared = {};
+  const join = (map) => {
+    const groups = new Map(), add = (mat, g) => (groups.get(mat) || groups.set(mat, []).get(mat)).push(g);
+    for (const [mat, list] of map) {
+      const look = mat.userData.look;
+      if (!look) { for (const g of list) add(mat, g); continue; }
+      const one = (shared[look] ||= look === 'luz' ? flat({ vertexColors: true }) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: [0.28, 0.5, 0.85][look[0]], metalness: [0, 0.35, 0.85][look[1]] }));
+      for (const g of list) { const n = g.attributes.position.count, c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { c[i * 3] = mat.color.r; c[i * 3 + 1] = mat.color.g; c[i * 3 + 2] = mat.color.b; } g.deleteAttribute('uv'); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); add(one, g); }
+    }
+    return [...groups].map(([mat, list]) => new THREE.Mesh(mergeGeometries(list), mat));
+  };
+  const flush = () => { for (const m of join(buckets)) { m.userData.merged = true; scene.add(m); } };
+  /** Construye algo en su propio grupo, para poder ocultarlo o recortarlo por separado. */
+  const zone = (build, parent = scene) => {
+    const prev = buckets, g = new THREE.Group(); buckets = new Map();
+    build(g);
+    for (const m of join(buckets)) g.add(m);
+    buckets = prev; parent.add(g);
+    return g;
+  };
+  return { zone, scene, low, light, lights, halo, glowMap, lam, plain, glow, put, mtx, box, cyl, piece, pieceMat, geos, spin, M, flush };
 }

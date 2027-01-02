@@ -18,12 +18,13 @@ function hipOf(sheet, f) {
 }
 const WAIST = 260;
 /** phase: 0 quieto, 1..8 paso. view: front, back o side (a la izquierda). */
-export function compose(sheet, { kind, view, phase, armed, mask, bag, gun, crouch }) {
+export function compose(sheet, { kind, view, phase, armed, mask, bag, gun, crouch, low }) {
   const cv = canvas(CW, CH), g = cv.getContext('2d');
   const cell = (f, x, y, w, h, dx, dy, dw = w, dh = h) => { if (w > 0 && h > 0) g.drawImage(sheet, (f % 4) * CW + x, Math.floor(f / 4) * CH + y, w, h, dx, dy, dw, dh); };
   const t = phase ? ((phase - 1) / 8) * Math.PI * 2 : 0, s = phase ? Math.sin(t) : 0;
   const def = KINDS[kind], skin = SKIN[kind] || SKIN.hero;
   let head;
+  if (low) { const full = compose(sheet, { kind, view, phase, armed, mask, bag, gun }), top = 262, foot = CH - 13; g.drawImage(full, 0, top - 2, CW, foot - top + 2, -CW * 0.06, foot - 96, CW * 1.12, 96); g.drawImage(full, 0, 0, CW, top, 0, foot - 92 - top, CW, top); return cv; }
   if (crouch) { cell(3, 0, 0, CW, CH, 0, 0); return cv; }
   if (view === 'side') {
     const f = phase ? 6 + Math.floor(((phase - 1) / 8) * 6) : 7, bob = phase ? -Math.abs(Math.cos(t)) * 2 : 0;

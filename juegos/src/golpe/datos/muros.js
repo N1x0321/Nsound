@@ -1,6 +1,6 @@
 // Paredes y obstáculos grandes que salen de los planos de los locales.
 import { TALL } from './ciudad.js';
-import { rectOf, BUILDINGS, FILL } from './edificios.js';
+import { rectOf, BUILDINGS, RELIEF, BLOCKS, partOf } from './edificios.js';
 
 export function buildWalls() {
   const out = [];
@@ -14,7 +14,14 @@ export function buildWalls() {
     add(b, -hw, -b.in, 0.1, d); add(b, b.in, hw, 0.1, d); add(b, -hw, hw, d - 0.4, d);
     if (b.part && b.door) { const [c, w] = b.door; add(b, -b.in, c - w, b.part, b.part + 0.35, { part: true }); add(b, c + w, b.in, b.part, b.part + 0.35, { part: true }); } else if (b.part) add(b, -b.in, b.in, b.part, b.part + 0.35, { part: true });
   }
-  for (const f of FILL) out.push({ ...rectOf(f, f.side < 0 ? -f.w : 0, f.side < 0 ? 0 : f.w, 0.2, f.d), h: 12, fill: true });
+  // plantas altas: cuatro paredes y un tabique con hueco
+  for (const b of BUILDINGS) for (let lv = 1; lv < b.levels.length; lv++) {
+    const { part, door: [c, w] } = partOf(b, lv), o = { lv };
+    add(b, -b.hw, b.hw, 0, 0.5, { ...o, front: true }); add(b, -b.hw, -b.in, 0.5, b.d, o); add(b, b.in, b.hw, 0.5, b.d, o); add(b, -b.hw, b.hw, b.d - 0.4, b.d, o);
+    add(b, -b.in, c - w, part, part + 0.35, { ...o, part: true }); add(b, c + w, b.in, part, part + 0.35, { ...o, part: true });
+  }
+  for (const f of RELIEF) out.push({ ...rectOf(f, f.side < 0 ? -f.w : 0, f.side < 0 ? 0 : f.w, 0.2, f.d), h: 12, fill: true });
+  for (const f of BLOCKS) out.push({ ...rectOf(f, -f.hw, f.hw, 0, f.d), h: 12, fill: true });
   const solid = (x, z, w, d, h, o) => out.push({ x, z, w, d, h, ...o });
   // mansión: tapia con portón, garaje y bar de la piscina
   for (const [x, w] of [[68.6, 18], [107.2, 18.2]]) solid(x, 36.7, w, 0.6, 2.2, { fence: true });

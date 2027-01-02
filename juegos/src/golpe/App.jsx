@@ -6,6 +6,7 @@ import Menu from './pantallas/Menu.jsx';
 import Marcador from './pantallas/Marcador.jsx';
 import Pausa from './pantallas/Pausa.jsx';
 import Final from './pantallas/Final.jsx';
+import Panel from './pantallas/paneles/Panel.jsx';
 
 let started = false; // el motor arranca una sola vez, aunque React vuelva a montar
 
@@ -21,8 +22,9 @@ export default function App() {
       {screen === 'load' && <Carga progress={snap.progress} error={snap.error} />}
       {screen === 'menu' && <Menu onPlay={play} />}
       {(screen === 'play' || screen === 'pause') && snap.hud && <Marcador hud={snap.hud} onPause={() => pause(true)} />}
+      {screen === 'play' && snap.panel && <Panel key={snap.panel.type + (snap.panel.b || '')} panel={snap.panel} />}
       {screen === 'pause' && <Pausa onResume={() => pause(false)} onQuit={toMenu} />}
-      {screen === 'over' && <Final result={snap.result} onAgain={play} onMenu={toMenu} />}
+      {screen === 'over' && <Final result={snap.result} onAgain={() => play()} onMenu={toMenu} />}
     </>
   );
 }
