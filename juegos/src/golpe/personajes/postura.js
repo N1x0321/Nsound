@@ -1,6 +1,6 @@
 // Monta una postura: pasos, brazos, arma y bolso sobre el dibujo original.
 import { CW, CH, canvas, INK, poly, oval, line, grad } from './lienzo.js';
-import { gunSide, bandana, bagBack, bagFront, bagSide } from './equipo.js';
+import { SHORT, gunSide, bandana, bagBack, bagFront, bagSide } from './equipo.js';
 
 /** Centro del pelo y su altura en cada postura: de ahí cuelgan gorras, pañuelos y gafas. */
 export const HEAD = { f0: [132, 27], f1: [132, 27], e0: [132, 25], e1: [132, 25], senala: [160, 39], w0: [139, 28], w1: [131, 28], w2: [126, 26], w3: [126, 29], w4: [127, 30], w5: [127, 29] };
@@ -19,16 +19,16 @@ const WAIST = 260;
 /** Posturas enteras: desde qué lado se ven y dónde tienen la cabeza. */
 export const STILL = { lata: ['front', [132, 25]], movil: ['front', [132, 25]], esp: ['back', [132, 34]], bebe: ['tres', [143, 25]], mando: ['tres', [118, 124]], relax: ['tres', [202, 128]], baile: ['side', [151, 52]], cuclillas: ['side', [124, 173]], tresM: ['atras', [126, 30]] };
 /** phase: 0 quieto, 1..8 paso. view: front, back o side (a la izquierda). still: una postura entera (beber, sentarse…). own: lleva su mochila o su bolsa dibujada. look: manos y lo que se pinta encima (pelo, gorra, uniforme). k: resolución. */
-export function compose(sheet, { view, phase, armed, mask, bag, gun, low, still, own, look }, k = 1) {
+export function compose(sheet, { view, phase, armed, mask, bag, gun, low, still, own, look, finish, maskStyle }, k = 1) {
   const cv = canvas(Math.round(CW * k), Math.round(CH * k)), g = cv.getContext('2d'); g.scale(k, k);
   const M = own ? 'M' : ''; if (own) bag = '';
   const cell = (n, ...q) => sheet.cell(g, n, ...q);
   const t = phase ? ((phase - 1) / 8) * Math.PI * 2 : 0, s = phase ? Math.sin(t) : 0;
   const skin = look?.hand || '#f3c6a3', over = look?.over;
   let head;
-  if (still) { cell(still); const [side, at] = STILL[still] || STILL[still.slice(0, -1)]; over?.(g, side, at, still); if (mask && side !== 'tres' && side !== 'atras') bandana(g, side, at); return cv; }
+  if (still) { cell(still); const [side, at] = STILL[still] || STILL[still.slice(0, -1)]; over?.(g, side, at, still); if (mask && side !== 'tres' && side !== 'atras') bandana(g, side, at, maskStyle); return cv; }
   // agachado: piernas dobladas y el cuerpo un poco encogido
-  if (low) { const full = compose(sheet, { view, phase, armed, mask, bag, gun, look }, k), top = 262, foot = CH - 13, legs = 112, body = 244; g.drawImage(full, 0, (top - 2) * k, CW * k, (foot - top + 2) * k, -CW * 0.05, foot - legs - 4, CW * 1.1, legs + 4); g.drawImage(full, 0, 0, CW * k, top * k, 0, foot - legs - body, CW, body); return cv; }
+  if (low) { const full = compose(sheet, { view, phase, armed, mask, bag, gun, look, finish, maskStyle }, k), top = 262, foot = CH - 13, legs = 112, body = 244; g.drawImage(full, 0, (top - 2) * k, CW * k, (foot - top + 2) * k, -CW * 0.05, foot - legs - 4, CW * 1.1, legs + 4); g.drawImage(full, 0, 0, CW * k, top * k, 0, foot - legs - body, CW, body); return cv; }
   if (view === 'side') {
     const f = `w${phase ? Math.floor(((phase - 1) / 8) * 6) : 4}`, bob = phase ? -Math.abs(Math.cos(t)) * 2 : 0;
     if (armed) {
@@ -38,7 +38,7 @@ export function compose(sheet, { view, phase, armed, mask, bag, gun, low, still,
       g.save(); g.translate(0, bob); cell('senala', 0, 0, CW, 288, 0, 0);
       head = HEAD.senala;
       g.clearRect(0, 122, 47, 42);
-      g.translate(40, 142); g.scale(0.92, 0.92); gunSide(g, gun); oval(g, skin, 4, 3, 9, 8, 0.2); line(g, INK, 1, [[-2, 0], [8, 0]]); line(g, INK, 1, [[-2, 4], [8, 4]]);
+      g.translate(40, 142); g.scale(0.92, 0.92); gunSide(g, gun, finish); oval(g, skin, 4, 3, 9, 8, 0.2); line(g, INK, 1, [[-2, 0], [8, 0]]); line(g, INK, 1, [[-2, 4], [8, 4]]);
       g.restore(); g.save(); g.translate(0, bob);
     } else {
       if (bag) bagSide(g, bag, hipOf(sheet, f));
@@ -67,7 +67,7 @@ export function compose(sheet, { view, phase, armed, mask, bag, gun, low, still,
       const sleeves = (h0, h1) => { g.save(); g.beginPath(); g.roundRect(48, 90, 37, 14 + h1, 13); g.roundRect(179, 90, 37, 14 + h1, 13); g.clip(); for (const x of [48, 179]) cell(a, x, 104, 37, h0, x, 104, 37, h1); g.restore(); };
       if (view === 'back') {
         // el arma y las manos asoman junto a la cabeza, por delante del cuerpo
-        const long = gun !== 'pistola';
+        const long = !SHORT.has(gun);
         g.save(); g.translate(177, 102); g.rotate(-0.05);
         poly(g, grad(g, -7, 0, 9, 0, '#14151c', '#565c70', '#1d1f29'), [[-6, long ? -52 : -26], [6, long ? -52 : -26], [9, 10], [-9, 10]]);
         poly(g, '#0b0c11', [[-3, long ? -70 : -40], [3, long ? -70 : -40], [4, long ? -50 : -24], [-4, long ? -50 : -24]]); if (long) poly(g, '#101118', [[-5, -26], [5, -26], [6, -12], [-6, -12]]);
@@ -79,7 +79,7 @@ export function compose(sheet, { view, phase, armed, mask, bag, gun, low, still,
   }
   // cabeza y uniforme
   over?.(g, view, head);
-  if (mask) bandana(g, view, head);
+  if (mask) bandana(g, view, head, maskStyle);
   if (armed && view === 'front') {
     // los dos brazos se juntan en el centro con el arma hacia quien mira
     const a = 'f0', fore = (x0, px, py, rot) => { g.save(); g.translate(px, py); g.rotate(rot); cell(a, x0, 180, 37, 68, -18, -10, 34, 62); g.restore(); };

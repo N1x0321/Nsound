@@ -9,7 +9,7 @@ import { world } from './escena.js';
 import { alarm, alive, noise, say } from './gente.js';
 import { floorY, regrid, relist, sameLv } from './mapa.js';
 import { publish } from './avisos.js';
-import { items } from './guardado.js';
+import { items, has } from './guardado.js';
 
 const two = (n) => String(n).padStart(2, '0');
 const digits = () => Array.from({ length: 4 }, () => (Math.random() * 10) | 0).join('');
@@ -53,7 +53,7 @@ export function tryCode(text) {
 }
 export function useCard() { const q = G.panel; closePanel(); q.done(); }
 /** Forzar: abre sin clave, pero hace ruido y hay que quedarse al lado. */
-export function forceIt() { const q = G.panel; closePanel(); G.force = { x: G.p.x, z: G.p.z, lv: G.p.lv, b: q.b, t: q.force, total: q.force, done: q.done, beat: 0 }; say('Forzando… hace ruido. No te alejes.', 3); }
+export function forceIt() { const q = G.panel; closePanel(); G.force = { x: G.p.x, z: G.p.z, lv: G.p.lv, b: q.b, t: q.force * (has('ganzuas') ? 0.6 : 1), total: q.force * (has('ganzuas') ? 0.6 : 1), done: q.done, beat: 0 }; say('Forzando… hace ruido. No te alejes.', 3); }
 export function updateForce(dt) {
   const f = G.force;
   if (!f) return;

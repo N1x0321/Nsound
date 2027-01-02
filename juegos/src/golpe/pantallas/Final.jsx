@@ -1,6 +1,6 @@
 import { ITEMS } from '../datos/contratos.js';
 import { money } from '../motor/util.js';
-import { Stars } from './Contratos.jsx';
+import { Stars } from './inicio/Contratos.jsx';
 
 export default function Final({ result: r, onAgain, onMenu }) {
   return (

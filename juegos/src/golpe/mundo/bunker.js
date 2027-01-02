@@ -82,5 +82,6 @@ function nave(k) {
 
 export function buildBunker(k) {
   const shell = nave(k), up = cage(k, 'acceso'), down = cage(k, 'hq'); k.light(...(() => { const b = byId.hq, a = k.mtx(b.cx, 4.6, b.cz + 29.6); return [a.elements[12], a.elements[13], a.elements[14]]; })(), 0x9fb0ff, 14);
+  for (const [x, d] of [[15.3, 7.7], [17.5, 7.3]]) { const b = byId.hq, a = k.mtx(b.cx - x, 2.9, b.cz + d); k.light(a.elements[12], 2.9, a.elements[14], 0xf2f5ff, 30); }
   return { shell, up, down };
 }
