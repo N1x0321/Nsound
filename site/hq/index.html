@@ -1387,16 +1387,27 @@ const EDICION = { y: 2.56, cars: [['gtrpoli', 'GT-R POLICÍA', 'N-07', -1], ['pu
     const face = new THREE.Mesh(new THREE.PlaneGeometry(3.3, .2), new THREE.MeshBasicMaterial({ map: sign, toneMapped: false })); face.rotation.y = Math.PI; face.position.set(0, y - .108, z0 - .006); g.add(face);
     wash(8.4, 3.6, s < 0 ? 'A' : 'B', .8, x, y + .95, z1 - .03, room, 0, Math.PI); wash(6.2, 2.6, 0xffb98a, .42, x, y + .75, z1 - .04, room, 0, Math.PI); floorWash(6.4, 2.6, s < 0 ? 'A' : 'B', .3, x, zc).position.y = y + .012; contactShadow(5, 2.2, g, y + .008).position.z = zc; }
   const n1 = neonText('EDICIÓN JUEGO', 3.9, '#ffd24a'), n2 = neonText('NSOUND', 2.5, '#9dbcff'); n1.position.set(0, 5.02, z1 - .12); n2.position.set(0, 4.5, z1 - .12); for (const q of [n1, n2]) { q.rotation.y = Math.PI; room.add(q); } wash(5.6, 2.6, 0xffc46a, .3, 0, 4.85, z1 - .05, room, 0, Math.PI);
-  hot.push([EDICION.group, () => flyTo('juego')]);
+  hot.push([EDICION.group, seen => { if (camName === 'juego') for (let o = seen; o; o = o.parent) if (o.userData.motor) { arranca(o.userData.motor, o, o.userData.nombre); return; } flyTo('juego'); }]);
 }
 /* los dos coches pesan poco y se cargan al final, cuando ya se ve todo lo demás */
 async function loadEdicion() {
   for (const [id, name, , s] of EDICION.cars) try {
     const { scene: car } = await parseModel(await embeddedModel(id)); prepareModel(car);
     car.traverse(o => { if (!o.isMesh) return; const m = o.material; m.envMap = carStudio; m.envMapIntensity = id === 'puronegro' ? 2.6 : 1.2; if (/^Carbono/.test(m.name)) { m.emissiveMap = m.map; m.emissive.set(0xffffff); m.emissiveIntensity = .55; } else if (id === 'puronegro' && !m.map && !m.transparent) m.emissive.set(0x07080c); if (m.transparent) o.castShadow = false; if (/^Sirena_(Roja|Azul)$/.test(m.name)) EDICION.sirens.push(m); });
-    car.position.set(s * 5.58, EDICION.y + .004, 11.42); car.rotation.y = -s * 100 * Math.PI / 180; EDICION.group.add(car); invalidate(true);
+    car.position.set(s * 5.58, EDICION.y + .004, 11.42); car.rotation.y = -s * 100 * Math.PI / 180; car.userData.motor = id; car.userData.nombre = id === 'gtrpoli' ? 'Nissan GT-R de policía' : 'Ferrari Purosangue Widebody'; EDICION.group.add(car); invalidate(true);
   } catch (e) { console.error(id, e); toast(`No se pudo abrir ${name}: ${e.message}`); }
 }
+
+/* --- motores: tocar un coche lo arranca con una grabación real (créditos en sonidos/CREDITOS.txt) --- */
+const motor = { audio: null, id: null, obj: null, x: 0, y: 0, t: 0 };
+function paraMotor() { if (motor.obj) { motor.obj.rotation.z = motor.x; motor.obj.position.y = motor.y; } motor.audio?.pause(); motor.audio = motor.obj = motor.id = null; }
+function arranca(id, obj, name) {
+  const igual = motor.id === id; paraMotor(); if (igual) return;   /* otro toque lo apaga */
+  const a = new Audio(`sonidos/${id}.mp3`); a.volume = .85; Object.assign(motor, { audio: a, id, obj, x: obj.rotation.z, y: obj.position.y, t: 0 });
+  a.onended = () => { if (motor.audio === a) paraMotor(); }; a.play().then(() => toast(name, 3500)).catch(() => { if (motor.audio === a) paraMotor(); toast(name); });
+}
+/* vibra un poco mientras suena */
+function stepMotor(dt) { if (!motor.obj || motor.audio.paused) return; motor.t += dt; const k = REDUCED ? 0 : .0016; motor.obj.rotation.z = motor.x + Math.sin(motor.t * 71) * k; motor.obj.position.y = motor.y + Math.abs(Math.sin(motor.t * 47)) * k * 1.4; }
 
 /* --- parking de la edición juego: el SWAT y los coches de calle se traen al entrar (en PC, también al terminar todo lo demás) --- */
 const PARK_NAMES = { swat: 'Unidad SWAT', taxi: 'Taxi', 'compacto-rojo': 'Compacto deportivo', 'sedan-plata': 'Berlina plateada', 'suv-azul': 'SUV', 'furgoneta-blanca': 'Furgoneta de reparto', 'pickup-verde': 'Pickup clásica', 'compacto-azul': 'Utilitario', 'familiar-gris': 'Familiar', 'sedan-negro': 'Berlina negra', 'urbano-naranja': 'Urbano', 'moto-reparto': 'Moto de reparto', scooter: 'Scooter' };
@@ -1411,7 +1422,7 @@ async function loadParking() {
   } catch (e) { console.error('parking', id, e); }
   PARK.state = 2; invalidate(true);
 }
-hot.push([PARK.group, seen => { if (camName !== 'parking') { flyTo('parking'); return; } for (let o = seen; o; o = o.parent) if (o.userData.parked) { toast(PARK_NAMES[o.userData.parked]); return; } }]);
+hot.push([PARK.group, seen => { if (camName !== 'parking') { flyTo('parking'); return; } for (let o = seen; o; o = o.parent) if (o.userData.parked) { arranca(o.userData.parked, o, PARK_NAMES[o.userData.parked]); return; } }]);
 
 /* --- taller, junto a los coches: armario de herramientas, ruedas y gato --- */
 {
@@ -1467,7 +1478,7 @@ function stepLife(dt, now) {
   for (const f of people) { f.g.rotation.y = Math.atan2(cx - f.g.position.x, cz - f.g.position.z); f.m.scale.x = f.dir; }
   for (const w of faceCam) w.quaternion.copy(camera.quaternion);
   const beat = audio.bass * .035;
-  stepBoss(dt, now, beat); arcadeGame.step(dt);
+  stepBoss(dt, now, beat); arcadeGame.step(dt); stepMotor(dt);
   /* sirenas de la patrulla de la edición juego */
   if (EDICION.sirens.length) { const on = REDUCED ? -1 : Math.floor(now * 3.2) % 2; for (const m of EDICION.sirens) m.emissiveIntensity = on < 0 || (m.name === 'Sirena_Roja') === !!on ? 2.6 : .12; }
   for (const d of dogs) {
@@ -2566,6 +2577,7 @@ async function addBuiltin(id) {
   if (cfg.screen) mapDeviceScreen(gltf.scene, cfg);
   if (cfg.canvas === 'wide') fixLaptop(gltf.scene, cfg);
   const item = makeItem({ name: cfg.name, category: cfg.category, model: gltf.scene, yaw: cfg.yaw || 0, builtin: cfg.auto ? null : cfg.height ? cfg : { ...cfg, height: 0 }, animations: gltf.animations });
+  if (cfg.category === 'car') item.motor = id;
   if (cfg.flip) { item.spin.rotation.y += Math.PI; }
   if (cfg.width) { item.cal.scale.multiplyScalar(cfg.width / item.size.x); item.size.multiplyScalar(cfg.width / item.size.x); item.shadow.scale.set(item.size.x * 1.35, item.size.z * 1.35, 1); }
   if (cfg.length) { const k = cfg.length / Math.max(item.size.x, item.size.z); item.cal.scale.multiplyScalar(k); item.size.multiplyScalar(k); item.shadow.scale.set(item.size.x * 1.35, item.size.z * 1.35, 1); }
@@ -3064,6 +3076,8 @@ canvasEl.addEventListener('pointerup', e => {
   for (let o = use.object; o; o = o.parent) { if (o.userData.part && !part) part = o.userData.part; if (o.userData.item) { item = o.userData.item; break; } if (!part && item === null) { /* piezas aún sin bisagra */ } }
   if (!item) { select(null); return; }
   if (!part) part = item.parts.find(p => { for (let o = use.object; o; o = o.parent) if (o === p.node) return true; return false; });
+  /* fuera del Editor, tocar un coche lo arranca; dentro, se selecciona para moverlo */
+  if (item.motor && (panel.classList.contains('closed') || $('#pane-models').hidden)) { select(null); arranca(item.motor, item.turn, item.name); return; }
   const was = selected === item;
   select(item);
   /* el primer toque selecciona; tocar una pieza de lo ya seleccionado la mueve */
