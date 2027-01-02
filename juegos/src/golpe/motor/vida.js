@@ -4,7 +4,8 @@ import { WALKS_NEW } from '../datos/distritos.js';
 import { bend, nextCross, roadOf, spotNear } from './calles.js';
 import { CIVILIANS, UPSTAIRS_CIVS, WALKS } from '../datos/gente.js';
 import { at, BUILDINGS, buildingAt, byId } from '../datos/edificios.js';
-import { GW } from '../datos/ciudad.js';
+import { districtAt, GW } from '../datos/ciudad.js';
+import { ARMOR, TRAFFIC } from '../datos/coches.js';
 import { PLANS } from '../datos/planos.js';
 import { cellX, cellZ } from './reglas.js';
 import { SECURITY, WHERE } from '../datos/seguridad.js';
@@ -22,8 +23,8 @@ export function populate() {
   UPSTAIRS_CIVS.forEach((c, i) => { const b = buildingAt(c.x, c.z).id; addNpc(CIVS[(i * 2) % CIVS.length], c.x, c.z, { home: { x: c.x, z: c.z }, civ: true, lv: c.lv, b, dance: DANCE[b] === c.lv || b === 'after' }); });
   for (let i = 0; i < 26; i++) { const track = i % WALKS.length, t = WALKS[track], leg = i % t.length, a = t[leg], z = t[(leg + 1) % t.length], k = Math.random(); addNpc(CIVS[(i * 3) % CIVS.length], a[0] + (z[0] - a[0]) * k, a[1] + (z[1] - a[1]) * k, { civ: true, track, leg: leg + 1, pace: rnd(1.1, 1.7), home: { x: a[0], z: a[1] } }); }
   // coches: dos carriles por calle
-  const fleet = [['m2', 0x0b0c0f], ['puro', 0x1b3f8f], ['rolls', 0x0a0b10], ['ferrari', 0xa8060f], ['m2', 0xb9c0cc], ['puro', 0xd8dbe2], ['rolls', 0x3a1218], ['m2', 0x0f5a3a], ['puro', 0xc98a10]];
-  G.traffic = Array.from({ length: touch ? 8 : 13 }, (_, i) => { const o = world.carAt(...fleet[i % fleet.length], 0, 0, 0); o.userData.car.lights(2); o.userData.car.driver(true); G.objects.push(o); const c = { o, car: o.userData.car, v: 0 }; if (!settle(c, 8)) { c.lost = 1; o.position.set(0, -50, 0); } return c; });
+  const fleet = [...TRAFFIC.slice(0, touch ? 9 : 14), [ARMOR]];
+  G.traffic = fleet.map(([model, color]) => { const o = world.carAt(model, color, 0, 0, 0); o.userData.car.lights(2); o.userData.car.driver(true); G.objects.push(o); const c = { o, car: o.userData.car, v: 0, armor: model === ARMOR }; if (!settle(c, 8)) { c.lost = 1; o.position.set(0, -50, 0); } return c; });
   // paraguas: uno de cada dos paseantes
   const cloth = new THREE.ConeGeometry(0.62, 0.24, 8, 1, true).translate(0, 0.12, 0), stick = new THREE.CylinderGeometry(0.011, 0.011, 0.85, 6).translate(0, -0.25, 0);
   G.umbrellas = G.npcs.filter((n, i) => n.track !== undefined && i % 2).map((n, i) => { const g = new THREE.Group(); g.add(new THREE.Mesh(cloth, new THREE.MeshStandardMaterial({ color: [0x15151c, 0x8a1c28, 0x1f4f8a, 0xc8a030, 0x2f6a4a, 0x6a3a7a][i % 6], roughness: 0.55, side: THREE.DoubleSide })), new THREE.Mesh(stick, new THREE.MeshStandardMaterial({ color: 0x8b93a6, metalness: 0.8, roughness: 0.3 }))); g.traverse((m) => m.layers.set(1)); scene.add(g); G.objects.push(g); return { n, g }; });
@@ -32,7 +33,7 @@ export function populate() {
 
 /** Pone un coche en un carril cercano al jugador, fuera de la vista salvo al empezar. */
 function settle(c, min) {
-  const q = spotNear(G.p, min, 155); if (!q || G.traffic?.some((t) => t !== c && Math.hypot(t.o.position.x - q.x, t.o.position.z - q.z) < 16) || G.rides.some((r) => Math.hypot(r.x - q.x, r.z - q.z) < 7)) return false;
+  const q = spotNear(G.p, min, 155); if (!q || (c.armor && !districtAt(q.x, q.z)?.danger) || G.traffic?.some((t) => t !== c && Math.hypot(t.o.position.x - q.x, t.o.position.z - q.z) < 16) || G.rides.some((r) => Math.hypot(r.x - q.x, r.z - q.z) < 7)) return false;
   Object.assign(c, { axis: q.axis, along: q.axis, road: q.road, pos: q.pos, dir: q.dir, lane: q.lane, v: 7, turn: null, lost: 0, stuck: 0, hx: q.axis === 'x' ? q.dir : 0, hz: q.axis === 'x' ? 0 : q.dir }); c.next = nextCross(c); c.o.position.set(q.x, 0, q.z); c.o.rotation.y = Math.atan2(c.hx, c.hz); return true;
 }
 /** Los coches siguen su carril, giran en los cruces y frenan ante el jugador, los peatones, otros coches y los semáforos. */

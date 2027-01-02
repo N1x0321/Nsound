@@ -64,3 +64,20 @@ export function glassMaterial() {
     s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', SOFT);
   }, 'cristal');
 }
+
+/** Vehículo de calle: su textura (la rugosidad va en el alfa), otro color de pintura si se quiere, lluvia, barro y luces. */
+export function streetMaterial(map, paint) {
+  const m = new THREE.MeshStandardMaterial({ map, metalness: 0.18, envMapIntensity: 1.15 }), ref = new THREE.Vector3(...(paint || [9, 9, 9]).map((v) => v ** 2.2));
+  hook(m, { uWet: { value: 1 }, uFront: { value: 0 }, uRear: { value: 0 }, uSiren: { value: new THREE.Vector2() }, uPaint: { value: new THREE.Color(1, 1, 1) }, uMix: { value: 0 }, uRef: { value: ref } }, (s) => {
+    s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>${HEAD_V0}attribute float aGlow;varying float vGlow;${map ? '' : 'attribute vec4 aTone;varying vec4 vTone;'}`).replace('#include <begin_vertex>', POS + `vGlow=aGlow;${map ? '' : 'vTone=aTone;'}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${DROPS}varying float vGlow;${map ? '' : 'varying vec4 vTone;'}uniform float uFront,uRear,uMix;uniform vec2 uSiren;uniform vec3 uPaint,uRef;`)
+      .replace('#include <map_fragment>', `vec4 tx=${map ? 'texture2D(map,vMapUv)' : 'vec4(pow(vTone.rgb,vec3(2.2)),vTone.a)'};
+if(uMix>.5){float l=max(.001,dot(tx.rgb,vec3(.3,.5,.2))),L=dot(uRef,vec3(.3,.5,.2));float k=smoothstep(.42,.2,length(tx.rgb/l-uRef/L)*.5)*smoothstep(.16,.4,l/L);tx.rgb=mix(tx.rgb,uPaint*min(1.35,l/L),k);}
+float barro=smoothstep(.62,.12,vOp.y)*(.25+.75*g2(vOp.zy*7.+vOp.x))*.45;diffuseColor.rgb*=mix(tx.rgb,vec3(.045,.038,.034),barro);`)
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor=clamp((tx.a*255.-64.)/191.,.08,1.)*.85+barro*.3;')
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(normal+lluvia(vOp,vOn,smoothstep(11.,3.,length(vViewPosition)))*.3);')
+      .replace('#include <emissivemap_fragment>', 'if(vGlow>3.5)totalEmissiveRadiance+=vec3(.05,.22,1.)*uSiren.y;else if(vGlow>2.5)totalEmissiveRadiance+=vec3(1.,.03,.04)*uSiren.x;else if(vGlow>1.5)totalEmissiveRadiance+=vec3(1.,.035,.02)*uRear*smoothstep(1.5,2.,vGlow);else if(vGlow>.5)totalEmissiveRadiance+=vec3(.9,.95,1.)*uFront*.6;')
+      .replace('#include <lights_fragment_end>', SOFT);
+  }, map ? 'calle' : 'calle-lejos');
+  return m;
+}

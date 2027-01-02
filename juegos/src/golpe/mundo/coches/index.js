@@ -8,7 +8,8 @@ import FERRARI from '../../arte/coches/ferrari.webp';
 import ROLLS from '../../arte/coches/rolls.webp';
 import { canvasOf, tex } from '../texturas.js';
 import { CAR, loadNear } from './modelos.js';
-import { paintMaterial, bodyMaterial, glassMaterial, clock } from './pintura.js';
+import { paintMaterial, bodyMaterial, glassMaterial, clock, streetMaterial } from './pintura.js';
+import { rider } from './calle.js';
 
 const URL = { m2: M2, puro: PURO, patrulla: PATRULLA, huida: HUIDA, ferrari: FERRARI, rolls: ROLLS };
 /** Pintura con la que sale cada uno de fábrica. */
@@ -33,7 +34,7 @@ function plateTexture(text) {
 const letters = () => Array.from({ length: 3 }, () => 'ABCDEFGHJKLMNRSTUVXZ'[(Math.random() * 20) | 0]).join('');
 export function createGarage(k, { low }) {
   const { scene } = k, loader = new THREE.TextureLoader(), shared = {}, fleet = new Set(), ray = new THREE.Raycaster();
-  const atlas = (m) => (shared[m] ||= (() => { const t = loader.load(URL[m]); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })());
+  const atlas = (m) => (shared[m] ||= (() => { const t = loader.load(URL[m] || CAR[m].map); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; return t; })());
   const shadowMat = new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, opacity: 0.96, polygonOffset: true, polygonOffsetFactor: -2 });
   const flare = k.halo, beamTex = (() => { const c = canvasOf(256, 256), g = c.getContext('2d'), l = g.createRadialGradient(128, 205, 4, 128, 120, 122); l.addColorStop(0, 'rgba(225,235,255,.9)'); l.addColorStop(0.5, 'rgba(200,215,255,.26)'); l.addColorStop(1, 'rgba(180,200,255,0)'); g.fillStyle = l; g.fillRect(0, 0, 256, 256); g.globalCompositeOperation = 'destination-in'; const m = g.createLinearGradient(0, 256, 0, 200); m.addColorStop(0, 'rgba(0,0,0,0)'); m.addColorStop(1, '#000'); g.fillStyle = m; g.fillRect(0, 0, 256, 256); return tex(c); })();
   const beamMat = new THREE.MeshBasicMaterial({ map: beamTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5, polygonOffset: true, polygonOffsetFactor: -3 });
@@ -42,7 +43,7 @@ export function createGarage(k, { low }) {
   function plateSpot(model, dir) {
     const key = model + dir;
     if (plates[key]) return plates[key];
-    const c = CAR[model], g = c.near || c.far, list = [g.paint, g.solid].map((q) => new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
+    const c = CAR[model], g = c.near || c.far, list = [g.paint, g.solid].filter((q) => q?.isBufferGeometry).map((q) => new THREE.Mesh(q, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })));
     let best = null;
     for (const y of dir < 0 ? [0.72, 0.64, 0.56, 0.48, 0.4] : [0.46, 0.4, 0.34, 0.3]) {
       const zs = [[-0.16, 0.05], [0.16, 0.05], [0, 0], [-0.16, -0.05], [0.16, -0.05]].map(([x, h]) => { ray.set(new THREE.Vector3(x, y + h, dir * 4), new THREE.Vector3(0, 0, -dir)); const hit = ray.intersectObjects(list, false)[0]; return hit ? hit.point.z * dir : 0; });
@@ -53,10 +54,10 @@ export function createGarage(k, { low }) {
 
   function carAt(model, color, x, z, yaw, parent = scene, o = {}) {
     const c = CAR[model], g = new THREE.Group(), body = new THREE.Group(), wet = { value: o.dry ? 0 : 1 };
-    const paint = paintMaterial({ color: color ?? STOCK[model], ...LOOK[model] }), solid = bodyMaterial(atlas(model)), glass = glassMaterial();
-    for (const m of [paint, solid, glass]) m.userData.u.uWet = wet;
-    const light = solid.userData.u, far = new THREE.Group();
-    far.add(new THREE.Mesh(c.far.paint, paint), new THREE.Mesh(c.far.solid, solid), new THREE.Mesh(c.far.glass, glass)); far.children[2].renderOrder = 2; body.add(far); g.add(body);
+    const street = c.street, paint = street ? null : paintMaterial({ color: color ?? STOCK[model], ...LOOK[model] }), solid = street ? streetMaterial(atlas(model), c.paint) : bodyMaterial(atlas(model)), glass = street ? null : glassMaterial(), plain = street ? streetMaterial(null, c.paint) : null, wheelMat = street ? streetMaterial(atlas(model), null) : solid, mats = [paint, solid, glass, plain, street && wheelMat].filter(Boolean);
+    for (const m of mats) m.userData.u.uWet = wet;
+    const light = solid.userData.u, far = new THREE.Group(); if (street) for (const q of ['uFront', 'uRear', 'uSiren', 'uPaint', 'uMix']) plain.userData.u[q] = light[q];
+    if (street) { far.add(new THREE.Mesh(c.far.solid, plain)); if (color !== undefined && c.paint) { light.uPaint.value.set(color); light.uMix.value = 1; } } else { far.add(new THREE.Mesh(c.far.paint, paint), new THREE.Mesh(c.far.solid, solid), new THREE.Mesh(c.far.glass, glass)); far.children[2].renderOrder = 2; } body.add(far); g.add(body);
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(c.width * 1.62, c.length * 1.2).rotateX(-Math.PI / 2), shadowMat); sh.position.y = 0.022; if (!o.lift) g.add(sh);
     const [fa, fb] = c.lamps, lampsAt = (l, color, size) => [-1, 1].map((s) => flare(s * l.x, l.y, l.z, color, size, g, 0)), fl = lampsAt(fa, 0xe6eeff, 0.75), rl = lampsAt(fb, 0xff1a22, 0.6);
     const beam = new THREE.Mesh(new THREE.PlaneGeometry(6, 10).rotateX(-Math.PI / 2).rotateY(Math.PI).translate(0, 0.03, c.length / 2 + 4.3), beamMat); beam.visible = false; g.add(beam);
@@ -73,13 +74,14 @@ export function createGarage(k, { low }) {
       sirens(r, b) { light.uSiren.value.set(r, b); },
       /** El destello solo se ve de frente a la luz. */
       face(cam) { const a = g.rotation.y, d = ((cam.x - g.position.x) * Math.sin(a) + (cam.z - g.position.z) * Math.cos(a)) / (Math.hypot(cam.x - g.position.x, cam.z - g.position.z) || 1); const set = (l, o) => { for (const s of l) { s.material.opacity = o; s.visible = o > 0.02; } }; set(fl, this.shine[0] * Math.max(0, d * 1.3 - 0.15)); set(rl, this.shine[1] * Math.max(0, -d * 1.3 - 0.1)); },
-      color(v) { paint.color.set(v); },
-      env(t) { for (const m of [paint, solid, glass]) if (t && m.envMap !== t) { const first = !m.envMap; m.envMap = t; if (first) m.needsUpdate = true; } },
+      color(v) { if (!street) paint.color.set(v); else if (c.paint) { light.uPaint.value.set(v); light.uMix.value = 1; } },
+      paintable: !street || !!c.paint,
+      env(t) { for (const m of mats) if (t && m.envMap !== t) { const first = !m.envMap; m.envMap = t; if (first) m.needsUpdate = true; } },
       detail(on) {
         if (on && !this.near && c.near) {
-          const q = (this.near = new THREE.Group()); q.add(new THREE.Mesh(c.near.solid, solid), new THREE.Mesh(c.near.paint, paint), new THREE.Mesh(c.near.glass, glass)); q.children[2].renderOrder = 2;
-          this.wheels = c.wheels.map((w) => { const hub = new THREE.Group(), m = new THREE.Mesh(w.front ? c.near.wheelf : c.near.wheelb, solid), turn = new THREE.Group(); hub.position.set(w.x, w.y, w.z); if (w.side < 0) turn.rotation.y = Math.PI; turn.add(m); hub.add(turn); g.add(hub); return { ...w, hub, m }; });
-          for (const d of [-1, 1]) { const s = plateSpot(model, d), m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.17), (this.plate ||= new THREE.MeshStandardMaterial({ map: plateTexture(text), roughness: 0.5 }))); m.position.set(0, s.y, s.z); if (d < 0) m.rotation.y = Math.PI; q.add(m); }
+          const q = (this.near = new THREE.Group()); q.add(new THREE.Mesh(c.near.solid, solid)); if (!street) { q.add(new THREE.Mesh(c.near.paint, paint), new THREE.Mesh(c.near.glass, glass)); q.children[2].renderOrder = 2; }
+          this.wheels = c.wheels.map((w) => { const hub = new THREE.Group(), m = new THREE.Mesh(w.front ? c.near.wheelf : c.near.wheelb, wheelMat), turn = new THREE.Group(); hub.position.set(w.x, w.y, w.z); if (w.side < 0) turn.rotation.y = Math.PI; turn.add(m); hub.add(turn); g.add(hub); return { ...w, hub, m }; });
+          if (!c.bike) for (const d of [-1, 1]) { const s = plateSpot(model, d), m = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.17), (this.plate ||= new THREE.MeshStandardMaterial({ map: plateTexture(text), roughness: 0.5 }))); m.position.set(0, s.y, s.z); if (d < 0) m.rotation.y = Math.PI; q.add(m); }
           body.add(q);
         }
         const yes = !!(on && this.near); this.isNear = yes;
@@ -88,6 +90,8 @@ export function createGarage(k, { low }) {
       },
       /** Alguien al volante: se ve a través de los cristales. */
       driver(on, look = {}) {
+        if (street && !c.bike) return;
+        if (on && !this.man && c.bike) { this.man = rider(model, look.coat ?? [0x2a2d38, 0x6a1c24, 0x1f3f5a, 0x3a3a2a][(Math.random() * 4) | 0]); body.add(this.man); }
         if (on && !this.man) {
           const q = (this.man = new THREE.Group()), part = (geo, c, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })); m.position.set(x, y, z); m.rotation.x = rx; q.add(m); }, coat = look.coat ?? [0x23252e, 0x3a2f2a, 0x2a3a4a, 0x4a2a30][(Math.random() * 4) | 0];
           part(new THREE.SphereGeometry(0.098, 14, 12).scale(0.9, 1.12, 1), look.skin ?? 0xb98562, 0, 0, 0); part(new THREE.SphereGeometry(0.106, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.52).scale(0.95, 1.1, 1.04), look.hair ?? 0x17120f, 0, 0.012, -0.012); if (look.cap) part(new THREE.CylinderGeometry(0.075, 0.075, 0.012, 14, 1, false, -Math.PI / 2, Math.PI), look.hair ?? 0x0c0c10, 0, 0.035, 0.085, 0.1);
@@ -98,7 +102,7 @@ export function createGarage(k, { low }) {
       },
       /** Rodar: velocidad, giro del volante e inclinación de la carrocería. */
       roll(dt, speed, steer = 0, side = 0, push = 0) {
-        this.spin += (speed * dt) / 0.36; this.lean += (Math.max(-0.05, Math.min(0.05, side * 0.005)) - this.lean) * Math.min(1, dt * 7); this.dive += (Math.max(-0.035, Math.min(0.028, -push * 0.0024)) - this.dive) * Math.min(1, dt * 7);
+        this.spin += (speed * dt) / (c.bike ? c.wheels[0].r : 0.36); const tilt = c.bike ? Math.max(-0.5, Math.min(0.5, -steer * Math.min(1, Math.abs(speed) / 7) * 1.1)) : Math.max(-0.05, Math.min(0.05, side * 0.005)); this.lean += (tilt - this.lean) * Math.min(1, dt * 7); this.dive += (Math.max(-0.035, Math.min(0.028, -push * 0.0024)) - this.dive) * Math.min(1, dt * 7);
         body.rotation.z = this.lean; body.rotation.x = this.dive; body.position.y = Math.abs(speed) > 1 ? Math.sin(this.spin * 2.3) * 0.0022 : 0;
         if (this.isNear) for (const w of this.wheels) { w.hub.rotation.y = w.front ? steer : 0; w.m.rotation.x = this.spin * w.side; }
       },

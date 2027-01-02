@@ -14,6 +14,9 @@ import { addSolids, sameLv } from './mapa.js';
 import { carName, placeRide } from './conducir.js';
 import { keep } from './memoria.js';
 import { startErrand } from './encargos.js';
+import { clearWay, goalNow } from './gps.js';
+import { cellX, cellZ } from './reglas.js';
+import { GW, onRoad } from '../datos/ciudad.js';
 import { publish } from './avisos.js';
 
 const pay = (n) => { if (save.cash < n) { say(`Te faltan ${money(n - save.cash)}.`, 3); sfx('error'); return false; } change({ cash: save.cash - n }); sfx('botin'); return true; };
@@ -38,7 +41,7 @@ const TRADE = {
   concesionario: () => SHOWROOM.map(([m, price, color]) => buy(carName(m), price, 'Te espera en la puerta con el depósito lleno.', () => { deliver(m, color, byId.concesionario); return `${carName(m)} en la puerta. Tuyo.`; })),
   taller(s) {
     const r = carNear(s); if (!r) return [{ label: 'Trae un coche tuyo a la puerta', note: 'Aparca delante y te lo arreglamos, pintamos o le ponemos nitro.', off: true }];
-    return [buy(`Reparar ${carName(r.car.model)}`, 150, 'Como salido de fábrica.', () => { r.hp = 100; return 'Chapa y motor, nuevos.'; }, r.hp >= 100), buy('Instalar nitro', 2500, 'Mantén Mayús al volante.', () => { r.nitro = 1; return 'Nitro listo. Agárrate.'; }, !!r.nitro), ...PAINT.map(([n, c]) => buy(`Pintar: ${n}`, 200, '', () => { r.car.color(c); r.car.paintHex = c; return `Recién pintado: ${n.toLowerCase()}.`; }))];
+    return [buy(`Reparar ${carName(r.car.model)}`, 150, 'Como salido de fábrica.', () => { r.hp = 100; return 'Chapa y motor, nuevos.'; }, r.hp >= 100), buy('Instalar nitro', 2500, 'Mantén Mayús al volante.', () => { r.nitro = 1; return 'Nitro listo. Agárrate.'; }, !!r.nitro), ...(r.car.paintable ? PAINT : []).map(([n, c]) => buy(`Pintar: ${n}`, 200, '', () => { r.car.color(c); r.car.paintHex = c; return `Recién pintado: ${n.toLowerCase()}.`; }))];
   },
 };
 const carNear = (s) => G.rides.filter((r) => r.mine && dist(r, s.door) < 16).sort((a, b) => dist(a, s.door) - dist(b, s.door))[0];
@@ -53,3 +56,16 @@ export function bedNear() {
   const q = furnitureOf(b, p.lv).find((o) => o.kind === 'cama' && p.x > o.x - 1.1 && p.x < o.x + o.w + 1.1 && p.z > o.z - 1.1 && p.z < o.z + o.d + 1.1); return q ? { text: 'Dormir y guardar la partida', time: 1.2, run: sleep } : null;
 }
 function sleep() { if (G.phase !== 'sigilo') { say('Con la policía encima no hay quien duerma.', 3); return; } heal(100, 999); G.fade = 1; G.time += 1; sfx('recargar'); if (keep(false)) say('Has dormido de un tirón. Partida guardada.', 4); publish({}); }
+
+/** Taxis: los parados y los que frenan a tu lado te llevan al destino del mapa. */
+export function taxiNear() {
+  const p = G.p, near = (o) => dist(o, p) < 3.4, cab = G.rides.some((r) => r.car.model === 'taxi' && !r.mine && near(r)) || G.traffic.some((t) => t.car.model === 'taxi' && !t.lost && t.v < 1.6 && near(t.o.position)); if (!cab) return null;
+  const to = goalNow(); if (!to) return { text: 'Taxi: marca antes un destino en el mapa', blocked: true };
+  const far = dist(to, p); if (far < 60) return null; const price = Math.round((20 + far * 0.18) / 5) * 5;
+  return { text: `Taxi a ${to.name} · ${money(price)}`, time: 0.6, run: () => { if (G.phase !== 'sigilo') { say('El taxista ve las sirenas y se niega.', 3); return; } if (G.errand?.kind === 'carrera') { say('En una carrera no vale ir en taxi.', 3); return; } if (!pay(price)) return; drop(to); } };
+}
+/** Te deja en la acera más cercana al destino. */
+function drop(to) {
+  const p = G.p, g = G.grids[0]; let best = null; for (let r = 0; r < 14 && !best; r += 0.5) for (let a = 0; a < 16 && !best; a++) { const x = to.x + Math.cos(a * 0.3927) * r, z = to.z + Math.sin(a * 0.3927) * r; if (!g[cellZ(z) * GW + cellX(x)] && !onRoad(x, z, 0.3)) best = { x, z }; }
+  if (!best) best = to; p.x = best.x; p.z = best.z; G.fade = 1; G.fieldT = 0; if (G.errand) G.errand.t -= Math.round(dist(to, p) / 14); if (G.way) clearWay(); sfx('puerta'); say(`Has llegado en taxi: ${to.name}.`, 4);
+}

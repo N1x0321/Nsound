@@ -7,6 +7,7 @@ import PATRULLA from '../../arte/coches/patrulla.json';
 import HUIDA from '../../arte/coches/huida.json';
 import FERRARI from '../../arte/coches/ferrari.json';
 import ROLLS from '../../arte/coches/rolls.json';
+import { STREET_CARS } from './calle.js';
 
 const FILES = { m2: M2, puro: PURO, patrulla: PATRULLA, huida: HUIDA, ferrari: FERRARI, rolls: ROLLS };
 const NEAR = {
@@ -37,7 +38,7 @@ const TUNE = {
   m2: { RIM_Col: { c: [0.05, 0.05, 0.055], r: 0.3, m: 0.9 }, red_glass: { c: [0.35, 0, 0], a: 0.5, r: 0.05 }, Window_Material1: { c: [0.012, 0.014, 0.018], a: 0.5, r: 0.03 }, Glass_slight: { c: [0.1, 0.1, 0.11], a: 0.18, r: 0.03 } },
   puro: { _Wheel1A_3D_3DWheel1A_Material: { c: [0.5, 0.5, 0.52], r: 0.32, m: 0.55 }, Window_Material: { c: [0.02, 0.022, 0.028], a: 0.45, r: 0.03 }, WindowInside_Material: { a: 0.2 } },
 };
-export const CAR = {};
+export const CAR = { ...STREET_CARS };
 for (const [name, d] of Object.entries(FILES)) {
   const mats = d.mats.map((m) => ({ ...m, ...Object.entries(TUNE[name] || {}).find(([k]) => m.n === k || m.n === `_${k}` || m.n.replace(/^_/, '') === k.replace(/^_/, ''))?.[1] }));
   const [f, b] = d.wheels, far = Object.fromEntries(Object.entries(d.far).map(([k, v]) => [k, geometry(v, mats)]));
@@ -55,6 +56,6 @@ export async function loadNear(name) {
   const c = CAR[name];
   if (!c || c.near || c.asking) return c?.near;
   c.asking = true;
-  try { const d = (await NEAR[name]()).default; c.near = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, geometry(v, c.mats)])); } catch { /* se queda la ligera */ }
+  try { if (c.street) { c.near = await c.load(); return c.near; } const d = (await NEAR[name]()).default; c.near = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, geometry(v, c.mats)])); } catch { /* se queda la ligera */ }
   return c.near;
 }
