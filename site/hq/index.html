@@ -338,7 +338,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
   </aside>
 
   <section id="ropa" class="card" aria-label="Su ropa" hidden>
-    <div id="planes"><button type="button" data-plan="arcade">Recreativa</button><button type="button" data-plan="pie">De pie</button><button type="button" data-plan="mimos">Con los perros</button><button type="button" data-plan="sofa">Sofá</button><button type="button" id="conbolso" aria-pressed="true">Mochila</button><button type="button" id="ropacierra" aria-label="Cerrar">✕</button></div>
+    <div id="planes"><button type="button" id="jugar">▶ Jugar</button><button type="button" data-plan="arcade">Recreativa</button><button type="button" data-plan="pie">De pie</button><button type="button" data-plan="mimos">Con los perros</button><button type="button" data-plan="sofa">Sofá</button><button type="button" id="conbolso" aria-pressed="true">Mochila</button><button type="button" id="ropacierra" aria-label="Cerrar">✕</button></div>
     <div id="ropas"></div>
   </section>
   <nav id="cams" class="card" aria-label="Cámaras">
@@ -2950,7 +2950,7 @@ function flyTo(name, instant = false) {
 function armario(abre) { const c = $('#ropa'); c.hidden = !abre; if (abre) c.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'center' }); }
 $('#ropas').innerHTML = Object.entries(ROPAS).map(([k, n], i) => `<button type="button" data-ropa="${k}" aria-pressed="${k === ropa}"><i style="background-position:${-i * 50}px 0"></i>${n}</button>`).join('');
 $('#ropas').onclick = async e => { const b = e.target.closest('[data-ropa]'); if (!b || !boss) return; ropa = b.dataset.ropa; try { localStorage.setItem('nsound-hq-ropa', ropa); } catch {} $$('#ropas button').forEach(q => q.setAttribute('aria-pressed', q === b)); $('#ropas').setAttribute('aria-busy', 'true'); try { await boss.vestir(ropa); } catch { toast('No se pudo cargar esa ropa. Inténtalo otra vez.'); } $('#ropas').removeAttribute('aria-busy'); invalidate(); };
-$('#planes').onclick = e => { const k = e.target.closest('[data-plan]')?.dataset.plan; if (k) { bossGo(k); invalidate(); } }; const bMochila = $('#conbolso'); bMochila.setAttribute('aria-pressed', lleva); bMochila.onclick = () => { lleva = !lleva; bMochila.setAttribute('aria-pressed', lleva); try { localStorage.setItem('nsound-hq-bolso', lleva ? '1' : '0'); } catch {} invalidate(); }; $('#ropacierra').onclick = () => armario(false);
+$('#planes').onclick = e => { const k = e.target.closest('[data-plan]')?.dataset.plan; if (k) { bossGo(k); invalidate(); } }; const bMochila = $('#conbolso'); bMochila.setAttribute('aria-pressed', lleva); bMochila.onclick = () => { lleva = !lleva; bMochila.setAttribute('aria-pressed', lleva); try { localStorage.setItem('nsound-hq-bolso', lleva ? '1' : '0'); } catch {} invalidate(); }; $('#ropacierra').onclick = () => armario(false); $('#jugar').onclick = () => goTo('../juegos/');
 function stepCamera(dt) {
   if (!fly) return false;
   fly.t = Math.min(1, fly.t + dt / 1.15 * (fly.speed || 1)); const e = fly.t < .5 ? 4 * fly.t ** 3 : 1 - Math.pow(-2 * fly.t + 2, 3) / 2;
