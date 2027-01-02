@@ -31,9 +31,7 @@ export function buildShops(k) {
     const at3 = (x, y, d, r = 0) => { const [X, Z] = L(x, d); return mtx(X, y, Z, ry + r); };
     // techo con tubos de luz
     const roof = (d0, d1, y) => { const c = new THREE.Mesh(new THREE.PlaneGeometry(b.hw * 2, d1 - d0).rotateX(Math.PI / 2), plain(0x17161f, 0.9)); c.position.set(0, y, -(d0 + d1) / 2); g.add(c); };
-    const high = b.id === 'hq' ? 8.7 : 0;
-    roof(0, high || b.d, tall);
-    if (high) { roof(high, b.d, 6.3); const hh = 6.3 - tall, y = tall + hh / 2; for (const x of [-b.in - 0.2, b.in + 0.2]) box(0.4, hh, b.d - high, lam(b.wall), at3(x, y, (b.d + high) / 2), TILE[b.wall]); box(b.in * 2, hh, 0.3, lam(b.wall), at3(0, y, high), TILE[b.wall]); for (const x of [-4.4, 0, 4.4]) for (const r of [-0.45, 0.45]) box(3.2, 0.07, 0.14, glow(0xffffff, 1.2), at3(x, 6.15, 11.8, r)); for (const d of [10, 12, 14]) box(b.in * 2, 0.16, 0.16, plain(0x22222c, 0.5, 0.6), at3(0, 5.9, d)); }
+    roof(0, b.d, tall);
     if (b.id === 'bodega') for (const x of [-b.in * 0.55, 0, b.in * 0.55]) for (const d of [6, 14, 22]) { box(2.6, 0.06, 0.12, glow(0xffffff, 1.15), at3(x, tall - 0.06, d)); const [X, Z] = L(x, d); light(X, tall - 1, Z, 0xffe6d0, 44); }
     // fachada de los fondos: planta baja, media y club en relieve (las demás están en fachadas.js)
     if (b.style === 'relieve') {
@@ -53,8 +51,8 @@ export function buildShops(k) {
       for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const d = -1 - i * 1.5; cyl(0.05, 0.05, 1, gold, at3(s * 1.75, 0.5, d), 10); cyl(0.2, 0.22, 0.06, gold, at3(s * 1.75, 0.03, d), 16); put(new THREE.SphereGeometry(0.09, 12, 8), gold, at3(s * 1.75, 1.05, d)); if (i < 2) put(new THREE.TorusGeometry(0.9, 0.03, 6, 12, 1.97).rotateZ(Math.PI + 0.585).rotateY(Math.PI / 2), rope, at3(s * 1.75, 1.62, d - 0.75)); }
     }
   };
-  for (const w of walls) if (!w.b || !byId[w.b].far) wall(w);
-  for (const b of CLASSIC) shop(b);
+  for (const w of walls) if (!w.b || !(byId[w.b].far || byId[w.b].bunker || byId[w.b].hatch)) wall(w);
+  for (const b of CLASSIC) if (!b.bunker && !b.hatch) shop(b);
   /** Un local de la ciudad nueva, en su propio grupo. */
   const raise = (b, parent) => k.zone((g) => { into = g; for (const w of walls) if (w.b === b.id) wall(w); shop(b); into = scene; }, parent);
   return { walls, inner, raise };

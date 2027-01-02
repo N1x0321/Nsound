@@ -11,6 +11,7 @@ import { fit } from './equipo.js';
 import { alive, enemy } from './gente.js';
 import { DEVICES } from '../datos/seguridad.js';
 import { sameLv } from './mapa.js';
+import { under } from '../datos/refugio.js';
 
 /** La ruta del GPS, como una cinta sobre la calle. */
 function trail(map, X, Y, w) { if (!G.path) return; map.strokeStyle = '#ff5fd0'; map.globalAlpha = 0.85; map.lineWidth = w; map.lineJoin = map.lineCap = 'round'; map.beginPath(); G.path.forEach((q, i) => (i ? map.lineTo(X(q.x), Y(q.z)) : map.moveTo(X(q.x), Y(q.z)))); map.stroke(); map.globalAlpha = 1; }
@@ -32,7 +33,7 @@ export function drawMap(canvas) {
   const map = canvas.getContext('2d');
   const S = 2.5, mw = canvas.width, mh = canvas.height, px = fit.plan, X = (v) => (v - p.x) * S + mw / 2, Y = (v) => (v - p.z) * S + mh / 2;
   map.fillStyle = '#0b0c16'; map.fillRect(0, 0, mw, mh);
-  if (p.lv) { map.fillStyle = '#1c1a2a'; map.fillRect(0, 0, mw, mh); for (const r of G.by[p.lv]) if (Math.abs(r.x - p.x) < 50) { map.fillStyle = r.item ? '#3d3858' : '#8a84b4'; map.fillRect(X(r.x), Y(r.z), r.w * S, r.d * S); } } else {
+  const inside = p.lv || under(p); if (inside) { map.fillStyle = '#1c1a2a'; map.fillRect(0, 0, mw, mh); for (const r of G.by[p.lv]) if (Math.abs(r.x - p.x) < 50 && !r.water) { map.fillStyle = r.item ? '#3d3858' : '#8a84b4'; map.fillRect(X(r.x), Y(r.z), r.w * S, r.d * S); } } else {
     map.drawImage(world.maps.plan, (p.x - mw / 2 / S - X0) * px, (p.z - mh / 2 / S - Z0) * px, (mw / S) * px, (mh / S) * px, 0, 0, mw, mh);
 trail(map, X, Y, 4);
   }
