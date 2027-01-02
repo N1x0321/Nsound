@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { loadImages, imageCount } from './imagenes.js';
-import { createKit } from './kit.js';
+import { createKit, scrap } from './kit.js';
 import { buildGround } from './suelo.js';
 import { buildSky } from './cielo.js';
 import { buildShops } from './locales.js';
@@ -17,6 +17,7 @@ import { buildMansion } from './mansion.js';
 import { buildPets, buildScreens, buildStage } from './refugio.js';
 import { buildVault } from './banco.js';
 import { buildBunker } from './bunker.js';
+import { exhibit } from './escaparate.js';
 import { buildFurniture } from './muebles.js';
 import { createGarage } from './coches/index.js';
 import { createProbes } from './coches/reflejos.js';
@@ -48,7 +49,7 @@ export async function buildWorld(scene, renderer, { low, onProgress }) {
   /** Bajo tierra no se ve la ciudad: se deja de dibujar entera y el móvil descansa. */
   const sink = (on) => { if (deep === on) return; deep = on; if (!on) { for (const o of upstairs.splice(0)) o.visible = true; return; } const ours = new Set([bunker.shell, bunker.down.g, floors.groupOf('hq')]); for (const o of scene.children) if (!ours.has(o) && o.visible && !o.isLight && !o.userData.car && !o.userData.keep && (o === ground || o.userData.merged || o.userData.far || sky.all.includes(o) || o.isInstancedMesh)) { o.visible = false; upstairs.push(o); } };
   return {
-    city, bunker, pending: () => city.pending + floors.pending,
+    exhibit: (...a) => exhibit(k, ...a), scrap, city, bunker, pending: () => city.pending + floors.pending,
     walls, maps, vault, loot, devices, ground, carAt, garage, posts: new Hash([...street.posts, ...city.posts, ...city.signalPosts].map(([x, z, r]) => ({ x, z, r: r || 0.12 }))), floors, signals: street.signals, kick: street.kick, resetLoose: street.resetLoose, halo: k.halo, glowMap: k.glowMap,
     /** Luces cercanas, puertas, pantallas y lluvia. */
     tick(t, dt, p, yaw, cam, indoor, extra = [], power = null, locked = null, people = []) {

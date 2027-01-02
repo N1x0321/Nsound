@@ -26,7 +26,7 @@ export function listen(view, pause) {
     keys[e.code] = true;
     if (e.repeat) return;
     if (KEYS[e.code]) press(KEYS[e.code], true);
-    if (/^Digit[1-4]$/.test(e.code) && +e.code[5] <= G.p.guns.length) swap(+e.code[5] - 1);
+    if (/^Digit[1-6]$/.test(e.code) && +e.code[5] <= G.p.guns.length) swap(+e.code[5] - 1);
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
   addEventListener('blur', () => pause(true));

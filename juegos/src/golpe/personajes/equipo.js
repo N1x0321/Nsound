@@ -1,11 +1,16 @@
 // Lo que llevan encima: armas, máscara, gorras, cascos y bolsos.
+import { FINISHES } from '../datos/tienda.js';
 import { INK, poly, oval, line, grad } from './lienzo.js';
 
 export const bags = {};
-/** Arma de perfil apuntando a la izquierda, con la mano en (0,0). */
-export function gunSide(g, type) {
-  const metal = grad(g, 0, -14, 0, 4, '#6b7182', '#2b2e3a', '#15161d');
-  if (type === 'pistola') {
+/** Armas que se empuñan con una mano. */
+export const SHORT = new Set(['pistola', 'revolver']);
+/** Arma de perfil apuntando a la izquierda, con la mano en (0,0). finish: acabado comprado en la tienda. */
+export function gunSide(g, type, finish = 'fabrica') {
+  const ink = (FINISHES[finish] || FINISHES.fabrica).ink, metal = grad(g, 0, -14, 0, 4, ...ink);
+  if (type === 'revolver') {
+    poly(g, '#5b3820', [[-2, -2], [7, -3], [13, 15], [3, 17]]); poly(g, metal, [[-46, -13], [8, -13], [8, -4], [-46, -6]]); poly(g, metal, [[-16, -15], [-2, -15], [-2, -1], [-16, -1]]); for (const y of [-11.5, -8, -4.5]) line(g, '#0a0a0e', 1.2, [[-14, y], [-4, y]]); line(g, '#0a0a0e', 2, [[8, -14], [12, -18]]);
+  } else if (type === 'pistola') {
     poly(g, '#17181f', [[-3, -2], [7, -2], [10, 15], [0, 16]]);
     poly(g, metal, [[-30, -13], [8, -13], [8, -3], [-30, -3]]);
     poly(g, '#101118', [[-52, -12], [-30, -12], [-30, -4], [-52, -4]]);
@@ -15,25 +20,34 @@ export function gunSide(g, type) {
     poly(g, metal, [[-70, -12], [10, -12], [10, -3], [-70, -5]]);
     poly(g, '#6e4426', [[-50, -6], [-24, -6], [-24, 2], [-50, 2]]); poly(g, '#17181f', [[-2, -2], [6, -2], [9, 12], [0, 12]]);
   } else {
-    const long = type === 'rifle';
+    const long = type === 'rifle' || type === 'fantasma';
     poly(g, '#1a1b22', [[8, -11], [long ? 46 : 32, -9], [long ? 46 : 32, 5], [10, -1]]);
     poly(g, metal, [[long ? -48 : -34, -14], [12, -14], [12, -2], [long ? -48 : -34, -4]]);
     poly(g, '#101118', [[long ? -76 : -50, -11], [long ? -48 : -34, -11], [long ? -48 : -34, -7], [long ? -76 : -50, -7]]);
     poly(g, '#23252f', long ? [[-20, -3], [-10, -3], [-14, 20], [-24, 18]] : [[-17, -3], [-9, -3], [-9, 22], [-17, 22]]);
-    poly(g, '#17181f', [[-2, -2], [6, -2], [9, 13], [0, 13]]); poly(g, '#0c0d12', [[-20, -20], [0, -20], [0, -14], [-20, -14]]); line(g, '#ff3b5c', 2, [[-20, -17], [-17, -17]]);
+    poly(g, '#17181f', [[-2, -2], [6, -2], [9, 13], [0, 13]]); poly(g, '#0c0d12', [[-20, -20], [0, -20], [0, -14], [-20, -14]]); line(g, '#ff3b5c', 2, [[-20, -17], [-17, -17]]); if (type === 'fantasma') poly(g, '#0c0d12', [[-92, -13], [-52, -13], [-52, -5], [-92, -5]]);
   }
 }
 function bolt(g, x, y, k, c = '#ff2f4f') { poly(g, c, [[3, -11], [-6, 2], [0, 2], [-4, 12], [7, -2], [1, -2], [6, -11]].map(([a, b]) => [x + a * k, y + b * k]), '#fff', 0.8); }
-export function bandana(g, view, [hx, hy]) {
+/** Tela y dibujo de cada pañuelo. */
+const CLOTH = { rayo: ['#0d0b13', '#2b2738', '#16131d'], calavera: ['#0b0b0f', '#24242c', '#111116'], tiburon: ['#3a2418', '#8a5a3c', '#4a2e1e'], luz: ['#090b14', '#1b2036', '#0d101c'], oro: ['#a86a10', '#ffd978', '#b87a18'] };
+const EMBLEM = {
+  rayo: (g, x, y, k) => bolt(g, x, y, k), oro: (g, x, y, k) => bolt(g, x, y, k, '#1a1208'),
+  calavera(g, x, y, k) { g.fillStyle = '#eceae2'; for (let i = -3; i < 4; i++) { g.beginPath(); g.roundRect(x + i * 5.2 * k - 2.1 * k, y - 7 * k, 4.2 * k, 6.5 * k, 1.4); g.roundRect(x + i * 4.6 * k - 1.9 * k, y + 1 * k, 3.8 * k, 5.6 * k, 1.4); g.fill(); } line(g, '#eceae2', 1.6, [[x - 18 * k, y - 9 * k], [x, y - 10 * k], [x + 18 * k, y - 9 * k]]); },
+  tiburon(g, x, y, k) { poly(g, '#b3202c', [[-19, -3], [0, -9], [19, -3], [14, 7], [0, 11], [-14, 7]].map(([a, b]) => [x + a * k, y + b * k]), '#1a0d0a', 1.2); g.fillStyle = '#fff'; for (let i = -3; i < 3; i++) { for (const [q, s] of [[-5.5, 1], [7.5, -1]]) { g.beginPath(); g.moveTo(x + (i * 5.4) * k, y + q * k); g.lineTo(x + (i * 5.4 + 5.4) * k, y + q * k); g.lineTo(x + (i * 5.4 + 2.7) * k, y + (q + s * 5.5) * k); g.fill(); } } },
+  luz(g, x, y, k) { for (const [c, w] of [['#3fd0ff', 5], ['#d8f8ff', 2]]) { g.strokeStyle = c; g.lineWidth = w * k; g.lineJoin = 'round'; g.beginPath(); for (let i = -4; i <= 4; i++) g.lineTo(x + i * 4.4 * k, y + (i % 2 ? 4 : -2) * k - (i * i) * 0.22 * k); g.stroke(); } },
+};
+export function bandana(g, view, [hx, hy], style = 'rayo') {
+  const c = CLOTH[style] || CLOTH.rayo, art = EMBLEM[style] || EMBLEM.rayo;
   if (view === 'back') {
-    poly(g, '#1b1824', [[hx - 25, hy + 47], [hx + 25, hy + 47], [hx + 22, hy + 59], [hx - 22, hy + 59]]);
-    poly(g, '#2a2636', [[hx - 3, hy + 52], [hx - 15, hy + 78], [hx - 7, hy + 76], [hx, hy + 60], [hx + 8, hy + 79], [hx + 14, hy + 72], [hx + 4, hy + 52]]); oval(g, '#3a3548', hx, hy + 53, 5, 4.5);
+    poly(g, c[2], [[hx - 25, hy + 47], [hx + 25, hy + 47], [hx + 22, hy + 59], [hx - 22, hy + 59]]);
+    poly(g, c[1], [[hx - 3, hy + 52], [hx - 15, hy + 78], [hx - 7, hy + 76], [hx, hy + 60], [hx + 8, hy + 79], [hx + 14, hy + 72], [hx + 4, hy + 52]]); oval(g, c[1], hx, hy + 53, 5, 4.5);
   } else if (view === 'front') {
-    poly(g, grad(g, hx - 24, 0, hx + 24, 0, '#0d0b13', '#2b2738', '#16131d'), [[hx - 25, hy + 50], [hx, hy + 47], [hx + 25, hy + 50], [hx + 21, hy + 69], [hx + 9, hy + 84], [hx, hy + 94], [hx - 9, hy + 84], [hx - 21, hy + 69]]);
-    bolt(g, hx, hy + 68, 0.95); line(g, '#4a445c', 1, [[hx - 20, hy + 57], [hx - 9, hy + 61]]); line(g, '#4a445c', 1, [[hx + 20, hy + 57], [hx + 10, hy + 61]]);
+    poly(g, grad(g, hx - 24, 0, hx + 24, 0, ...c), [[hx - 25, hy + 50], [hx, hy + 47], [hx + 25, hy + 50], [hx + 21, hy + 69], [hx + 9, hy + 84], [hx, hy + 94], [hx - 9, hy + 84], [hx - 21, hy + 69]]);
+    art(g, hx, hy + 67, 0.95); line(g, '#4a445c', 1, [[hx - 20, hy + 57], [hx - 9, hy + 61]]); line(g, '#4a445c', 1, [[hx + 20, hy + 57], [hx + 10, hy + 61]]);
   } else {
-    poly(g, grad(g, hx - 26, 0, hx + 20, 0, '#2b2738', '#16131d', '#0d0b13'), [[hx - 31, hy + 53], [hx - 14, hy + 47], [hx + 12, hy + 47], [hx + 16, hy + 58], [hx + 8, hy + 72], [hx - 8, hy + 86], [hx - 21, hy + 79], [hx - 25, hy + 67]]);
-    bolt(g, hx - 12, hy + 65, 0.8); poly(g, '#2a2636', [[hx + 13, hy + 50], [hx + 30, hy + 60], [hx + 27, hy + 68], [hx + 12, hy + 58]]);
+    poly(g, grad(g, hx - 26, 0, hx + 20, 0, c[1], c[2], c[0]), [[hx - 31, hy + 53], [hx - 14, hy + 47], [hx + 12, hy + 47], [hx + 16, hy + 58], [hx + 8, hy + 72], [hx - 8, hy + 86], [hx - 21, hy + 79], [hx - 25, hy + 67]]);
+    art(g, hx - 13, hy + 64, 0.62); poly(g, c[1], [[hx + 13, hy + 50], [hx + 30, hy + 60], [hx + 27, hy + 68], [hx + 12, hy + 58]]);
   }
 }
 export function eyes(g, view, [hx, hy], iris, skin) {

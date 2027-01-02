@@ -30,7 +30,7 @@ import { LOCKS } from '../datos/seguridad.js';
 import { contract, stars, updateJob } from './contrato.js';
 import { makeCodes, updateDevices, updateForce, updateTask } from './entorno.js';
 import { populate, updateLife } from './vida.js';
-import { drive, parkAll, updateRides } from './conducir.js';
+import { drive, parkAll, updateRides, bringRide } from './conducir.js';
 import { updateEffects } from './efectos.js';
 import { updateErrands } from './encargos.js';
 import { updateGps } from './gps.js';
@@ -39,6 +39,7 @@ import { PLACES } from '../datos/lugares.js';
 import { tex } from '../mundo/texturas.js';
 import { roomAt } from '../datos/planos.js';
 import { updateHoist } from './montacoches.js';
+import { RIDES } from '../datos/tienda.js';
 
 const ROOM = { refugio: 'Garaje', montacoches: 'Montacoches', servidores: 'Servidores', taller: 'Taller', planes: 'Sala de planes', gaming: 'Sala de juegos', camarote: 'Camarote', arsenal: 'Arsenal', vestuariochico: 'Vestuario', loft: 'Cocina' };
 const icons = {};
@@ -53,14 +54,15 @@ function lootIcon(need, big) {
 }
 
 const LOCKED = (b) => { const l = LOCKS.find((q) => q.b === b.id); return { ...rectOf(b, l.at[0] - l.hw, l.at[0] + l.hw, b.part, b.part + 0.35), h: TALL, door: b.id }; };
-export function newGame(jobId = null) {
+/** fresh: partida nueva de verdad (no una guardada ni el inicio): tu vehículo te espera en la puerta. */
+export function newGame(jobId = null, { fresh = true, lobby = false } = {}) {
   if (G) { for (const o of G.objects) scene.remove(o); for (const t of tracers.splice(0)) scene.remove(t.line); }
   const objects = [], own = (o) => { objects.push(o); return o; }, job = jobId ? contract(jobId) : null;
   const max = has('chaleco') ? 160 : 100;
   const vaultDoor = { ...rectOf(byId.banco, -1.5, 1.5, 9, 9.35), h: TALL };
   world.vault.rotation.y = 0; world.vault.position.x = byId.banco.cx;
   const solids = [...world.walls, ...CITY_SOLIDS, ...GARDENS.flatMap((g) => g.solids), ...PROPS.filter((q) => q.kind !== 'car'), ...FURNITURE.filter((f) => f.h), ...BUILDINGS.filter((b) => b.far).flatMap((b) => b.levels.flatMap((_, lv) => (world.floors.ready.has(b.id + lv) ? furnitureOf(b, lv).filter((o) => o.h) : []))), ...STREET_SOLIDS, vaultDoor, ...LOCKS.map((l) => LOCKED(byId[l.b]))];
-  const guns = save.owned.filter((k) => WEAPONS[k]);
+  const guns = Object.keys(WEAPONS).filter((k) => !WEAPONS[k].price || has(k));
   setGame({
     objects, solids, vaultDoor, field: null, fieldT: 0, paths: new Map(), codes: makeCodes(), job, steps: new Set(),
     rides: [], shake: 0,
@@ -68,7 +70,7 @@ export function newGame(jobId = null) {
     npcs: [], dogs: [], cams: [], loot: [], cars: [], traffic: [], drill: null, force: null, task: null, panel: null, phase: 'sigilo', wave: 0, waveT: 0, time: 0, acted: -9, place: '', secured: 0, kills: 0, penalty: 0, hold: 0, holdAlt: 0, shout: 0, msgs: [], lights: [], fade: 0,
     cards: new Set(), hints: new Set(), solved: new Set(), radar: new Set(), used: new Set(), safe: new Set(), honk: new Set(), open: {}, cut: {}, music: {}, hacked: {}, notes: [], rooms: {}, errand: null, way: null,
   });
-  G.solids.push(...parkAll()); relist(); regrid(); world.resetLoose(); world.floors.hooks.furnished = addSolids;
+  G.lobby = lobby; G.solids.push(...parkAll()); if (fresh && !lobby && RIDES[save.ride]) { const q = RIDES[save.ride]; G.solids.push(...bringRide(q.model, q.color)); } relist(); regrid(); world.resetLoose(); world.floors.hooks.furnished = addSolids;
   world.devices.setCodes(G.codes);
   for (const g of [...Object.values(world.loot), ...Object.values(world.devices.locks)]) g.userData.gone = false;
   G.p.sprite = own(billboard()); G.p.shadow = own(shadow(1.1));
@@ -116,7 +118,7 @@ export function update(dt) {
     p.walk += dt * speed * 2.1;
     if (p.shot > 0.5) { p.dx = dx; p.dz = dz; }
     // correr dentro de un local se oye
-    if (run && !p.low && G.indoor && (G.steps2 = (G.steps2 || 0) - dt) < 0) { G.steps2 = 0.6; noise(p, 5.5); }
+    if (run && !p.low && G.indoor && (G.steps2 = (G.steps2 || 0) - dt) < 0) { G.steps2 = 0.6; noise(p, has('zapatillas') ? 2.6 : 5.5); }
   }
   if (p.reload > 0 && (p.reload -= dt) <= 0) { const a = p.ammo[p.gun], n = Math.min(WEAPONS[gunOf(p)].mag - a.mag, a.res); a.mag += n; a.res -= n; }
   if (mouse.down && free && !p.car) { fire(); if (!WEAPONS[gunOf(p)].auto) mouse.down = touch; }

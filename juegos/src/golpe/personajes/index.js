@@ -19,7 +19,7 @@ export async function loadOutfit(name) { if (!sheets.has(name)) { const s = awai
 const asked = new Set();
 export function dressed(name) { if (sheets.has(name)) return true; if (!asked.has(name)) { asked.add(name); loadOutfit(name).finally(() => asked.delete(name)); } return false; }
 /** Nombre único de un dibujo del chico. */
-export const keyOf = (o) => [o.outfit, o.still || o.view, o.still ? '' : o.phase, +!!o.armed, o.armed ? o.gun : '', +!!o.mask, o.bag || '', +!!o.low].join();
+export const keyOf = (o) => [o.outfit, o.still || o.view, o.still ? '' : o.phase, +!!o.armed, o.armed ? `${o.gun}-${o.finish}` : '', o.mask ? o.maskStyle || 'rayo' : '', o.bag || '', +!!o.low].join();
 /** Su mochila o su bolsa ya dibujada, si el conjunto la trae y no lleva un arma en la mano. */
 const ownBag = (o) => !!o.bag && !o.armed && !o.low && o.bag === BAG_OF[o.outfit];
 export function person(o, k = detail.hero) {

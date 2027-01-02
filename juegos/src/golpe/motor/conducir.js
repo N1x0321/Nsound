@@ -13,6 +13,7 @@ import { jobDone } from './contrato.js';
 import { end } from './partida.js';
 import { flash } from './policia.js';
 import { EXITS } from '../datos/distritos.js';
+import { at, byId } from '../datos/edificios.js';
 
 /** Cada uno se lleva distinto: empuje, punta, agarre y giro. */
 const FEEL = {
@@ -22,6 +23,8 @@ const FEEL = {
   ferrari: { name: 'Ferrari 458 Spider', push: 15, top: 42, grip: 8.6, turn: 1.08, idle: 92 }, huida: { name: 'Purosangue edición juego', push: 14.5, top: 41, grip: 8.8, turn: 0.96, idle: 80 }, patrulla: { name: 'GT-R de policía', push: 14.5, top: 41, grip: 9, turn: 1, idle: 70 }, rolls: { name: 'Rolls-Royce Phantom', push: 9, top: 32, grip: 7.6, turn: 0.78, idle: 40 },
 };
 export const carName = (m) => FEEL[m].name;
+/** Para la tienda: punta, aceleración, agarre y giro, de 0 a 100. */
+export const carStats = (m) => { const f = FEEL[m], n = (v, a, z) => Math.round(Math.max(6, Math.min(100, ((v - a) / (z - a)) * 100))); return [['Velocidad', n(f.top, 14, 43)], ['Empuje', n(f.push, 3, 15.5)], ['Agarre', n(f.grip, 4, 9)], ['Giro', n(f.turn, 0.6, 1.3)]]; };
 const fwd = (r) => [Math.sin(r.yaw), Math.cos(r.yaw)];
 /** Lo que ocupa un coche parado: un rectángulo si está recto, tres bloques si quedó cruzado. */
 function solidsOf(r) {
@@ -43,6 +46,8 @@ export function parkAll() {
   return G.rides.flatMap((r) => r.solids);
 }
 /** Deja un coche parado en un sitio, con lo que ocupa. */
+/** Deja junto a la puerta del almacén el vehículo que elegiste en la tienda. */
+export function bringRide(model, color) { const d = at(byId.acceso, 8.6, -4.7), o = world.carAt(model, color, d.x, d.z, Math.PI / 2); G.objects.push(o); const r = { car: o.userData.car, mine: true, v: [0, 0], hp: 100, steer: 0, solids: [] }; r.car.paintHex = color; G.rides.push(r); placeRide(r, d.x, d.z, Math.PI / 2); return r.solids; }
 /** Aparta un coche de la plataforma del montacoches. */
 export function nudge(r, d, b) { placeRide(r, b.cx + (r.x > b.cx ? -1 : 1) * 1.2, b.cz + d, d > 0 ? 0 : Math.PI / 2); addSolids(r.solids); }
 export function placeRide(r, x, z, yaw) { Object.assign(r, { x, z, yaw, v: [0, 0], steer: 0, kmh: 0 }); r.car.hidden = false; r.car.driver(false); r.car.lights(0); r.car.roll(1, 0); r.car.group.position.set(x, 0, z); r.car.group.rotation.y = yaw; r.solids = solidsOf(r); }
