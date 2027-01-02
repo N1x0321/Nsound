@@ -321,6 +321,7 @@ input[type="range"] { width: 100%; accent-color: var(--blue); min-height: 28px; 
         </div>
         <div>
           <h2>Créditos</h2>
+          <p class="note">Motores: grabaciones reales de los paquetes GDC de Sonniss.com; qué coche suena en cada uno, en <a href="sonidos/CREDITOS.txt" target="_blank" rel="noopener">los créditos</a>. Camión SWAT y coches del parking: modelos libres (CC0) de Mint, retocados.</p>
           <p class="note">Edición juego: Purosangue de Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0), modificado: todo negro y con body kit. GT-R de terceros con librea de policía ficticia.</p>
           <p class="note">Modelos de terceros, no oficiales, simplificados para esta página. Autoría y licencia sin verificar; las marcas son de sus propietarios.</p>
           <p class="note">Según los metadatos de cada archivo (CC BY 4.0): Rolls-Royce Phantom, ig.ghazigfx; MacBook Pro y Galaxy S23 Ultra, Imagigoo; Nitro V 15, fabfancy6 (los cuatro en Sketchfab). Zapatillas (Sketchfab, CC BY 4.0 según sus metadatos): Air Jordan 1 J Balvin, Vincent Page; Dunk High Syracuse, Jordan 4 Lightning y Air Force 1 Off-White, SRUSH651; Snkrs Luivi, Roberto Domínguez. BMW M2 G87 ZACOE y Ferrari Purosangue: Ddiaz Design (Sketchfab, CC BY-NC-SA 4.0 según sus metadatos; solo en la versión de nsound-hq.vercel.app, sin reducir). Ferrari 458: modelo del ejemplo de three.js, de vicent091036. Nissan GT-R y iPhone 17 Pro: archivos del usuario sin datos de autor. Descodificador meshopt de meshoptimizer (MIT).</p>
@@ -3048,10 +3049,10 @@ addEventListener('keydown', e => {
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
 function pointerRay(x, y) { const r = canvasEl.getBoundingClientRect(); ndc.set((x - r.left) / r.width * 2 - 1, -((y - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
 let down = null;
-canvasEl.addEventListener('pointerdown', e => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: performance.now(), gizmo: !!gizmo.axis } : null; });
+canvasEl.addEventListener('pointerdown', e => { down = e.isPrimary ? { x: e.clientX, y: e.clientY, t: e.timeStamp, gizmo: !!gizmo.axis } : null; });
 canvasEl.addEventListener('pointerup', e => {
   const d = down; down = null;
-  if (!d || e.button > 0 || d.gizmo || gizmoBusy || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || performance.now() - d.t > 600) return;
+  if (!d || e.button > 0 || d.gizmo || gizmoBusy || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 7 || e.timeStamp - d.t > 600) return;   /* hora del dedo, no la de la página: en equipos lentos se perdían toques */
   pointerRay(e.clientX, e.clientY);
   /* solo cuenta lo primero que se ve bajo el dedo: los túneles siguen por detrás de la pared y de la pantalla */
   const seen = ray.intersectObjects([room, furni, dj, table, ...vitrines, ...items.map(i => i.root)], true).find(h => h.object.visible && h.object.material?.blending !== THREE.AdditiveBlending && h.object.userData.solid?.(h.uv) !== false)?.object;
