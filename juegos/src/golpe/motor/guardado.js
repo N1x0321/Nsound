@@ -4,11 +4,11 @@ import { OUTFITS } from '../datos/conjuntos.js';
 import { guess, setTier, TIERS } from './equipo.js';
 
 const KEY = 'nsound-golpe';
-export let save = { cash: 0, best: 0, owned: ['pistola'], outfit: 'sudadera', done: {}, quality: '' };
+export let save = { cash: 0, best: 0, owned: ['pistola'], outfit: 'rayo', bag: true, done: {}, quality: '' };
 try { save = { ...save, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { /* sin guardado */ }
 if (!save.manual || !TIERS.includes(save.quality)) save.quality = guess();
 setTier(save.quality);
-if (!OUTFITS[save.outfit]) save.outfit = 'sudadera';
+if (!OUTFITS[save.outfit]) save.outfit = 'rayo';
 const listeners = new Set();
 export const onSave = (f) => { listeners.add(f); return () => listeners.delete(f); };
 export const getSave = () => save;

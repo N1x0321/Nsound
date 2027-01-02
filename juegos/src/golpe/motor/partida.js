@@ -1,6 +1,6 @@
 // Empieza, avanza y termina una partida.
 import * as THREE from 'three';
-import { TALL } from '../datos/ciudad.js';
+import { districtAt, TALL } from '../datos/ciudad.js';
 import { rectOf, BUILDINGS, byId, buildingAt } from '../datos/edificios.js';
 import { PROPS } from '../datos/muebles.js';
 import { PETS, SPAWN } from '../datos/refugio.js';
@@ -15,7 +15,7 @@ import { G, mode, yaw, keys, mouse, stick, setGame, setMode, setView } from './e
 import { save, change, has } from './guardado.js';
 import { publish } from './avisos.js';
 import { scene, world } from './escena.js';
-import { textureOf, upright, dogGeo, billboard, shadow } from './figuras.js';
+import { billboard, shadow } from './figuras.js';
 import { relist, near, floorY, regrid, addSolids } from './mapa.js';
 import { addNpc, alive, say, updateNpc, updateCams, noise } from './gente.js';
 import { tracers, gunOf, fire } from './tiros.js';
@@ -36,7 +36,7 @@ import { updateErrands } from './encargos.js';
 import { updateGps } from './gps.js';
 import { autoKeep, forget } from './memoria.js';
 import { PLACES } from '../datos/lugares.js';
-import { districtAt } from '../datos/ciudad.js';
+import { tex } from '../mundo/texturas.js';
 
 const icons = {};
 function lootIcon(need, big) {
@@ -68,12 +68,12 @@ export function newGame(jobId = null) {
   G.solids.push(...parkAll()); relist(); regrid(); world.resetLoose(); world.floors.hooks.furnished = addSolids;
   world.devices.setCodes(G.codes);
   for (const g of [...Object.values(world.loot), ...Object.values(world.devices.locks)]) g.userData.gone = false;
-  G.p.sprite = own(billboard(upright)); G.p.shadow = own(shadow(1.1));
+  G.p.sprite = own(billboard()); G.p.shadow = own(shadow(1.1));
   GUARDS.forEach(({ pts, lv }) => addNpc('guard', pts[0][0], pts[0][1], { route: pts, leg: 1, lv, b: buildingAt(pts[0][0], pts[0][1])?.id }));
   // el local del contrato está más vigilado
   if (job) GUARDS.filter(({ pts, lv }) => buildingAt(pts[0][0], pts[0][1])?.id === job.b && lv < 2).slice(0, 2).forEach(({ pts, lv }) => { const back = [...pts].reverse(); addNpc('guard', back[0][0], back[0][1], { route: back, leg: 1, lv, b: job.b }); });
   populate();
-  ['beagle', 'jack'].forEach((kind, i) => G.dogs.push({ kind, lv: 0, bed: PETS.beds[i], bowl: PETS.bowls[i], x: SPAWN.x + (i ? 1.1 : -1.1), z: SPAWN.z + 1.6, dx: 0, dz: -1, walk: 0, plan: 'saluda', t: 5, pose: 11, sprite: own(billboard(dogGeo)), shadow: own(shadow(0.75)) }));
+  ['beagle', 'jack'].forEach((kind, i) => G.dogs.push({ kind, lv: 0, bed: PETS.beds[i], bowl: PETS.bowls[i], x: SPAWN.x + (i ? 1.1 : -1.1), z: SPAWN.z + 1.6, dx: 0, dz: -1, walk: 0, plan: 'saluda', t: 5, pose: 11, sprite: own(billboard()), shadow: own(shadow(0.75)) }));
   for (const c of CAMERAS) {
     const y = floorY(c.b, c.lv), body = own(new THREE.Group()); body.position.set(c.x, y + 3.1, c.z); scene.add(body);
     const shell = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.24), new THREE.MeshStandardMaterial({ color: 0xe8e8f0, roughness: 0.4 })), led = new THREE.Mesh(new THREE.SphereGeometry(0.05), new THREE.MeshBasicMaterial({ color: 0xff2b3a })); led.position.set(0.28, 0.02, 0); body.add(shell, led);
@@ -82,7 +82,7 @@ export function newGame(jobId = null) {
   }
   for (const o of OBJECTIVES) {
     const y = floorY(o.b, o.lv), goal = job?.goals.includes(o.id);
-    const icon = own(new THREE.Sprite(new THREE.SpriteMaterial({ map: textureOf(lootIcon(o.need, o.big)), depthWrite: false }))); icon.scale.setScalar(goal ? 0.62 : 0.42); icon.position.set(o.x, y + 1.9, o.z); scene.add(icon);
+    const icon = own(new THREE.Sprite(new THREE.SpriteMaterial({ map: (() => { const c = lootIcon(o.need, o.big); return (c.tex ||= tex(c)); })(), depthWrite: false }))); icon.scale.setScalar(goal ? 0.62 : 0.42); icon.position.set(o.x, y + 1.9, o.z); scene.add(icon);
     const ring = own(new THREE.Mesh(new THREE.RingGeometry(0.7, 0.78, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: goal ? 0x3ddc84 : 0xffd23e, transparent: true, opacity: 0.85, depthWrite: false }))); ring.position.set(o.x, y + 0.05, o.z); scene.add(ring);
     G.loot.push({ ...o, y, goal, icon, ring, done: false });
   }

@@ -1,12 +1,16 @@
 // Lo que se puede hacer en la ciudad: mostradores de cada negocio, repartos, carreras y discos escondidos.
 import { CROSSES } from './ciudad.js';
 import { at, byId } from './edificios.js';
+import { STOPS_OLD } from './calle.js';
+import { STOPS } from './distritos.js';
 
 /** Mostradores: local, dónde se atiende [x, fondo] y oficio. */
 export const SERVICES = [
   ['hotel', [-1.8, 7.1], 'hotel', '🛎️'], ['hostal', [-1.8, 6.3], 'hotel', '🛎️'], ['super', [-5.8, 3.2], 'super', '🛒'], ['clinica', [3.8, 3.1], 'clinica', '🏥'], ['gimnasio', [4.2, 2.9], 'gimnasio', '🏋️'], ['barberia', [-6.5, 2.6], 'barberia', '💈'], ['recreativos', [-6.5, 2.6], 'recreativos', '🕹️'],
   ['restaurante', [-2.8, 7.2], 'restaurante', '🍽️'], ['comisaria', [3.8, 3.3], 'comisaria', '👮'], ['boutique', [6.3, 2.8], 'boutique', '👕'], ['museo', [-6.2, 4], 'museo', '🏛️'], ['concesionario', [0, 4], 'concesionario', '🚗'], ['taller', [0, 3.7], 'taller', '🔧'],
 ].map(([b, spot, type, icon]) => ({ b, type, icon, name: byId[b].name, at: spot, lv: 0, ...at(byId[b], ...spot), door: at(byId[b], 0, -2.6) }));
+/** Paradas del autobús: dónde se espera y de qué lado de la calle están. */
+export const BUS_STOPS = [...STOPS_OLD.map(([x, z, name]) => ({ name, x, z: z + (name === 'Casino' ? -1.5 : 1.5), south: name === 'Casino' })), ...STOPS];
 /** Recados: de dónde sale el pedido. El destino se sortea. */
 export const PICKUPS = SERVICES.filter((s) => ['restaurante', 'super', 'boutique', 'clinica'].includes(s.b));
 export const DROPS = ['villa1', 'villa7', 'villa12', 'villa18', 'villa24', 'hotel', 'hostal', 'gimnasio', 'museo', 'taller', 'barberia', 'recreativos', 'comisaria', 'estudio', 'casino', 'torre', 'joyeria'].filter((id) => byId[id]).map((id) => { const b = byId[id]; return { b: id, name: b.name, ...at(b, b.villa ? 9 : 0, b.villa ? -12.6 : -2.4) }; });

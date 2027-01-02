@@ -23,7 +23,6 @@ export function gunSide(g, type) {
     poly(g, '#17181f', [[-2, -2], [6, -2], [9, 13], [0, 13]]); poly(g, '#0c0d12', [[-20, -20], [0, -20], [0, -14], [-20, -14]]); line(g, '#ff3b5c', 2, [[-20, -17], [-17, -17]]);
   }
 }
-export const SKIN = { hero: '#f3c6a3', guard: '#f3c6a3', cop: '#e8b08a', swat: '#23262a', civ1: '#b07652' };
 function bolt(g, x, y, k, c = '#ff2f4f') { poly(g, c, [[3, -11], [-6, 2], [0, 2], [-4, 12], [7, -2], [1, -2], [6, -11]].map(([a, b]) => [x + a * k, y + b * k]), '#fff', 0.8); }
 export function bandana(g, view, [hx, hy]) {
   if (view === 'back') {

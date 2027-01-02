@@ -21,9 +21,9 @@ export const beat = (on) => store(() => { if (on) localStorage.setItem(LIFE, Dat
 if (typeof addEventListener !== 'undefined') { addEventListener('pagehide', () => beat(false)); if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.hidden) beat(false); }); }
 /** Presupuesto de cada nivel. Distancias en metros; `keep` es hasta dónde se conserva lo ya construido. */
 const BUDGET = {
-  alta: { ratio: 1.5, range: 1, rooms: 95, roomsKeep: 190, homes: 205, homesKeep: 300, uppers: 4, cars: 5, models: 8, traffic: 15, walkers: 26, crowd: 1, surface: 512, sign: 1, floor: 20, city: 2, plan: 2, atlas: 1, idle: 120, paths: 70 },
-  baja: { ratio: 1.25, range: 0.62, rooms: 42, roomsKeep: 70, homes: 130, homesKeep: 165, uppers: 1, cars: 1, models: 2, traffic: 9, walkers: 16, crowd: 0.6, surface: 256, sign: 0.5, floor: 8, city: 1, plan: 1, atlas: 0.5, idle: 15, paths: 24 },
-  minima: { ratio: 1, range: 0.48, rooms: 30, roomsKeep: 48, homes: 95, homesKeep: 125, uppers: 1, cars: 0, models: 0, traffic: 6, walkers: 10, crowd: 0.35, surface: 128, sign: 0.5, floor: 6, city: 1, plan: 1, atlas: 0.5, idle: 10, paths: 14 },
+  alta: { ratio: 1.5, range: 1, rooms: 95, roomsKeep: 190, homes: 205, homesKeep: 300, uppers: 4, cars: 5, models: 8, traffic: 15, walkers: 26, crowd: 1, surface: 512, sign: 1, floor: 20, city: 2, plan: 2, atlas: 1, idle: 120, paths: 70, hero: 2, frames: 44, faces: 1, kinds: 12 },
+  baja: { ratio: 1.25, range: 0.62, rooms: 42, roomsKeep: 70, homes: 130, homesKeep: 165, uppers: 1, cars: 1, models: 2, traffic: 9, walkers: 16, crowd: 0.6, surface: 256, sign: 0.5, floor: 8, city: 1, plan: 1, atlas: 0.5, idle: 15, paths: 24, hero: 1.25, frames: 24, faces: 0.55, kinds: 6 },
+  minima: { ratio: 1, range: 0.48, rooms: 30, roomsKeep: 48, homes: 95, homesKeep: 125, uppers: 1, cars: 0, models: 0, traffic: 6, walkers: 10, crowd: 0.35, surface: 128, sign: 0.5, floor: 6, city: 1, plan: 1, atlas: 0.5, idle: 10, paths: 14, hero: 1, frames: 24, faces: 0.5, kinds: 5 },
 };
 export let tier = 'alta';
 export const fit = { ...BUDGET.alta };

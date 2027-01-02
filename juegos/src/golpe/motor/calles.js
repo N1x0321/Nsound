@@ -13,7 +13,7 @@ export function nextCross(c) {
   const arm = { x: { 1: 'e', '-1': 'o' }, z: { 1: 's', '-1': 'n' } }, other = c.axis === 'x' ? 'z' : 'x', ways = [];
   if (best[arm[c.axis][c.dir]]) ways.push(null, null, null);
   for (const dir of [1, -1]) if (best[arm[other][dir]]) ways.push({ axis: other, dir, p: other === 'x' ? best.h : best.v });
-  return { mid: (c.axis === 'x' ? best.v : best.h) + 5, way: ways.length ? ways[Math.floor(Math.random() * ways.length)] : null, dead: !ways.length };
+  return { mid: (c.axis === 'x' ? best.v : best.h) + 5, way: ways.length && !(c.long && ways[0] === null) ? ways[Math.floor(Math.random() * ways.length)] : null, dead: !ways.length };
 }
 /** Arco de giro entre dos carriles: punto de esquina, radio y sentidos. */
 export function bend(c, way) {

@@ -1,5 +1,5 @@
 // Lo único que React necesita del motor: arrancar, jugar, pausar y volver al menú.
-import { loadArt, loadOutfit } from '../personajes/index.js';
+import { detail, loadArt, loadOutfit } from '../personajes/index.js';
 import { startSound, stopSound } from './sonido.js';
 import { G, mode, yaw, keys, mouse, setMode, setView, stage } from './estado.js';
 import { save, change, has } from './guardado.js';
@@ -14,7 +14,8 @@ import { DEVICES, LOCKS } from '../datos/seguridad.js';
 import { byId } from '../datos/edificios.js';
 import { patrol } from './policia.js';
 import { keep, restore, stored } from './memoria.js';
-import { beat } from './equipo.js';
+import { beat, fit } from './equipo.js';
+import { dropHero, heroRoom } from './figuras.js';
 
 let last = 0, pulse = 0;
 function frame(now) {
@@ -26,7 +27,7 @@ function frame(now) {
 }
 export async function boot(canvas) {
   try {
-    await loadArt(save.outfit); publish({ progress: 0.25 });
+    Object.assign(detail, { hero: fit.hero, half: fit.hero < 1.5, crowd: fit.faces, kinds: fit.kinds }); heroRoom(fit.frames); await loadArt(save.outfit); publish({ progress: 0.25 });
     await createScene(canvas, (k) => publish({ progress: 0.25 + k * 0.6 }));
     listen(canvas, pause); onLost(() => keep(false));
     toMenu(); requestAnimationFrame(frame);
@@ -49,5 +50,5 @@ export function pause(on) {
   if (on) { beat(false); keep(false); stopSound(); document.exitPointerLock?.(); } else startSound();
 }
 /** Cambia de conjunto: primero carga su hoja y después lo pone. */
-export async function wear(outfit) { await loadOutfit(outfit); change({ outfit }); }
+export async function wear(outfit) { await loadOutfit(outfit); dropHero(); change({ outfit }); }
 export function buy(k, price) { if (save.cash >= price && !has(k)) change({ cash: save.cash - price, owned: [...save.owned, k] }); }

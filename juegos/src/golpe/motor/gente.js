@@ -6,13 +6,13 @@ import { inside, move, next } from './reglas.js';
 import { intensity, sfx } from './sonido.js';
 import { clamp, dist, rnd } from './util.js';
 import { G } from './estado.js';
-import { billboard, shadow, upright } from './figuras.js';
+import { billboard, shadow } from './figuras.js';
 import { floorY, lvOf, near, pathField, sameLv, see, coverDist } from './mapa.js';
 import { hurt, tracer } from './tiros.js';
 
 export function addNpc(kind, x, z, extra = {}) {
   const hp = { guard: 80, cop: 100, swat: 220 }[kind] || 40;
-  const n = { kind, x, z, dx: rnd(-1, 1), dz: 1, hp, state: 'idle', detect: 0, t: rnd(0, 3), cool: rnd(0.5, 1.5), walk: rnd(0, 8), lv: 0, sprite: billboard(upright), shadow: shadow(), ...extra };
+  const n = { kind, x, z, dx: rnd(-1, 1), dz: 1, hp, state: 'idle', detect: 0, t: rnd(0, 3), cool: rnd(0.5, 1.5), walk: rnd(0, 8), lv: 0, sprite: billboard(), shadow: shadow(), ...extra };
   n.y = floorY(n.b, n.lv);
   G.objects.push(n.sprite, n.shadow); G.npcs.push(n);
   return n;
@@ -40,7 +40,11 @@ export function noise(at, radius, lure) {
     if (n.civ && n.state === 'idle' && r > 8 && !lure) panic(n);
   }
 }
-export function panic(n) { if (n.state !== 'idle') return; n.state = 'panic'; n.t = 7; sfx('grito'); }
+/** Lo que hace alguien cuando se para. */
+const PAUSE = ['lata', 'movil', 'movil', 'bebe', 'lata', ''];
+/** Se levanta del asiento para salir corriendo. */
+const stand = (n) => { if (!n.seat) return; n.x = n.seat.out.x; n.z = n.seat.out.z; n.seat = null; n.act = ''; };
+export function panic(n) { if (n.state !== 'idle') return; stand(n); n.state = 'panic'; n.t = 7; sfx('grito'); }
 
 export function walkTo(n, goal, speed, dt, free) {
   const dx = goal.x - n.x, dz = goal.z - n.z, d = Math.hypot(dx, dz);
@@ -83,17 +87,18 @@ function updateCiv(n, d, dt) {
   if (n.state === 'idle') {
     if (sameLv(n, p) && (p.mask || p.duffel) && d < 11 * (p.low ? 0.6 : 1) * (dark(n.b) ? 0.4 : 1) && see(n, p)) { panic(n); return; }
     if (G.npcs.some((o) => !alive(o) && sameLv(n, o) && dist(n, o) < 7 && see(n, o))) { panic(n); return; }
-    if (n.dance) { n.walk += dt * 6; n.t -= dt; if (n.t < 0) { n.t = rnd(0.6, 2); n.dx = rnd(-1, 1); n.dz = rnd(-1, 1); } return; }
+    if (n.seat) return;
+    if (n.dance) { n.act = 'baile'; n.walk += dt * 6; n.t -= dt; if (n.t < 0) { n.t = rnd(1.6, 4); n.dx = rnd(-1, 1); n.dz = rnd(-1, 1); } return; }
     if (n.track !== undefined) { const t = TRACKS[n.track], q = t[n.leg % t.length]; if (walkTo(n, { x: q[0], z: q[1] }, n.pace, dt, true)) n.leg++; return; }
     n.t -= dt;
-    if (n.t < 0) { n.t = rnd(3, 7); n.goal = { x: n.home.x + rnd(-2.5, 2.5), z: n.home.z + rnd(-2.5, 2.5) }; n.give = 3; }
-    if (n.goal && (walkTo(n, n.goal, 1.2, dt) || (n.give -= dt) < 0)) n.goal = null;
+    if (n.t < 0) { n.t = rnd(5, 12); n.goal = { x: n.home.x + rnd(-2.5, 2.5), z: n.home.z + rnd(-2.5, 2.5) }; n.give = 3; }
+    if (n.goal && (walkTo(n, n.goal, 1.2, dt) || (n.give -= dt) < 0)) { n.goal = null; n.act = PAUSE[(Math.random() * PAUSE.length) | 0]; const o = G.npcs.find((q) => q !== n && q.civ && sameLv(q, n) && dist(q, n) < 3); if (o) { const l = dist(o, n) || 1; n.dx = (o.x - n.x) / l; n.dz = (o.z - n.z) / l; } }
   } else if (n.state === 'panic') {
     n.t -= dt;
     walkTo(n, { x: n.x + (n.x - p.x), z: n.z + (n.z - p.z) }, 2.8, dt);
     // en la calle solo uno de cada tres se atreve a llamar, y quien ya está lejos prefiere olvidarlo
     if (n.t < 0) { n.nerve ??= Math.random(); if (n.b || (n.nerve < 0.34 && d < 55)) alarm('Un civil llamó a la policía'); n.state = 'down'; n.t = n.b ? 999 : 20; n.nerve = undefined; }
-  } else if (n.state === 'down' && (n.t -= dt) < 0) n.state = 'idle';
+  } else if (n.state === 'down' && (n.t -= dt) < 0) { n.state = 'idle'; n.act = ''; }
 }
 export function updateNpc(n, dt) {
   n.moving = false; n.red = (n.red || 0) - dt;
