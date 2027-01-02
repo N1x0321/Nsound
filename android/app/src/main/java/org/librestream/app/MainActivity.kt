@@ -142,7 +142,22 @@ class MainActivity : Activity() {
             }
         }
 
-        web.addJavascriptInterface(NativeBridge(this, web), "AndroidBridge")
+        // El puente nativo solo existe en el marco principal del sitio propio: los iframes de terceros (YouTube) no lo ven.
+        val bridge = NativeBridge(this, web)
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER) &&
+            WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
+            val own = setOf("https://$ASSET_HOST")
+            WebViewCompat.addWebMessageListener(web, "__lsNative", own,
+                WebViewCompat.WebMessageListener { _, message, _, isMainFrame, _ ->
+                    if (isMainFrame) message.data?.let { bridge.onMessage(it) }
+                })
+            // Mismo contrato que antes para la interfaz: window.AndroidBridge.call(id, nombre, carga)
+            WebViewCompat.addDocumentStartJavaScript(web,
+                "window.AndroidBridge={call:function(i,n,p){__lsNative.postMessage(JSON.stringify([i,n,p]))}};", own)
+        } else {
+            // WebView muy antiguo: sin origen por marco no se puede limitar; se mantiene el puente clásico
+            web.addJavascriptInterface(bridge, "AndroidBridge")
+        }
         BgLog.init(filesDir)
         BgLog.add("actividad", "onCreate · nueva ejecución de Nsound")
         registerReceiver(screenReceiver, IntentFilter().apply { addAction(Intent.ACTION_SCREEN_OFF); addAction(Intent.ACTION_SCREEN_ON); addAction(Intent.ACTION_USER_PRESENT) })
