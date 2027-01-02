@@ -642,6 +642,8 @@ function buildPipeline() {
     composer = new EffectComposer(renderer, rt);
     composer.addPass(new RenderPass(scene, camera));
     bloomPass = new UnrealBloomPass(new THREE.Vector2(256, 256), .4, .45, .9);
+    /* un solo píxel imposible (NaN o infinito) se extendería con el desenfoque y taparía media pantalla de negro: aquí se queda fuera */
+    { const m = bloomPass.materialHighPassFilter, lee = 'vec4 texel = texture2D( tDiffuse, vUv );'; if (!m.fragmentShader.includes(lee)) console.warn('brillo sin filtro de NaN'); m.fragmentShader = m.fragmentShader.replace(lee, lee + ' uvec3 bits = floatBitsToUint( texel.rgb ) & 0x7f800000u; if ( any( equal( bits, uvec3( 0x7f800000u ) ) ) ) texel = vec4( 0. ); texel.rgb = clamp( texel.rgb, 0., 64. );'); m.needsUpdate = true; }
     const full = bloomPass.setSize.bind(bloomPass);
     bloomPass.setSize = (w, h) => full(Math.round(w * p.bloom), Math.round(h * p.bloom));
     composer.addPass(bloomPass);

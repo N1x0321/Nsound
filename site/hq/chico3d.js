@@ -22,13 +22,13 @@ void main() { vG = _lado.y; vU = uv; vL = _dibujo; vK = _lado.x; vT = _tinte;
 #include <skinnormal_vertex>
 #include <begin_vertex>
 #include <skinning_vertex>
-vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.); vN = normalize(normalMatrix * objectNormal); if (grueso > 0.) { float d = clamp(-mvPosition.z, .6, 7.); mvPosition.xyz += normalize(vec3(vN.xy, vN.z * .4)) * grueso * _lado.y * (.35 + d * .22); } gl_Position = projectionMatrix * mvPosition; if (grueso > 0.) { vec4 h = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - _lado.z, 1.); gl_Position.z = h.z / h.w * gl_Position.w; }
+vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.); vN = normalMatrix * objectNormal; vN /= max(length(vN), 1e-5); if (grueso > 0.) { float d = clamp(-mvPosition.z, .6, 7.); vec3 fuera = vec3(vN.xy, vN.z * .4); mvPosition.xyz += fuera / max(length(fuera), 1e-4) * grueso * _lado.y * (.35 + d * .22); } gl_Position = projectionMatrix * mvPosition; if (grueso > 0.) { vec4 h = projectionMatrix * vec4(mvPosition.xy, mvPosition.z - _lado.z, 1.); gl_Position.z = h.z / h.w * gl_Position.w; }
 #include <fog_vertex>
 }`, fragmentShader: `#include <common>
 #include <fog_pars_fragment>
 varying vec2 vU, vL; varying vec4 vT; varying float vK, vG; varying vec3 vN; uniform sampler2D map; uniform float grueso; uniform vec3 luz, bordeA, bordeB;
-void main() { if (grueso > 0. && vG < .02) discard; /* zonas sin línea */ vec3 c = mix(mix(texture2D(map, vU).rgb, texture2D(map, vL).rgb, smoothstep(.35, .65, vK)), pow(vT.rgb, vec3(2.2)), vT.a);
-if (grueso > 0.) c = c * .05 + vec3(.006, .003, .005); else { vec3 n = normalize(vN); float s = smoothstep(-.3, -.22, dot(n, normalize(vec3(-.35, .6, .72)))); float b = smoothstep(.76, .84, 1. - n.z) * smoothstep(-.35, .15, n.y) * (1. - .6 * smoothstep(.5, .9, n.y)); c *= mix(vec3(.66, .58, .76), vec3(1.), s) * luz; c += mix(bordeA, bordeB, step(0., n.x)) * b * .11; }
+void main() { if (grueso > 0. && vG < .02) discard; /* zonas sin línea */ vec3 c = mix(mix(texture2D(map, vU).rgb, texture2D(map, vL).rgb, smoothstep(.35, .65, vK)), pow(max(vT.rgb, 0.), vec3(2.2)), clamp(vT.a, 0., 1.)); /* el suavizado de bordes puede traer negativos: sin el max, NaN */
+if (grueso > 0.) c = c * .05 + vec3(.006, .003, .005); else { vec3 n = vN / max(length(vN), 1e-4); float s = smoothstep(-.3, -.22, dot(n, normalize(vec3(-.35, .6, .72)))); float b = smoothstep(.76, .84, 1. - n.z) * smoothstep(-.35, .15, n.y) * (1. - .6 * smoothstep(.5, .9, n.y)); c *= mix(vec3(.66, .58, .76), vec3(1.), s) * luz; c += mix(bordeA, bordeB, step(0., n.x)) * b * .11; }
 gl_FragColor = vec4(c, 1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
